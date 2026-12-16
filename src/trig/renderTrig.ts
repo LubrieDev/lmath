@@ -1,8 +1,6 @@
-// ─────────────────────────────────────────────
-// trig · Renderizador propio del círculo (Canvas 2D)
-// ─────────────────────────────────────────────
+// Renderizador propio del círculo (Canvas 2D)
 //
-// `obs-trig` NO pasa por `ProveedorGeometria` ni por la `Escena`. Ese contrato existe para
+// `_trig` NO pasa por `ProveedorGeometria` ni por la `Escena`. Ese contrato existe para
 // desacoplar ESTRATEGIAS DE TRAZADO de curvas —muestreo adaptativo, continuación, marching
 // squares— y aquí no hay ninguna: una circunferencia es un `arc()` del canvas, y forzarla a
 // entrar como polilínea muestreada la dibujaría PEOR de lo que la dibuja el navegador. Lo que sí
@@ -28,7 +26,7 @@
 // salen de la figura—, y sobre todo compiten con la protagonista: rodeada de círculos, la
 // circunferencia unidad pasa a ser uno de los aros en vez de EL círculo.
 
-import { paletaPlano } from "../core/rendering/paleta";
+import { paletaPlano } from "../engine/rendering/paleta";
 import type { UnidadTrig } from "./bloqueTrig";
 import type { ModeloTrig } from "./modeloTrig";
 import { DOS_PI, aGrados } from "./modeloTrig";
@@ -43,25 +41,13 @@ export interface EncuadreTrig {
 }
 
 /**
- * Familia tipográfica del lienzo.
- *
- * `ctx.font` NO es CSS completo: es la abreviatura `font` de CSS, parseada por el canvas, y ahí no
- * hay sustitución de variables. Un `11px var(--font-interface)` es inválido, y la propiedad
- * **descarta en silencio** lo que no entiende: no lanza, se queda con la fuente anterior. El
- * resultado era que ningún tamaño ni ningún peso de este renderizador llegaba a aplicarse y todo
- * se pintaba con el `10px sans-serif` por defecto del contexto. Con una familia genérica válida,
- * cada rótulo sale del tamaño con el que se dibujó la figura.
- */
-const FUENTE = "sans-serif";
-
-/**
  * Fracción del semilado más corto que ocupa el radio. El resto es margen, y no es decorativo: ahí
  * viven los rótulos de los notables (dos líneas: grados y radianes) y ahí asoma el de las
  * coordenadas de P. Con el círculo pegado al lienzo, ese texto quedaría fuera.
  */
 const FRACCION_RADIO = 0.7;
 
-/** Un radio cada 15°: los 24 ángulos para los que el bloque tiene valor exacto. */
+/** Paso entre radios: los ángulos para los que el bloque tiene valor exacto. */
 const PASO_RADIO_GRADOS = 15;
 
 // Umbrales de rotulación del borde. Un rótulo que no cabe no es información de menos: es una
@@ -123,9 +109,9 @@ interface OpcionesDibujo {
    */
   readonly puedeExacto: boolean;
   /**
-   * Unidad con la que se ROTULAN los ángulos: el arco y el borde. Es presentación pura: no toca
-   * ni el modelo ni la lectura de la fuente —la entrada son radianes siempre—, solo cómo se
-   * escribe. Con el plano ancho el borde enseña las DOS unidades y esta manda en el arco.
+   * Unidad con la que se ROTULA el borde. Es presentación pura: no toca ni el modelo ni la lectura
+   * de la fuente —la entrada son radianes siempre—, solo cómo se escribe. Con sitio para la doble
+   * unidad, el borde enseña grados y π a la vez y esta no interviene.
    */
   readonly unidad: UnidadTrig;
 }
@@ -159,11 +145,10 @@ function textoGradianes(grados: number): string {
  * color—; lo que distingue al ACTIVO es que se pinta el último (queda por encima cuando dos se
  * cruzan) y que es el que gobierna las componentes y el panel ⓘ.
  *
- * **No hay arco del ángulo.** Se dibujó —con su espiral multivuelta y el valor rotulado en la
- * bisectriz— y el usuario lo retiró entero: el ángulo vivo se lee en el panel de control, que
- * está siempre a la vista (y en pantalla estrecha, clavado al pie del plano). Sobre la figura era
- * el único trazo que dependía del ángulo concreto y no de la escala, y su rótulo caía justo en la
- * zona más apretada del dibujo, entre el origen y el lado terminal.
+ * **No hay arco del ángulo**: el ángulo vivo se lee en el panel de control, que está siempre a la
+ * vista (y en pantalla estrecha, clavado al pie del plano). Sobre la figura sería el único trazo que
+ * depende del ángulo concreto y no de la escala, y su rótulo caería en la zona más apretada del
+ * dibujo, entre el origen y el lado terminal.
  */
 export function dibujarTrig(
   ctx: CanvasRenderingContext2D,
@@ -210,7 +195,7 @@ export function dibujarTrig(
  * sólidas. La diferencia importa —una componente apagada que no existiera obligaría a encenderla
  * para descubrir siquiera dónde vive, y las tres punteadas de fondo enseñan de un vistazo que el
  * seno es vertical, el coseno horizontal y la tangente vive fuera del círculo, que es la mitad de
- * lo que hay que aprender aquí—. Punteadas van al 55 % y a 1,5 px: presentes, no protagonistas.
+ * lo que hay que aprender aquí—. Punteadas y tenues: presentes, no protagonistas.
  *
  * Cada una en su tono también apagada: el color es lo que empareja el trazo con su fila del panel,
  * y si el punteado fuese gris habría que encender para saber cuál es cuál.
@@ -326,7 +311,7 @@ function dibujarComponentes(
     ctx.restore();
   }
 
-  // COSENO. Sin guía de P al eje X: esa vertical ES el segmento del seno, que ahora se dibuja
+  // COSENO. Sin guía de P al eje X: esa vertical ES el segmento del seno, que se dibuja
   // siempre. Repetirla punteada encima solo ensuciaría el trazo del seno.
   ctx.save();
   pluma(p.trigCoseno, encendidas.has("coseno"));
@@ -373,7 +358,7 @@ function dibujarPuntoExacto(
   const haciaDerecha = m.punto.x >= 0;
   ctx.save();
   ctx.fillStyle = paletaPlano().trigRadio;
-  ctx.font = `11px ${FUENTE}`;
+  ctx.font = `11px ${paletaPlano().fuenteTrig}`;
   ctx.textAlign = haciaDerecha ? "left" : "right";
   ctx.textBaseline = m.punto.y >= 0 ? "bottom" : "top";
   ctx.fillText(texto, X + (haciaDerecha ? 9 : -9), Y + (m.punto.y >= 0 ? -6 : 6));
@@ -385,7 +370,7 @@ function dibujarPuntoExacto(
  * mide uno— y, sobre todo, la que permite MEDIR el seno y el coseno: sus segmentos son vertical y
  * horizontal, así que se cuentan en celdas. Los rótulos numéricos se omiten a propósito: los
  * números que este bloque quiere que leas son el ángulo y sus razones, y una retícula numerada
- * competiría con ellos por la atención en un plano de 261 px.
+ * competiría con ellos por la atención en un plano tan pequeño.
  *
  * La celda se mide en UNIDADES DE MUNDO, no en píxeles, para que siga siendo 1:1 y las líneas
  * caigan siempre sobre fracciones redondas del radio; solo se afloja a media unidad cuando el
@@ -469,7 +454,7 @@ const esClasico = (grados: number): boolean => grados % 30 === 0 || grados % 45 
  * sitio, los 16 en la unidad del chip cuando hay menos, los 4 de los ejes cuando hay poco y
  * ninguno cuando el círculo es diminuto. Un rótulo que no cabe no informa: mancha.
  *
- * `anguloActivo` se calla su propio rótulo: el arco ya dice cuánto vale ese ángulo, y el hueco
+ * `anguloActivo` se calla su propio rótulo: el panel ya dice cuánto vale ese ángulo, y el hueco
  * hace falta para las coordenadas de P.
  */
 function dibujarNotables(
@@ -505,12 +490,12 @@ function dibujarNotables(
       // Las dos escrituras clásicas, una debajo de otra. El gradián NO entra aquí aunque sea la
       // unidad activa: `33.33` bajo `30°` no enseña ninguna correspondencia que valga la pena
       // memorizar, que es justo lo que esta línea doble existe para dar.
-      ctx.font = `10px ${FUENTE}`;
+      ctx.font = `10px ${paletaPlano().fuenteTrig}`;
       ctx.fillText(`${g}°`, x, y - 6);
-      ctx.font = `9px ${FUENTE}`;
+      ctx.font = `9px ${paletaPlano().fuenteTrig}`;
       ctx.fillText(rad, x, y + 6);
     } else {
-      ctx.font = `10px ${FUENTE}`;
+      ctx.font = `10px ${paletaPlano().fuenteTrig}`;
       const uno = unidad === "degrees" ? `${g}°`
         : unidad === "gradians" ? textoGradianes(g) : rad;
       ctx.fillText(uno, x, y);
@@ -521,7 +506,7 @@ function dibujarNotables(
 
 /**
  * Los dos ejes, con punta de flecha en los cuatro extremos y sin marcas de ±1: la escala ya la da
- * la rejilla —el radio mide exactamente cuatro celdas— y los cortes del círculo con los ejes caen
+ * la rejilla —el radio mide un número entero de celdas— y los cortes del círculo con los ejes caen
  * sobre líneas de la retícula, así que un tick ahí sería una tercera forma de decir lo mismo.
  */
 function dibujarEjes(
@@ -614,7 +599,7 @@ function dibujarAngulo(
  * y con UNO cuando no, para que un ángulo en radianes no salga como un número redondo que no es.
  * Uno y no dos porque este número se repinta en cada marco del arrastre: cada decimal de más es
  * una cifra más bailando en el sitio más visible del bloque, y la precisión que alguien pueda
- * necesitar de verdad ya está en la fila de radianes del ⓘ, con seis.
+ * necesitar de verdad ya está en la fila de radianes del ⓘ.
  */
 export function textoGradosDe(radianes: number): string {
   const g = aGrados(radianes);

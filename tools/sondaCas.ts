@@ -8,12 +8,12 @@
 //
 //   npm run sonda && node tools/.sonda.cjs [nivel]
 
-import { simplificarEcuaciones } from "../src/simplificar";
-import { despejarEcuaciones } from "../src/despejar";
-import { bloqueALatex } from "../src/latex";
-import { compilarExpresion } from "../src/evaluador";
-import { normalizarEntrada } from "../src/parser";
-import { insertarProductoImplicito } from "../src/core/parsing/productoImplicito";
+import { simplificarEcuaciones } from "../src/algebra/simplificar";
+import { despejarEcuaciones } from "../src/solver/despejar";
+import { bloqueALatex } from "../src/algebra/latex";
+import { compilarExpresion } from "../src/algebra/evaluador";
+import { normalizarEntrada } from "../src/algebra/parser";
+import { insertarProductoImplicito } from "../src/engine/parsing/productoImplicito";
 
 declare const process: { argv: string[]; stdout: { write(s: string): void } };
 

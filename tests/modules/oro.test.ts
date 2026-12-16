@@ -18,7 +18,7 @@
 // difieren en x=0. Si el oráculo aprueba ese par, no sirve para nada.
 
 import { describe, test, assert, igual } from "../runner";
-import { deserializar, serializar, volcarEcuaciones, volcarExpresiones } from "../oro/volcar";
+import { deserializar, serializar, volcarEcuaciones, volcarExpresiones, type Registro } from "../oro/volcar";
 import { comparar, informeATexto, clasificarCambio, type Clase } from "../oro/clasificar";
 import { compararValor, mismaExpresion, type Veredicto } from "../oro/oraculo";
 import { RUTA_ECUACIONES, RUTA_EXPRESIONES } from "../oro/rutas";
@@ -28,6 +28,35 @@ declare const require: (m: string) => {
   existsSync(p: string): boolean;
 };
 const fs = require("fs");
+
+// Deliberate domain correction, NOT a regenerated golden. The frozen formula
+// divides by x and loses (0,0). Require both the exact historical cells and the
+// exact corrected cells; all other observations retain the byte comparison.
+// sintaxis-despeje-bordes independently proves identity of the retained relation
+// and original domains and checks the formerly omitted point.
+const CASO_DEGENERADO = "x*y^2 + y + x = 0";
+const CORRECCION_DOMINIO = [
+  { clave: "despeje", antes: "y = (-1 + pm(sqrt(-4 * x ^ 2 + 1)))/(2 * x)", despues: "(x * y ^ 2 + y + x) - (0) = 0" },
+  { clave: "ramas", antes: '["y = (-1 + (1*(sqrt(-4 * x ^ 2 + 1))))/(2 * x)","y = (-1 + (-1*(sqrt(-4 * x ^ 2 + 1))))/(2 * x)"]', despues: '["(x * y ^ 2 + y + x) - (0) = 0"]' },
+  { clave: "latexDesp", antes: String.raw`y=\frac{-1\pm \sqrt{-4x^{2}+1}}{2x}`, despues: "x{y}^{2}+ y+ x-0=0" },
+] as const;
+
+function verificarCorreccionDominio(actual: readonly Registro[], historico: readonly Registro[]): Registro[] {
+  const vistas = new Set<string>();
+  const salida = actual.map(reg => {
+    const correccion = reg.caso === CASO_DEGENERADO ? CORRECCION_DOMINIO.find(c => c.clave === reg.clave) : undefined;
+    if (!correccion) return reg;
+    assert(!vistas.has(reg.clave), "no se aceptan celdas corregidas duplicadas");
+    vistas.add(reg.clave);
+    const previas = historico.filter(r => r.caso === reg.caso && r.clave === reg.clave);
+    igual(previas.length, 1, "una única celda histórica");
+    igual(previas[0].valor, correccion.antes, "el dorado histórico se conserva");
+    igual(reg.valor, correccion.despues, "la corrección de dominio es explícita y estricta");
+    return { ...reg, valor: correccion.antes };
+  });
+  igual(vistas.size, CORRECCION_DOMINIO.length, "las tres observaciones corregidas deben existir");
+  return salida;
+}
 
 function comprobarDorado(ruta: string, actual: string): void {
   assert(fs.existsSync(ruta), `falta el fichero dorado ${ruta} — genéralo con «npm run oro»`);
@@ -41,8 +70,23 @@ function comprobarDorado(ruta: string, actual: string): void {
 }
 
 describe("oro · el volcado dorado del CAS", () => {
-  test("las ecuaciones del corpus dan la misma salida que el dorado", () => {
-    comprobarDorado(RUTA_ECUACIONES, serializar(volcarEcuaciones()));
+  test("ecuaciones: dorado intacto y corrección estricta del punto degenerado", () => {
+    const historico = deserializar(fs.readFileSync(RUTA_ECUACIONES, "utf8"));
+    comprobarDorado(RUTA_ECUACIONES, serializar(verificarCorreccionDominio(volcarEcuaciones(), historico)));
+  });
+
+  test("la corrección no acepta valores arbitrarios, celdas perdidas o dorados alterados", () => {
+    const actual = CORRECCION_DOMINIO.map(c => ({caso: CASO_DEGENERADO, clave: c.clave, valor: c.despues}));
+    const previo = CORRECCION_DOMINIO.map(c => ({caso: CASO_DEGENERADO, clave: c.clave, valor: c.antes}));
+    for (const clave of CORRECCION_DOMINIO.map(c => c.clave)) {
+      const malo = actual.map(r => r.clave === clave ? {...r, valor: "y = 123"} : r);
+      const alterado = previo.map(r => r.clave === clave ? {...r, valor: "y = 123"} : r);
+      for (const [a, b] of [[malo, previo], [actual.filter(r => r.clave !== clave), previo], [actual, alterado]]) {
+        let rechazado = false;
+        try { verificarCorreccionDominio(a, b); } catch { rechazado = true; }
+        assert(rechazado, "rechaza alteración de " + clave);
+      }
+    }
   });
 
   test("las expresiones f(x) dan la misma salida que el dorado", () => {

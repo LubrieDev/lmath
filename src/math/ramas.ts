@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// mate · De la ecuación ESCRITA a sus RAMAS resolubles (PURO)
-// ─────────────────────────────────────────────
+// De la ecuación ESCRITA a sus RAMAS resolubles (PURO)
 //
 // La costura que faltaba entre el despejador y el solucionador de sistemas.
 //
@@ -44,13 +42,13 @@
 
 import { parse } from "mathjs";
 
-import { despejar } from "../despejar";
-import { evaluarConstante } from "../evaluador";
-import { normalizarEntrada, contieneYLibre } from "../parser";
-import { expandirDobleSigno, tieneDobleSigno } from "../core/parsing/dobleSigno";
-import { insertarProductoImplicito } from "../core/parsing/productoImplicito";
-import type { ResultadoDespeje } from "../despeje/contrato";
-import { simboloNodo, type Nodo } from "../expr/nodo";
+import { despejar } from "../solver/despejar";
+import { evaluarConstante } from "../algebra/evaluador";
+import { normalizarEntrada, contieneYLibre } from "../algebra/parser";
+import { expandirDobleSigno, tieneDobleSigno } from "../engine/parsing/dobleSigno";
+import { insertarProductoImplicito } from "../engine/parsing/productoImplicito";
+import type { ResultadoDespeje } from "../solver/despeje/contrato";
+import { simboloNodo, type Nodo } from "../algebra/expr/nodo";
 
 /** Una de las ecuaciones que representa la original, con la condición bajo la que vale. */
 export interface RamaEcuacion {

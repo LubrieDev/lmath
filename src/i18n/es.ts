@@ -1,12 +1,11 @@
-// ─────────────────────────────────────────────
-// i18n · Español
-// ─────────────────────────────────────────────
+// Español
 
+import { MOTIVOS_DIVERGENCIA } from "../engine/analysis/areaBajoRama";
 import type { Textos } from "./textos";
 
-// ── Español ──────────────────────────────────────────────────────────────────
 export const ES: Textos = {
   aviso: { cargado: "¡LMath se ha cargado correctamente!" },
+  calculo: { calculando: "Calculando…", noDisponible: "No se pudo completar el cálculo.", limite: "El cálculo superó su límite.", precision: "No se alcanzó la precisión necesaria." },
   ajustes: {
     transformaciones: "Transformaciones",
     despejarAuto: {
@@ -16,12 +15,21 @@ export const ES: Textos = {
         "(y = f(x)) sin pulsar «Despejar». El botón «Despejar» se oculta del panel.",
     },
     plano: "Plano",
+    unidadesEjes: {
+      nombre: "Unidades de los ejes",
+      detalle: "Números, múltiplos de π, Ambos (alterna entre los dos según el zoom) o Auto (π solo en los bloques con trigonometría). Cuando los ejes usan π, y con Ambos, la cuadrícula mantiene la proporción 1:1.",
+      numeros: "Números", pi: "Múltiplos de π", ambos: "Ambos", auto: "Auto (π con trigonometría)",
+    },
+    bloquearLimites: {
+      etiqueta: "Bloquear los límites escritos",
+      detalle: "Cuando un bloque declara sus límites en el encabezado, como en _graph(-4,4:-3,2), el desplazamiento y el zoom se quedan dentro de ellos: se puede acercar y moverse, pero no alejarse más allá. Un bloque puede cambiarlo con lock o free en su encabezado, por ejemplo _graph(-4,4:-3,2; free).",
+    },
     puntosNotables: {
       etiqueta: "Mostrar puntos notables",
       detalle:
-        "Pinta en el plano los marcadores de raíces, vértices, cortes con Y y las " +
+        "Pinta en el plano los marcadores de raíces, vértices, intersecciones con el eje y y las " +
         "soluciones (cruces) de los sistemas. Al desactivarlo el plano queda limpio: " +
-        "el resumen ⓘ los sigue listando, y el crosshair y el modo carril no cambian.",
+        "el resumen ⓘ los sigue listando, y el cursor en cruz y el seguimiento de curva no cambian.",
     },
     encuadreAuto: {
       etiqueta: "Encuadre automático",
@@ -34,22 +42,35 @@ export const ES: Textos = {
     trig: {
       seccion: "Círculo trigonométrico",
       unidad: {
-        etiqueta: "Unidad de los ángulos",
+        etiqueta: "Unidad angular",
         detalle:
-          "Unidad con la que se ROTULAN los ángulos en los bloques obs-trig (marcas, lectura " +
-          "y panel), y en el panel ⓘ de obs-vector, que no tiene chip propio. Es solo " +
-          "presentación: lo que escribes en un bloque se lee siempre igual —un número desnudo " +
-          "son radianes y el ° es explícito—, así que cambiar esto nunca altera el significado " +
+          "Unidad con la que se ROTULAN los ángulos en los bloques _trig (marcas, lectura " +
+          "y panel), y en el panel ⓘ de _vector, que no tiene chip propio. Es solo " +
+          "presentación: lo que escribes en un bloque se lee siempre igual —un número sin unidad " +
+          "se interpreta en radianes y ° indica grados explícitamente—, así que cambiar esto nunca altera el significado " +
           "de una expresión ya escrita.",
       },
       opcionGrados: "Grados",
       opcionRadianes: "Radianes",
       opcionGradianes: "Gradianes",
       iman: {
-        etiqueta: "Imán a los ángulos notables",
+        etiqueta: "Ajuste a ángulos notables",
         detalle:
           "Al arrastrar el punto por la circunferencia, se pega a los ángulos notables " +
           "(múltiplos de 15°). Manteniendo Alt se arrastra libre sin tener que desactivarlo.",
+      },
+    },
+    fuente: {
+      seccion: "Texto",
+      nombre: "Fuente de los textos",
+      detalle: "Letra de los textos de LMath: botones, paneles y rótulos de los ejes. Las fórmulas matemáticas conservan la suya.",
+      opciones: {
+        lora: "Lora (predeterminada)", interface: "Fuente de la interfaz de Obsidian", text: "Fuente del texto de las notas",
+        monospace: "Fuente monoespaciada", custom: "Otra fuente instalada",
+      },
+      personalizada: {
+        etiqueta: "Nombre de la fuente",
+        detalle: "Escríbelo como aparece en tu sistema, por ejemplo Georgia. Si no está instalada, se usa la de la interfaz.",
       },
     },
     idioma: {
@@ -59,13 +80,88 @@ export const ES: Textos = {
         "Idioma de la interfaz del plugin (etiquetas, botones y mensajes). Todos los ajustes " +
         "de esta pestaña se aplican al momento: los bloques que estén a la vista se rehacen, " +
         "y eso devuelve su zoom y su vista al punto de partida.",
+      opcionSistema: "Seguir el idioma del sistema",
+      opcionObsidian: "Seguir el idioma de Obsidian",
       opcionEn: "English",
       opcionEs: "Español",
       opcionPt: "Português",
       opcionDe: "Deutsch",
+      opcionZhCn: "简体中文",
+      opcionHi: "हिन्दी",
+      opcionRu: "Русский",
+      opcionId: "Bahasa Indonesia",
+      opcionJa: "日本語",
+      opcionKo: "한국어",
+      opcionFr: "Français",
+      opcionAr: "العربية",
+      opcionIt: "Italiano",
+      opcionTr: "Türkçe",
     },
   },
   canvasNoDisponible: "Error: Canvas 2D no disponible",
+  limitesVista: {
+    titulo: "Límites de vista no válidos",
+    formato: "Usa _graph(x1,x2:y1,y2) en el encabezado. Por ejemplo: _graph(-4,4:3,-2).",
+    valores: "Los cuatro límites deben ser números finitos que formen intervalos representables. Usa punto para los decimales.",
+    orden: "En cada eje, los dos límites deben ser distintos; en una línea dom: el mínimo va primero.",
+    duplicada: "Declara los límites una sola vez: en el encabezado o en una línea dom:.",
+    opcion: "Opción del encabezado desconocida o repetida. Usa los límites x1,x2:y1,y2, una unidad (numbers, pi, both, auto) y lock o free, separados por punto y coma. Por ejemplo: _graph(-4,4:-3,2; pi; lock).",
+  },
+  menuBloque: {
+    chip: "Ajustes del bloque",
+    titulo: "Ajustes del bloque",
+    ejes: "Ejes",
+    global: "Global",
+    globalDetalle: "Usar el ajuste general del plugin",
+    numeros: "Números",
+    pi: "Múltiplos de π",
+    ambos: "Ambos",
+    auto: "Auto",
+    vista: "Vista",
+    vistaAutomatica: "Automática (se ajusta a las curvas)",
+    fijarVista: "Fijar esta vista",
+    quitarVista: "Quitar",
+    ayudaVista: "Vista previa en vivo: arrástrala o usa la rueda y pulsa «Fijar esta vista» para guardar ese encuadre.",
+    bloquear: "Bloquear la vista",
+    bloquearDetalle: "El zoom y el desplazamiento no salen de los límites",
+    bloquearSinVista: "Fija una vista para poder bloquearla",
+    curvas: "Curvas",
+    curva: (n: number) => `Curva ${n}`,
+    colorAuto: "Automático",
+    colores: ["Azul", "Naranja", "Verde", "Morado", "Rojo", "Cian"],
+    trazos: { solid: "Continua", dashed: "Discontinua", dotted: "Punteada" },
+    grosores: { thin: "Fina", normal: "Normal", thick: "Gruesa" },
+    curvaCompartida: "Comparte línea con otra ecuación: edítala en el código.",
+    cabeceraIlegible: "La cabecera del bloque tiene un error. Corrígela en el código para usar estos ajustes.",
+    sinNota: "Este bloque no está en una nota editable.",
+    noEscrito: "La nota cambió mientras tanto; no se escribió nada.",
+    pestanaEcuaciones: "Ecuaciones",
+    pestanaParametros: "Parámetros",
+    ecuacionesAyuda: "Una ecuación por línea. Se guarda en la nota al dejar de escribir.",
+    limites: "Límites exactos",
+    aplicar: "Aplicar",
+    limitesInvalidos: "Cada eje necesita dos números distintos.",
+    desde: "desde",
+    hasta: "hasta",
+    dominio: "Dibujar solo en",
+    dominioInvalido: "No se pudo aplicar ese intervalo. Revisa los extremos o edítalo en Ecuaciones.",
+    sinCurvas: "Escribe una ecuación para ajustar su curva.",
+    parametrosVacio: "No hay parámetros. Un parámetro como A = 1 aparece en el bloque como deslizador.",
+    nombre: "nombre",
+    valor: "valor",
+    nuevoParametro: "Nuevo parámetro",
+    anadir: "Añadir",
+    borrar: (nombre: string) => `Borrar ${nombre}`,
+    parametroInvalido: "Nombre o valor no válido (x e y no pueden ser parámetros, ni repetirse un nombre).",
+    cercaEnCodigo: "Una línea con ``` cerraría el bloque; no se guardó.",
+    copiarImagen: "Copiar imagen",
+    guardarPng: "Guardar PNG",
+    copiarCodigo: "Copiar código",
+    imagenCopiada: "Imagen copiada.",
+    codigoCopiado: "Código copiado.",
+    imagenGuardada: (ruta: string) => `Imagen guardada en ${ruta}`,
+    noExportado: "No se pudo exportar.",
+  },
   botones: {
     vistaInicial: "Vista inicial (deshace zoom y desplazamiento)",
     acercar: "Acercar (zoom +)",
@@ -96,6 +192,9 @@ export const ES: Textos = {
     primitiva: "Primitiva",
     operadorYPrimitiva: "Operador y primitiva",
   },
+  crosshair: {
+    indefinido: "indefinido",
+  },
   solucion: {
     sinSistema: "No hay ningún sistema. Escribe al menos dos ecuaciones (una por línea).",
     sistemaIncompleto:
@@ -106,6 +205,7 @@ export const ES: Textos = {
     infinitasPeriodico:
       "Infinitas soluciones: el sistema es periódico (las soluciones se repiten sin fin).",
     sinSolucion: "Las curvas no se cortan.",
+    sinSolucionNumerica: "No se encontraron soluciones.",
     unaSolucion: "Solución:",
     nSoluciones: (n) => `Soluciones (${n}):`,
     yMas: (n) => `… y ${n} más`,
@@ -116,6 +216,15 @@ export const ES: Textos = {
       "No se han encontrado soluciones, pero alguna pareja de curvas no se ha podido resolver: que no se listen no significa que no existan.",
   },
   resumen: {
+    raicesEstimadas: "Estimaciones en [-10,10] (conjunto sin certificar):",
+    noRaicesEstimadas: "El muestreo no detectó raíces.",
+
+    raicesIntervalo: (intervalo) => `Raíces en $${intervalo}$:`,
+    noRaicesIntervalo: "No hay raíces en este intervalo.",
+    raicesParcial: "Búsqueda parcial: quedan regiones sin resolver.",
+    raicesNoCertificadas: "No se pudo certificar el conjunto de raíces.",
+    raicesCalculando: "Comprobando raíces…",
+
     interseccionesYInfinitas: "Intersecciones con el eje y: infinitas",
     interseccionesYDemasiadas: "Intersecciones con el eje y: demasiadas para mostrar",
     interseccionY: (punto) => `Intersección con el eje y: $${punto}$`,
@@ -123,6 +232,7 @@ export const ES: Textos = {
     raicesInfinitas: "Raíces: infinitas",
     raicesDemasiadas: "Raíces: demasiadas para mostrar",
     raicesPrefijo: "Raíces: ",
+    raicesAproximadasPrefijo: "Raíces (aprox.): ",
     noRaices: "No hay raíces reales",
     verticesInfinitos: "Vértices: infinitos",
     verticesDemasiados: "Vértices: demasiados para mostrar",
@@ -234,6 +344,7 @@ export const ES: Textos = {
     mando: (nombre) => `Valor de ${nombre}`,
   },
   velo: {
+    expresionNoValida: { etiqueta: "Expresión no válida", detalle: "Revisa los paréntesis, operadores y argumentos de las funciones." },
     simboloNoSoportado: "Símbolo no soportado",
     simbolosNoSoportados: "Símbolos no soportados",
     simboloDetalle: (lista) =>
@@ -261,7 +372,7 @@ export const ES: Textos = {
       etiqueta: "Integrando no válido",
       detalle:
         "El integrando debe ser una función de x. Una ecuación (curva implícita, " +
-        "con `=` o con `y`) no se integra: grafícala en un bloque obs-graph.",
+        "con `=` o con `y`) no se integra: grafícala en un bloque _graph.",
     },
     sinIntegral: {
       etiqueta: "Sin integral",
@@ -288,15 +399,17 @@ export const ES: Textos = {
     nadaQueDibujar: {
       etiqueta: "Nada que dibujar",
       detalle:
-        "Lo que has escrito se tipografía arriba. Para dibujar una flecha hace falta un " +
+        "Lo que has escrito se muestra arriba. Para dibujar una flecha hace falta un " +
         "vector con componentes numéricas, como v = (3, 2).",
     },
+    motivosDivergencia: MOTIVOS_DIVERGENCIA,
   },
   vector: {
     vistas: {
       escrito: "Lo que declara el bloque",
       entrePuntos: "Vector entre los puntos",
-      opciones: "Vector entre los puntos",
+      opciones: "Fórmulas del bloque",
+      ambas: "Ambas fórmulas",
     },
     info: {
       chip: "Detalles de los vectores",
@@ -320,8 +433,8 @@ export const ES: Textos = {
   },
   trig: {
     anguloNoValido: (expr) => `No es un ángulo válido: «${expr}»`,
-    // Las abreviaturas NO se traducen: `sin`, `cos` y `tan` son las mismas en los dos idiomas y
-    // son las que aparecen en la tabla, en el panel ⓘ y en cualquier libro.
+    // Se conserva la notación de LMath (`sin`, `cos`, `tan`) para que coincida con la
+    // tabla, la fórmula y el panel ⓘ. Los nombres de las funciones sí son localizables.
     componentes: {
       chip: "Componentes", seno: "sin (y)", coseno: "cos (x)", tangente: "tan",
     },

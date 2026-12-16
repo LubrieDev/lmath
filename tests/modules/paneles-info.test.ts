@@ -7,29 +7,42 @@
 // pueden romper por separado, y las dos se comprueban aquí:
 //
 //   • Que el CATÁLOGO esté bien marcado —delimitadores pares, el valor DENTRO de ellos y el
-//     símbolo en su forma LaTeX—, en los tres idiomas. Es lo que un traductor puede romper sin
+//     símbolo en su forma LaTeX—, en todos los idiomas. Es lo que un traductor puede romper sin
 //     enterarse: un `$` de menos convierte la línea entera en literal.
 //   • Que las cinco REDACCIONES metan por ahí los valores que les tocan.
 //
 // Nada de esto toca el DOM: las cinco funciones son puras y devuelven strings.
 
 import { describe, test, assert, igual } from "../runner";
-import { fijarIdioma, t, type Idioma } from "../../src/i18n";
+import { fijarIdioma, t, IDIOMAS } from "../../src/i18n";
+import { degeneradaDeEcuacion } from "../../src/host/analysis/clasificacion";
 import {
   lineasResumen, lineasPolar, lineasParametricas, lineasDerivada, lineasIntegral, lineasImplicita,
-} from "../../src/host-obsidian/analysis/lineasAnalisis";
+} from "../../src/host/analysis/lineasAnalisis";
 import { notablesDeImplicita } from "../../src/math/notablesImplicita";
 import {
   numeroALatex, puntoALatex, intervaloALatex, listaALatex, formatearLectura,
-} from "../../src/core/analysis/formatoNumero";
-import { analizarDerivada } from "../../src/core/analysis/analisisDerivada";
-import type { AnalisisIntegral } from "../../src/core/analysis/analisisIntegral";
-import { analizarIntegral } from "../../src/core/analysis/analisisIntegral";
-import { analizarPolar } from "../../src/core/analysis/analisisPolar";
-import { analizarParametrico } from "../../src/core/analysis/analisisParametrico";
-import { crearFuncionReal } from "../../src/core/fields/funcionRealMathjs";
+} from "../../src/engine/analysis/formatoNumero";
+import { analizarDerivada } from "../../src/engine/analysis/analisisDerivada";
+import type { AnalisisIntegral } from "../../src/engine/analysis/analisisIntegral";
+import { analizarIntegral } from "../../src/engine/analysis/analisisIntegral";
+import { analizarPolar } from "../../src/engine/analysis/analisisPolar";
+import { analizarParametrico } from "../../src/engine/analysis/analisisParametrico";
+import { crearFuncionReal } from "../../src/engine/fields/funcionRealMathjs";
 
-const IDIOMAS: Idioma[] = ["es", "en", "pt", "de"];
+describe("diagnóstico de expresiones incompletas", () => {
+  test("el error de compilación se explica en todos los idiomas", () => {
+    try {
+      for (const idioma of IDIOMAS) {
+        fijarIdioma(idioma);
+        for (const expr of ["sin(", "y=sin(", "x(t)=sin(", "x+", "sqrt(1+"])
+          igual(degeneradaDeEcuacion(expr)?.etiqueta, t().velo.expresionNoValida.etiqueta, expr);
+        for (const expr of ["sin(x)", "(cos(t),sin(t))", "r=sin(3*theta)", "x^2+y^2=1", "x(t)=cos(t)"])
+          igual(degeneradaDeEcuacion(expr), null, expr);
+      }
+    } finally { fijarIdioma("es"); }
+  });
+});
 
 /** Los trozos de una línea que van dentro de `$…$` (los índices impares al partir por `$`). */
 function trozosMate(linea: string): string[] {
@@ -44,7 +57,7 @@ const enMate = (linea: string, token: string): boolean =>
 /** Marca inconfundible para seguir un valor interpolado hasta la línea final. */
 const V = "@@";
 
-describe("paneles ⓘ · el catálogo marca su matemática, en los tres idiomas", () => {
+describe("paneles ⓘ · el catálogo marca su matemática, en todos los idiomas", () => {
   /**
    * Cada mensaje que recibe un VALOR, con los argumentos con los que se le llama. El valor
    * marcado (`@@`) tiene que acabar entre `$…$`; los que NO son valores —un recuento de

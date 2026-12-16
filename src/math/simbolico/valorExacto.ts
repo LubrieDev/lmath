@@ -1,12 +1,8 @@
-// ─────────────────────────────────────────────
-// simbólico · Números algebraicos de grado ≤ 2 (PURO)
-// ─────────────────────────────────────────────
+// Números algebraicos de grado ≤ 2 (PURO)
 //
-// El tipo con el que el motor deja de tirar información. Hasta ahora una coordenada exacta era
-// un `Racional` o nada: `x = 0` y `x = 3/2` se escribían como lo que son, y `x = (7−√13)/2` se
-// escribía `1.6972243622680054`. Ese decimal no es una respuesta peor por tener menos cifras: es
-// una respuesta de otra clase. El número exacto se puede sumar, comparar y reconocer; el decimal
-// solo se puede mirar.
+// El tipo con el que el motor deja de tirar información: sin él, una coordenada exacta es un
+// `Racional` o nada, y `x = (7−√13)/2` se escribe `1.6972243622680054`. El número exacto se
+// puede sumar, comparar y reconocer; el decimal solo se puede mirar.
 //
 // ── Por qué EXACTAMENTE este alcance ──────────────────────────────────────────────────────
 // Se representa `a + b√d` con a, b ∈ ℚ y d entero libre de cuadrados. Ni menos ni más, y las

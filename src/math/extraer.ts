@@ -1,19 +1,10 @@
-// ─────────────────────────────────────────────
-// mate · La FRONTERA: de la ecuación ESCRITA al polinomio exacto
-// ─────────────────────────────────────────────
+// La FRONTERA: de la ecuación ESCRITA al polinomio exacto
 //
-// Veinte líneas de trabajo real. Lee el texto, lo entrega al lector de polinomios
-// (`extraerNodo.ts`) y devuelve lo que este produzca.
-//
-// ── Por qué esto está separado del algoritmo ─────────────────────────────────────────────
-// Antes las dos mitades vivían en el mismo archivo, y eso hacía que **cualquiera que quisiera
-// polinomios exactos se llevara el parser entero en su grafo de dependencias**: `parser.ts`,
-// `formatoExpr.ts` y todo `expr/`. El núcleo de `CAS/` estaba entre ellos, así que su invariante
-// —«entre etapas viajan expresiones, no cadenas»— era falso por una importación transitiva que
-// ninguna prueba miraba.
-//
-// Partido en dos, la dependencia del texto está donde debe estar: en el borde, en un archivo
-// cuyo nombre y cuya cabecera dicen que ese es su trabajo.
+// Lee el texto, lo entrega al lector de polinomios (`extraerNodo.ts`) y devuelve lo que este
+// produzca. Separado del algoritmo para que quien quiera polinomios exactos no se lleve el
+// parser entero (`algebra/parser.ts`, `algebra/formato.ts`, `algebra/expr/`) en su grafo de
+// dependencias: el núcleo de `CAS/` estaba entre ellos, y su invariante —«entre etapas viajan
+// expresiones, no cadenas»— era falso por una importación transitiva.
 //
 // ── La entrada pasa por el MISMO preprocesado que el resto de LMath ──────────────────────
 // `normalizarEntrada` + `insertarProductoImplicito`, y no un lector propio: así `2x`,
@@ -22,9 +13,9 @@
 // dibujada, que es el peor fallo posible en un plugin cuyo trabajo es que las dos coincidan.
 
 import { parse } from "mathjs";
-import { type Nodo } from "../formatoExpr";
-import { normalizarEntrada } from "../parser";
-import { insertarProductoImplicito } from "../core/parsing/productoImplicito";
+import { type Nodo } from "../algebra/formato";
+import { normalizarEntrada } from "../algebra/parser";
+import { insertarProductoImplicito } from "../engine/parsing/productoImplicito";
 import { Y2 } from "./polinomio2";
 import {
   type EcuacionPolinomica, type Fraccion, entera, fraccionDe, polinomicaDeFracciones,
@@ -36,7 +27,7 @@ export type { EcuacionPolinomica };
  * La ecuación escrita, como polinomio igualado a cero, o `null` si no es polinómica.
  *
  * Acepta las dos formas que produce el plugin: con `=` (los dos lados, y se resta el derecho del
- * izquierdo) y sin él (una expresión suelta, que en obs-graph significa `y = expr`).
+ * izquierdo) y sin él (una expresión suelta, que en _graph significa `y = expr`).
  */
 export function ecuacionAPolinomio(ecuacion: string): EcuacionPolinomica | null {
   const partes = ecuacion.split("=");
@@ -60,7 +51,7 @@ export function ecuacionAPolinomio(ecuacion: string): EcuacionPolinomica | null 
     izquierda = fraccionDe(a);
     derecha = fraccionDe(b);
   } else {
-    // Expresión suelta: en obs-graph significa `y = expr`.
+    // Expresión suelta: en _graph significa `y = expr`.
     const a = preparar(partes[0]);
     if (!a) return null;
     izquierda = entera(Y2);

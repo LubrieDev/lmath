@@ -9,11 +9,11 @@
 import { describe, test, assert, igual, aprox } from "../runner";
 import {
   techoPopover, estiloPopoverInfo, ALTO_MAX_POPOVER,
-} from "../../src/host-obsidian/ui/estilos";
+} from "../../src/host/ui/estilos";
 import {
   aplicarCajaPanel, ALTO_CONTROLES_TRIG, type Reparto,
-} from "../../src/host-obsidian/ui/reparto";
-import { ICONO } from "../../src/host-obsidian/ui/iconos";
+} from "../../src/host/ui/reparto";
+import { ICONO } from "../../src/host/ui/iconos";
 import {
   modeloDeAngulo, coterminalPrincipal, posicionDe, referenciaDe, aRadianes, aGrados, DOS_PI,
 } from "../../src/trig/modeloTrig";
@@ -27,7 +27,7 @@ import {
 import {
   encuadreTrig, textoAngulo, textoGradosDe, colorComponente, COMPONENTES,
 } from "../../src/trig/renderTrig";
-import { fijarTemaPlano } from "../../src/core/rendering/paleta";
+import { fijarTemaPlano } from "../../src/engine/rendering/paleta";
 import { t, fijarIdioma, idiomaActivo, IDIOMAS } from "../../src/i18n";
 import {
   razonesExactas, puntoExactoTexto, radianesExactoLatex, fuenteSimbolica, PASO_NOTABLE,

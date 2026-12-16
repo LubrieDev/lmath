@@ -41,10 +41,10 @@
 // REPRESENTACIÓN, y se mide con otra regla. Vive en `clasificar.ts` como una dimensión aparte
 // (`exactitud`), declarada heurística, y no se disfraza de veredicto.
 
-import { normalizarEntrada } from "../../src/parser";
-import { insertarProductoImplicito } from "../../src/core/parsing/productoImplicito";
-import { expandirDobleSigno } from "../../src/core/parsing/dobleSigno";
-import { compilarExpresion } from "../../src/evaluador";
+import { normalizarEntrada } from "../../src/algebra/parser";
+import { insertarProductoImplicito } from "../../src/engine/parsing/productoImplicito";
+import { expandirDobleSigno } from "../../src/engine/parsing/dobleSigno";
+import { compilarExpresion } from "../../src/algebra/evaluador";
 import {
   fueraDeDominio, puntosDeQuiebre, restriccionesDe, variablesLibresDe,
 } from "../../src/math/dominio";
@@ -52,7 +52,7 @@ import { ecuacionAPolinomio } from "../../src/math/extraer";
 import { type Polinomio2, esNulo2, normalizar2 } from "../../src/math/polinomio2";
 import { type Racional, cociente, esCero, iguales, producto } from "../../src/math/racional";
 import { parse } from "mathjs";
-import { type Nodo } from "../../src/expr/nodo";
+import { type Nodo } from "../../src/algebra/expr/nodo";
 import { deMathjs } from "../../src/CAS/puente/mathjs";
 import { normalizar } from "../../src/CAS/normal/canonica";
 import { iguales as igualesE } from "../../src/CAS/nucleo/igualdad";

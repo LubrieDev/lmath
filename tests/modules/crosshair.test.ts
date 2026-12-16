@@ -20,14 +20,14 @@
 // sabe por dónde pasó el trazador.
 
 import { describe, test, assert, igual, aprox } from "../runner";
-import { crearViewport } from "../../src/core/scene/viewport-utils";
-import { construirObjeto } from "../../src/core/parsing/construirObjeto";
-import { construirObjetosEscena, crearProveedor } from "../../src/core/app/composicion";
+import { crearViewport } from "../../src/engine/scene/viewport-utils";
+import { construirObjeto } from "../../src/engine/parsing/construirObjeto";
+import { construirObjetosEscena, crearProveedor } from "../../src/engine/app/composicion";
 import { lectorExacto } from "../../src/math/ordenada";
-import { yEnRamas } from "../../src/core/analysis/lecturaRama";
+import { yEnRamas } from "../../src/engine/analysis/lecturaRama";
 import { TOL_FINAL } from "./comun";
-import { formatearLectura } from "../../src/core/analysis/formatoNumero";
-import { formatearNumero } from "../../src/core/rendering/overlay/Overlay";
+import { formatearLectura } from "../../src/engine/analysis/formatoNumero";
+import { formatearNumero } from "../../src/engine/rendering/overlay/Overlay";
 
 /** Encuadre con el mismo lienzo y distinto zoom/centro. */
 const vista = (semiY: number, centroX = 0) =>

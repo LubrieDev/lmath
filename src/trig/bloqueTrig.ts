@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// trig · Parser del bloque obs-trig (PURO)
-// ─────────────────────────────────────────────
+// Parser del bloque _trig (PURO)
 //
 // **Una línea = un ángulo. No hay nada más.** El bloque no se configura: no tiene claves, ni
 // modos, ni capas que encender. Escribes un ángulo —o varios— y los ves sobre la circunferencia
@@ -16,10 +14,10 @@
 // pipeline de entrada del plugin (`normalizarEntrada` + `insertarProductoImplicito` +
 // `compilarExpresion`), y con él la convención de unidades de TODO LMath: un número desnudo son
 // RADIANES y el `°` es explícito (el normalizador ya lo convierte a `*(pi/180)`). Así `sin(30)`
-// significa lo mismo dentro de un obs-trig que dentro de un obs-graph de la misma nota.
+// significa lo mismo dentro de un _trig que dentro de un _graph de la misma nota.
 
 import { normalizarEntrada } from "../CAS/api-legado";
-import { insertarProductoImplicito } from "../core/parsing/productoImplicito";
+import { insertarProductoImplicito } from "../engine/parsing/productoImplicito";
 import { compilarExpresion, evaluarConstante } from "../CAS/api-legado";
 import { aRadianes } from "./modeloTrig";
 import { fuenteSimbolica } from "./exactosTrig";
@@ -40,7 +38,7 @@ import type { ComponenteTrig } from "./renderTrig";
  */
 export type UnidadTrig = "degrees" | "radians" | "gradians";
 
-/** Ángulo por defecto del bloque VACÍO: 30°, el que mejor enseña de un vistazo. */
+/** Ángulo del bloque VACÍO: el que mejor enseña de un vistazo. */
 export const ANGULO_POR_DEFECTO = aRadianes(30);
 /** Etiqueta de un ángulo escrito sin nombre. */
 export const ETIQUETA_POR_DEFECTO = "θ";

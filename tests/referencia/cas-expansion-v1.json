@@ -1,0 +1,3704 @@
+{
+  "version": 1,
+  "descripcion": "250 cases reviewed by explicit algebraic identities; existing golden fixtures are preserved.",
+  "reglas": {
+    "difference-of-squares-and-multiplicity": "x^2-k^2=(x-k)(x+k); k>=1 makes the two rational roots distinct.",
+    "integer-power-chain-rule": "d(x+k)^n/dx=n(x+k)^(n-1), with n a positive integer and the n=1 endpoint handled directly.",
+    "elementary-primitive-identities": "Differentiate atan(x), (x-1)exp(x), x(log(x,e)-1) and x/2-sin(2x)/4; log intervals are strictly positive.",
+    "local-leading-order-and-parity": "Cancel x-k for the removable limit; odd inverse powers have opposite sides, even inverse squares are positive; equal degrees give the ratio of leading coefficients.",
+    "triangular-unit-diagonal-and-substitution": "An upper triangular matrix with all diagonal entries 1 has determinant 1; substitution yields the supplied right-hand side.",
+    "geometric-series-times-Laurent-monomial": "1/(1-x)=sum x^j for |x|<1; multiplying by k*x^(-m) shifts each exponent by -m.",
+    "difference-of-squares-real-root-completeness": "A quadratic has at most two real roots; +k and -k are distinct and satisfy the equation.",
+    "non-elementary-special-function-primitive": "Fresnel S(t)=integral_0^t sin(pi*u^2/2)du gives the scaled primitive; an unsupported observation is a gap, not a permanent requirement.",
+    "gamma-logarithmic-derivative": "Digamma is the logarithmic derivative of Gamma; a symbolic rule needs pole/domain support.",
+    "sine-standard-limit-with-independent-series-certificate": "sin(x)=x+O(x^3); division by x on the punctured real neighborhood gives 1+O(x^2), hence the bilateral limit 1.",
+    "original-domain-survives-cancellation": "Cancelling x-1 preserves equality off 1 and must retain that excluded point.",
+    "ordinary-derivative-on-open-sign-components": "abs(x) has derivatives -1 and +1 on the two open half-lines and no ordinary derivative at zero."
+  },
+  "casos": [
+    {
+      "id": "factorizar-001",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-1)^2",
+      "raices": [
+        -1,
+        1
+      ],
+      "multiplicidad": 2,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-001",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+1)^2",
+      "esperada": "2*(x+1)^1",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-001",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "1*x*exp(x)",
+      "esperada": "1*(x-1)*exp(x)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-001",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "1/(x-1)^2",
+      "punto": 1,
+      "esperada": "+infinity",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-001",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        3,
+        3,
+        1
+      ],
+      "esperada": [
+        1,
+        2,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-001",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "1/(x^1*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -1,
+      "coeficientes": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-001",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-1",
+      "esperada": [
+        -1,
+        1
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-002",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-4)^3",
+      "raices": [
+        -2,
+        2
+      ],
+      "multiplicidad": 3,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-002",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+2)^3",
+      "esperada": "3*(x+2)^2",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-002",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "2*log(x,e)",
+      "esperada": "2*x*(log(x,e)-1)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-002",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "1/(x-2)",
+      "punto": 2,
+      "esperada": "does-not-exist",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-002",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          2,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        8,
+        4,
+        1
+      ],
+      "esperada": [
+        2,
+        3,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-002",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "2/(x^2*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -2,
+      "coeficientes": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-002",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-4",
+      "esperada": [
+        -2,
+        2
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-003",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-9)^1",
+      "raices": [
+        -3,
+        3
+      ],
+      "multiplicidad": 1,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-003",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+3)^4",
+      "esperada": "4*(x+3)^3",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-003",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "3*sin(x)^2",
+      "esperada": "3*(x/2-sin(2*x)/4)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-003",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "(3*x^2+1)/(2*x^2+3)",
+      "punto": "+infinity",
+      "esperada": "3/2",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-003",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          3,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        15,
+        5,
+        1
+      ],
+      "esperada": [
+        3,
+        4,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-003",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "3/(1-x)",
+      "centro": 0,
+      "orden": 6,
+      "inicio": 0,
+      "coeficientes": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-003",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-9",
+      "esperada": [
+        -3,
+        3
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-004",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-16)^2",
+      "raices": [
+        -4,
+        4
+      ],
+      "multiplicidad": 2,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-004",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+4)^5",
+      "esperada": "5*(x+4)^4",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-004",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "4/(x^2+1)",
+      "esperada": "4*atan(x)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-004",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "(x^2-16)/(x-4)",
+      "punto": 4,
+      "esperada": "8",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-004",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          4,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        24,
+        6,
+        1
+      ],
+      "esperada": [
+        4,
+        5,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-004",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "4/(x^1*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -1,
+      "coeficientes": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-004",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-16",
+      "esperada": [
+        -4,
+        4
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-005",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-25)^3",
+      "raices": [
+        -5,
+        5
+      ],
+      "multiplicidad": 3,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-005",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+5)^6",
+      "esperada": "6*(x+5)^5",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-005",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "5*x*exp(x)",
+      "esperada": "5*(x-1)*exp(x)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-005",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "1/(x-5)^2",
+      "punto": 5,
+      "esperada": "+infinity",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-005",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          5,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        35,
+        7,
+        1
+      ],
+      "esperada": [
+        5,
+        6,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-005",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "5/(x^2*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -2,
+      "coeficientes": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-005",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-25",
+      "esperada": [
+        -5,
+        5
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-006",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-36)^1",
+      "raices": [
+        -6,
+        6
+      ],
+      "multiplicidad": 1,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-006",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+6)^7",
+      "esperada": "7*(x+6)^6",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-006",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "6*log(x,e)",
+      "esperada": "6*x*(log(x,e)-1)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-006",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "1/(x-6)",
+      "punto": 6,
+      "esperada": "does-not-exist",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-006",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          6,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        48,
+        8,
+        1
+      ],
+      "esperada": [
+        6,
+        7,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-006",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "6/(1-x)",
+      "centro": 0,
+      "orden": 6,
+      "inicio": 0,
+      "coeficientes": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-006",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-36",
+      "esperada": [
+        -6,
+        6
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-007",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-49)^2",
+      "raices": [
+        -7,
+        7
+      ],
+      "multiplicidad": 2,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-007",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+7)^8",
+      "esperada": "8*(x+7)^7",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-007",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "7*sin(x)^2",
+      "esperada": "7*(x/2-sin(2*x)/4)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-007",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "(7*x^2+1)/(2*x^2+3)",
+      "punto": "+infinity",
+      "esperada": "7/2",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-007",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          7,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        63,
+        9,
+        1
+      ],
+      "esperada": [
+        7,
+        8,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-007",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "7/(x^1*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -1,
+      "coeficientes": [
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-007",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-49",
+      "esperada": [
+        -7,
+        7
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-008",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-64)^3",
+      "raices": [
+        -8,
+        8
+      ],
+      "multiplicidad": 3,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-008",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+8)^9",
+      "esperada": "9*(x+8)^8",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-008",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "8/(x^2+1)",
+      "esperada": "8*atan(x)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-008",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "(x^2-64)/(x-8)",
+      "punto": 8,
+      "esperada": "16",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-008",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          8,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        80,
+        10,
+        1
+      ],
+      "esperada": [
+        8,
+        9,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-008",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "8/(x^2*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -2,
+      "coeficientes": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-008",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-64",
+      "esperada": [
+        -8,
+        8
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-009",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-81)^1",
+      "raices": [
+        -9,
+        9
+      ],
+      "multiplicidad": 1,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-009",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+9)^1",
+      "esperada": "1",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-009",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "9*x*exp(x)",
+      "esperada": "9*(x-1)*exp(x)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-009",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "1/(x-9)^2",
+      "punto": 9,
+      "esperada": "+infinity",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-009",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          9,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        99,
+        11,
+        1
+      ],
+      "esperada": [
+        9,
+        10,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-009",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "9/(1-x)",
+      "centro": 0,
+      "orden": 6,
+      "inicio": 0,
+      "coeficientes": [
+        9,
+        9,
+        9,
+        9,
+        9,
+        9
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-009",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-81",
+      "esperada": [
+        -9,
+        9
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-010",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-100)^2",
+      "raices": [
+        -10,
+        10
+      ],
+      "multiplicidad": 2,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-010",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+10)^2",
+      "esperada": "2*(x+10)^1",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-010",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "10*log(x,e)",
+      "esperada": "10*x*(log(x,e)-1)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-010",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "1/(x-10)",
+      "punto": 10,
+      "esperada": "does-not-exist",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-010",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          10,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        120,
+        12,
+        1
+      ],
+      "esperada": [
+        10,
+        11,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-010",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "10/(x^1*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -1,
+      "coeficientes": [
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-010",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-100",
+      "esperada": [
+        -10,
+        10
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-011",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-121)^3",
+      "raices": [
+        -11,
+        11
+      ],
+      "multiplicidad": 3,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-011",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+11)^3",
+      "esperada": "3*(x+11)^2",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-011",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "11*sin(x)^2",
+      "esperada": "11*(x/2-sin(2*x)/4)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-011",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "(11*x^2+1)/(2*x^2+3)",
+      "punto": "+infinity",
+      "esperada": "11/2",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-011",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          11,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        143,
+        13,
+        1
+      ],
+      "esperada": [
+        11,
+        12,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-011",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "11/(x^2*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -2,
+      "coeficientes": [
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-011",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-121",
+      "esperada": [
+        -11,
+        11
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-012",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-144)^1",
+      "raices": [
+        -12,
+        12
+      ],
+      "multiplicidad": 1,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-012",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+12)^4",
+      "esperada": "4*(x+12)^3",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-012",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "12/(x^2+1)",
+      "esperada": "12*atan(x)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-012",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "(x^2-144)/(x-12)",
+      "punto": 12,
+      "esperada": "24",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-012",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          12,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        168,
+        14,
+        1
+      ],
+      "esperada": [
+        12,
+        13,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-012",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "12/(1-x)",
+      "centro": 0,
+      "orden": 6,
+      "inicio": 0,
+      "coeficientes": [
+        12,
+        12,
+        12,
+        12,
+        12,
+        12
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-012",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-144",
+      "esperada": [
+        -12,
+        12
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-013",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-169)^2",
+      "raices": [
+        -13,
+        13
+      ],
+      "multiplicidad": 2,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-013",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+13)^5",
+      "esperada": "5*(x+13)^4",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-013",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "13*x*exp(x)",
+      "esperada": "13*(x-1)*exp(x)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-013",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "1/(x-13)^2",
+      "punto": 13,
+      "esperada": "+infinity",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-013",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          13,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        195,
+        15,
+        1
+      ],
+      "esperada": [
+        13,
+        14,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-013",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "13/(x^1*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -1,
+      "coeficientes": [
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-013",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-169",
+      "esperada": [
+        -13,
+        13
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-014",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-196)^3",
+      "raices": [
+        -14,
+        14
+      ],
+      "multiplicidad": 3,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-014",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+14)^6",
+      "esperada": "6*(x+14)^5",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-014",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "14*log(x,e)",
+      "esperada": "14*x*(log(x,e)-1)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-014",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "1/(x-14)",
+      "punto": 14,
+      "esperada": "does-not-exist",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-014",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          14,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        224,
+        16,
+        1
+      ],
+      "esperada": [
+        14,
+        15,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-014",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "14/(x^2*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -2,
+      "coeficientes": [
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-014",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-196",
+      "esperada": [
+        -14,
+        14
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-015",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-225)^1",
+      "raices": [
+        -15,
+        15
+      ],
+      "multiplicidad": 1,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-015",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+15)^7",
+      "esperada": "7*(x+15)^6",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-015",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "15*sin(x)^2",
+      "esperada": "15*(x/2-sin(2*x)/4)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-015",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "(15*x^2+1)/(2*x^2+3)",
+      "punto": "+infinity",
+      "esperada": "15/2",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-015",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          15,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        255,
+        17,
+        1
+      ],
+      "esperada": [
+        15,
+        16,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-015",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "15/(1-x)",
+      "centro": 0,
+      "orden": 6,
+      "inicio": 0,
+      "coeficientes": [
+        15,
+        15,
+        15,
+        15,
+        15,
+        15
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-015",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-225",
+      "esperada": [
+        -15,
+        15
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-016",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-256)^2",
+      "raices": [
+        -16,
+        16
+      ],
+      "multiplicidad": 2,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-016",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+16)^8",
+      "esperada": "8*(x+16)^7",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-016",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "16/(x^2+1)",
+      "esperada": "16*atan(x)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-016",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "(x^2-256)/(x-16)",
+      "punto": 16,
+      "esperada": "32",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-016",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          16,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        288,
+        18,
+        1
+      ],
+      "esperada": [
+        16,
+        17,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-016",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "16/(x^1*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -1,
+      "coeficientes": [
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-016",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-256",
+      "esperada": [
+        -16,
+        16
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-017",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-289)^3",
+      "raices": [
+        -17,
+        17
+      ],
+      "multiplicidad": 3,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-017",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+17)^9",
+      "esperada": "9*(x+17)^8",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-017",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "17*x*exp(x)",
+      "esperada": "17*(x-1)*exp(x)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-017",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "1/(x-17)^2",
+      "punto": 17,
+      "esperada": "+infinity",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-017",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          17,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        323,
+        19,
+        1
+      ],
+      "esperada": [
+        17,
+        18,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-017",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "17/(x^2*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -2,
+      "coeficientes": [
+        17,
+        17,
+        17,
+        17,
+        17,
+        17,
+        17,
+        17
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-017",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-289",
+      "esperada": [
+        -17,
+        17
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-018",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-324)^1",
+      "raices": [
+        -18,
+        18
+      ],
+      "multiplicidad": 1,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-018",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+18)^1",
+      "esperada": "1",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-018",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "18*log(x,e)",
+      "esperada": "18*x*(log(x,e)-1)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-018",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "1/(x-18)",
+      "punto": 18,
+      "esperada": "does-not-exist",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-018",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          18,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        360,
+        20,
+        1
+      ],
+      "esperada": [
+        18,
+        19,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-018",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "18/(1-x)",
+      "centro": 0,
+      "orden": 6,
+      "inicio": 0,
+      "coeficientes": [
+        18,
+        18,
+        18,
+        18,
+        18,
+        18
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-018",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-324",
+      "esperada": [
+        -18,
+        18
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-019",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-361)^2",
+      "raices": [
+        -19,
+        19
+      ],
+      "multiplicidad": 2,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-019",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+19)^2",
+      "esperada": "2*(x+19)^1",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-019",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "19*sin(x)^2",
+      "esperada": "19*(x/2-sin(2*x)/4)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-019",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "(19*x^2+1)/(2*x^2+3)",
+      "punto": "+infinity",
+      "esperada": "19/2",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-019",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          19,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        399,
+        21,
+        1
+      ],
+      "esperada": [
+        19,
+        20,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-019",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "19/(x^1*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -1,
+      "coeficientes": [
+        19,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-019",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-361",
+      "esperada": [
+        -19,
+        19
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-020",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-400)^3",
+      "raices": [
+        -20,
+        20
+      ],
+      "multiplicidad": 3,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-020",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+20)^3",
+      "esperada": "3*(x+20)^2",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-020",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "20/(x^2+1)",
+      "esperada": "20*atan(x)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-020",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "(x^2-400)/(x-20)",
+      "punto": 20,
+      "esperada": "40",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-020",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          20,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        440,
+        22,
+        1
+      ],
+      "esperada": [
+        20,
+        21,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-020",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "20/(x^2*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -2,
+      "coeficientes": [
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-020",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-400",
+      "esperada": [
+        -20,
+        20
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-021",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-441)^1",
+      "raices": [
+        -21,
+        21
+      ],
+      "multiplicidad": 1,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-021",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+21)^4",
+      "esperada": "4*(x+21)^3",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-021",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "21*x*exp(x)",
+      "esperada": "21*(x-1)*exp(x)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-021",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "1/(x-21)^2",
+      "punto": 21,
+      "esperada": "+infinity",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-021",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          21,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        483,
+        23,
+        1
+      ],
+      "esperada": [
+        21,
+        22,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-021",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "21/(1-x)",
+      "centro": 0,
+      "orden": 6,
+      "inicio": 0,
+      "coeficientes": [
+        21,
+        21,
+        21,
+        21,
+        21,
+        21
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-021",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-441",
+      "esperada": [
+        -21,
+        21
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-022",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-484)^2",
+      "raices": [
+        -22,
+        22
+      ],
+      "multiplicidad": 2,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-022",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+22)^5",
+      "esperada": "5*(x+22)^4",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-022",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "22*log(x,e)",
+      "esperada": "22*x*(log(x,e)-1)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-022",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "1/(x-22)",
+      "punto": 22,
+      "esperada": "does-not-exist",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-022",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          22,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        528,
+        24,
+        1
+      ],
+      "esperada": [
+        22,
+        23,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-022",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "22/(x^1*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -1,
+      "coeficientes": [
+        22,
+        22,
+        22,
+        22,
+        22,
+        22,
+        22
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-022",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-484",
+      "esperada": [
+        -22,
+        22
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-023",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-529)^3",
+      "raices": [
+        -23,
+        23
+      ],
+      "multiplicidad": 3,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-023",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+23)^6",
+      "esperada": "6*(x+23)^5",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-023",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "23*sin(x)^2",
+      "esperada": "23*(x/2-sin(2*x)/4)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-023",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "(23*x^2+1)/(2*x^2+3)",
+      "punto": "+infinity",
+      "esperada": "23/2",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-023",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          23,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        575,
+        25,
+        1
+      ],
+      "esperada": [
+        23,
+        24,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-023",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "23/(x^2*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -2,
+      "coeficientes": [
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-023",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-529",
+      "esperada": [
+        -23,
+        23
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-024",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-576)^1",
+      "raices": [
+        -24,
+        24
+      ],
+      "multiplicidad": 1,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-024",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+24)^7",
+      "esperada": "7*(x+24)^6",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-024",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "24/(x^2+1)",
+      "esperada": "24*atan(x)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-024",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "(x^2-576)/(x-24)",
+      "punto": 24,
+      "esperada": "48",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-024",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          24,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        624,
+        26,
+        1
+      ],
+      "esperada": [
+        24,
+        25,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-024",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "24/(1-x)",
+      "centro": 0,
+      "orden": 6,
+      "inicio": 0,
+      "coeficientes": [
+        24,
+        24,
+        24,
+        24,
+        24,
+        24
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-024",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-576",
+      "esperada": [
+        -24,
+        24
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-025",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-625)^2",
+      "raices": [
+        -25,
+        25
+      ],
+      "multiplicidad": 2,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-025",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+25)^8",
+      "esperada": "8*(x+25)^7",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-025",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "25*x*exp(x)",
+      "esperada": "25*(x-1)*exp(x)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-025",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "1/(x-25)^2",
+      "punto": 25,
+      "esperada": "+infinity",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-025",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          25,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        675,
+        27,
+        1
+      ],
+      "esperada": [
+        25,
+        26,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-025",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "25/(x^1*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -1,
+      "coeficientes": [
+        25,
+        25,
+        25,
+        25,
+        25,
+        25,
+        25
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-025",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-625",
+      "esperada": [
+        -25,
+        25
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-026",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-676)^3",
+      "raices": [
+        -26,
+        26
+      ],
+      "multiplicidad": 3,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-026",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+26)^9",
+      "esperada": "9*(x+26)^8",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-026",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "26*log(x,e)",
+      "esperada": "26*x*(log(x,e)-1)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-026",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "1/(x-26)",
+      "punto": 26,
+      "esperada": "does-not-exist",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-026",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          26,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        728,
+        28,
+        1
+      ],
+      "esperada": [
+        26,
+        27,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-026",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "26/(x^2*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -2,
+      "coeficientes": [
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-026",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-676",
+      "esperada": [
+        -26,
+        26
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-027",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-729)^1",
+      "raices": [
+        -27,
+        27
+      ],
+      "multiplicidad": 1,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-027",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+27)^1",
+      "esperada": "1",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-027",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "27*sin(x)^2",
+      "esperada": "27*(x/2-sin(2*x)/4)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-027",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "(27*x^2+1)/(2*x^2+3)",
+      "punto": "+infinity",
+      "esperada": "27/2",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-027",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          27,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        783,
+        29,
+        1
+      ],
+      "esperada": [
+        27,
+        28,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-027",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "27/(1-x)",
+      "centro": 0,
+      "orden": 6,
+      "inicio": 0,
+      "coeficientes": [
+        27,
+        27,
+        27,
+        27,
+        27,
+        27
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-027",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-729",
+      "esperada": [
+        -27,
+        27
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-028",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-784)^2",
+      "raices": [
+        -28,
+        28
+      ],
+      "multiplicidad": 2,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-028",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+28)^2",
+      "esperada": "2*(x+28)^1",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-028",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "28/(x^2+1)",
+      "esperada": "28*atan(x)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-028",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "(x^2-784)/(x-28)",
+      "punto": 28,
+      "esperada": "56",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-028",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          28,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        840,
+        30,
+        1
+      ],
+      "esperada": [
+        28,
+        29,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-028",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "28/(x^1*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -1,
+      "coeficientes": [
+        28,
+        28,
+        28,
+        28,
+        28,
+        28,
+        28
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-028",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-784",
+      "esperada": [
+        -28,
+        28
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-029",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-841)^3",
+      "raices": [
+        -29,
+        29
+      ],
+      "multiplicidad": 3,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-029",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+29)^3",
+      "esperada": "3*(x+29)^2",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-029",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "29*x*exp(x)",
+      "esperada": "29*(x-1)*exp(x)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-029",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "1/(x-29)^2",
+      "punto": 29,
+      "esperada": "+infinity",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-029",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          29,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        899,
+        31,
+        1
+      ],
+      "esperada": [
+        29,
+        30,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-029",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "29/(x^2*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -2,
+      "coeficientes": [
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-029",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-841",
+      "esperada": [
+        -29,
+        29
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-030",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-900)^1",
+      "raices": [
+        -30,
+        30
+      ],
+      "multiplicidad": 1,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-030",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+30)^4",
+      "esperada": "4*(x+30)^3",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-030",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "30*log(x,e)",
+      "esperada": "30*x*(log(x,e)-1)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-030",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "1/(x-30)",
+      "punto": 30,
+      "esperada": "does-not-exist",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-030",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          30,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        960,
+        32,
+        1
+      ],
+      "esperada": [
+        30,
+        31,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-030",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "30/(1-x)",
+      "centro": 0,
+      "orden": 6,
+      "inicio": 0,
+      "coeficientes": [
+        30,
+        30,
+        30,
+        30,
+        30,
+        30
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-030",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-900",
+      "esperada": [
+        -30,
+        30
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-031",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-961)^2",
+      "raices": [
+        -31,
+        31
+      ],
+      "multiplicidad": 2,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-031",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+31)^5",
+      "esperada": "5*(x+31)^4",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-031",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "31*sin(x)^2",
+      "esperada": "31*(x/2-sin(2*x)/4)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-031",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "(31*x^2+1)/(2*x^2+3)",
+      "punto": "+infinity",
+      "esperada": "31/2",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-031",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          31,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        1023,
+        33,
+        1
+      ],
+      "esperada": [
+        31,
+        32,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-031",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "31/(x^1*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -1,
+      "coeficientes": [
+        31,
+        31,
+        31,
+        31,
+        31,
+        31,
+        31
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-031",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-961",
+      "esperada": [
+        -31,
+        31
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-032",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-1024)^3",
+      "raices": [
+        -32,
+        32
+      ],
+      "multiplicidad": 3,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-032",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+32)^6",
+      "esperada": "6*(x+32)^5",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-032",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "32/(x^2+1)",
+      "esperada": "32*atan(x)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-032",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "(x^2-1024)/(x-32)",
+      "punto": 32,
+      "esperada": "64",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-032",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          32,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        1088,
+        34,
+        1
+      ],
+      "esperada": [
+        32,
+        33,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-032",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "32/(x^2*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -2,
+      "coeficientes": [
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-032",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-1024",
+      "esperada": [
+        -32,
+        32
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-033",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-1089)^1",
+      "raices": [
+        -33,
+        33
+      ],
+      "multiplicidad": 1,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-033",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+33)^7",
+      "esperada": "7*(x+33)^6",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-033",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "33*x*exp(x)",
+      "esperada": "33*(x-1)*exp(x)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-033",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "1/(x-33)^2",
+      "punto": 33,
+      "esperada": "+infinity",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-033",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          33,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        1155,
+        35,
+        1
+      ],
+      "esperada": [
+        33,
+        34,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-033",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "33/(1-x)",
+      "centro": 0,
+      "orden": 6,
+      "inicio": 0,
+      "coeficientes": [
+        33,
+        33,
+        33,
+        33,
+        33,
+        33
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-033",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-1089",
+      "esperada": [
+        -33,
+        33
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-034",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-1156)^2",
+      "raices": [
+        -34,
+        34
+      ],
+      "multiplicidad": 2,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-034",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+34)^8",
+      "esperada": "8*(x+34)^7",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-034",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "34*log(x,e)",
+      "esperada": "34*x*(log(x,e)-1)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-034",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "1/(x-34)",
+      "punto": 34,
+      "esperada": "does-not-exist",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-034",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          34,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        1224,
+        36,
+        1
+      ],
+      "esperada": [
+        34,
+        35,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-034",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "34/(x^1*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -1,
+      "coeficientes": [
+        34,
+        34,
+        34,
+        34,
+        34,
+        34,
+        34
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-034",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-1156",
+      "esperada": [
+        -34,
+        34
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "factorizar-035",
+      "operacion": "factorizar",
+      "ruta": "opt-in",
+      "entrada": "(x^2-1225)^3",
+      "raices": [
+        -35,
+        35
+      ],
+      "multiplicidad": 3,
+      "prueba": "difference-of-squares-and-multiplicity"
+    },
+    {
+      "id": "derivar-035",
+      "operacion": "derivar",
+      "ruta": "opt-in",
+      "entrada": "(x+35)^9",
+      "esperada": "9*(x+35)^8",
+      "prueba": "integer-power-chain-rule"
+    },
+    {
+      "id": "integrar-035",
+      "operacion": "integrar",
+      "ruta": "production",
+      "entrada": "35*sin(x)^2",
+      "esperada": "35*(x/2-sin(2*x)/4)",
+      "intervalo": [
+        2,
+        3
+      ],
+      "prueba": "elementary-primitive-identities"
+    },
+    {
+      "id": "limite-035",
+      "operacion": "limite",
+      "ruta": "opt-in",
+      "entrada": "(35*x^2+1)/(2*x^2+3)",
+      "punto": "+infinity",
+      "esperada": "35/2",
+      "prueba": "local-leading-order-and-parity"
+    },
+    {
+      "id": "lineal-035",
+      "operacion": "lineal",
+      "ruta": "opt-in",
+      "matriz": [
+        [
+          1,
+          35,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "independientes": [
+        1295,
+        37,
+        1
+      ],
+      "esperada": [
+        35,
+        36,
+        1
+      ],
+      "prueba": "triangular-unit-diagonal-and-substitution"
+    },
+    {
+      "id": "serie-035",
+      "operacion": "serie",
+      "ruta": "opt-in",
+      "entrada": "35/(x^2*(1-x))",
+      "centro": 0,
+      "orden": 6,
+      "inicio": -2,
+      "coeficientes": [
+        35,
+        35,
+        35,
+        35,
+        35,
+        35,
+        35,
+        35
+      ],
+      "prueba": "geometric-series-times-Laurent-monomial"
+    },
+    {
+      "id": "raices-035",
+      "operacion": "raices",
+      "ruta": "opt-in",
+      "entrada": "x^2-1225",
+      "esperada": [
+        -35,
+        35
+      ],
+      "prueba": "difference-of-squares-real-root-completeness"
+    },
+    {
+      "id": "gap-integral-001",
+      "operacion": "gap-integral",
+      "ruta": "gap",
+      "entrada": "sin(x^2)",
+      "objetivo": "Fresnel S after an exact change of scale",
+      "puntoEntrada": "integrarExpr",
+      "prueba": "non-elementary-special-function-primitive"
+    },
+    {
+      "id": "gap-derivada-001",
+      "operacion": "gap-derivada",
+      "ruta": "gap",
+      "entrada": "gamma(x)",
+      "objetivo": "gamma(x)*digamma(x) away from poles",
+      "puntoEntrada": "derivarGeneral",
+      "prueba": "gamma-logarithmic-derivative"
+    },
+    {
+      "id": "limite-elemental-001",
+      "operacion": "limite-elemental",
+      "ruta": "opt-in",
+      "entrada": "sin(x)/x",
+      "esperada": "1",
+      "puntoEntrada": "limiteElemental",
+      "prueba": "sine-standard-limit-with-independent-series-certificate"
+    },
+    {
+      "id": "agujero-integral-001",
+      "operacion": "agujero-integral",
+      "ruta": "opt-in",
+      "entrada": "(x^2-1)/(x-1)",
+      "exclusion": "x=1",
+      "prueba": "original-domain-survives-cancellation"
+    },
+    {
+      "id": "frontera-derivada-001",
+      "operacion": "frontera-derivada",
+      "ruta": "opt-in",
+      "entrada": "abs(x)",
+      "condicion": "x!=0",
+      "prueba": "ordinary-derivative-on-open-sign-components"
+    }
+  ]
+}

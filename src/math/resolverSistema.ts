@@ -1,17 +1,14 @@
-// ─────────────────────────────────────────────
-// mate · Resolver un sistema de dos ecuaciones (PURO)
-// ─────────────────────────────────────────────
+// Resolver un sistema de dos ecuaciones (PURO)
 //
 // Dadas dos ecuaciones escritas, dónde se cortan sus curvas. **Sin mirar el plano**: la respuesta
 // depende solo de las ecuaciones, así que es la misma con cualquier zoom y con cualquier paneo.
 //
-// Ese «sin mirar el plano» es todo el motivo de este módulo. Hasta ahora las soluciones salían de
-// cruzar las polilíneas YA TRAZADAS (`motor/analysis/interseccionesRamas.ts`), recortadas además
-// a la vista, y eso tenía dos consecuencias que no son matices:
+// Ese «sin mirar el plano» es todo el motivo de este módulo. Cruzar las polilíneas YA TRAZADAS
+// (`engine/analysis/interseccionesRamas.ts`), recortadas a la vista, tiene dos consecuencias:
 //
-//   • el VALOR dependía del trazado —la solución (0,0) de `y=x` ∩ `y=x²` se leía (8.4e-6, 8.4e-6)
+//   • el VALOR depende del trazado —la solución (0,0) de `y=x` ∩ `y=x²` se leía (8.4e-6, 8.4e-6)
 //     después de mover el plano, porque el vértice de la polilínea caía donde caía—;
-//   • y CUÁLES aparecían dependía de la ventana: una solución fuera de la vista no existía.
+//   • y CUÁLES aparecen depende de la ventana: una solución fuera de la vista no existe.
 //
 // Aquí no hay ni una cosa ni la otra. La solución de ese sistema es x=0 y x=A, exactas, para
 // siempre.
@@ -28,29 +25,21 @@
 //     denominadores inventa soluciones donde la curva no existe—, y sin este filtro el panel
 //     enseñaría puntos donde no se cruza nada.
 //
-// ── Los cuatro escalones de `resolverBloque` ──────────────────────────────────────────────
-// Ese procedimiento es el PRIMER escalón. Cuando se declara incompetente hay tres más, y el
-// orden entre ellos es parte del contrato:
+// ── Pasada simbólica y respaldo numérico de `resolverBloque` ───────────────────────────────
+// Primero se intentan todas las rutas simbólicas de las parejas/ramas: exacto
+// directo, sustitución afín propia verificada y ramas sin muestreo. Solo después
+// se permite el respaldo histórico: numérico directo, ramas con respaldo y
+// numérico simétrico. La lista siguiente describe esos proveedores existentes:
 //
-//   1. **Exacto directo** (este archivo). Completo sobre ℝ, y con la forma cerrada de cada
-//      coordenada cuando existe (`simbolico/`): `(7−√13)/2`, no `1.6972243622680054`.
-//   2. **Numérico directo** (`numerico.ts`, `y = f(x)` contra `y = g(x)`). Completo solo dentro
-//      del intervalo declarado.
-//   3. **Por RAMAS** (`ramas.ts` + `resolverPorRamas`, abajo). Se despeja cada ecuación, se
-//      expande su ±, se separan sus guardas, y cada pareja de ramas vuelve a intentar 1 y 2.
-//   4. **Numérico SIMÉTRICO** (`numerico.ts` con `simetrico`). Admite las curvas tumbadas
-//      (`x = g(y)`) y las mixtas, componiendo.
+// En la pasada simbólica: exacto directo para el fragmento polinómico admitido,
+// sustitución afín con preimágenes certificadas y coordenadas racionales, y ramas
+// del despejador con resolución exacta de sus parejas. Despejar una cónica no debe
+// degradar una solución que ya conserva su forma cuadrática.
 //
-// El orden no es una preferencia, y cada frontera está medida:
-//
-//   • 3 va detrás de 1 porque `x²+y²=25` se despeja a `y = ±√(25−x²)`, que NO es polinómico:
-//     con las ramas delante, un sistema que hoy se resuelve exacto caería al numérico.
-//   • 4 va detrás de 3 por lo mismo, un escalón más abajo: `|y| = x` tiene la x despejada, así
-//     que el barrido simétrico sabría resolverlo… en decimales, mientras que las ramas lo
-//     resuelven exacto. Se comprobó rompiéndolo: al ampliar el escalón 2 con esos modos, dos
-//     sistemas exactos pasaron a ser aproximados.
-//
-// Cada escalón solo puede AÑADIR respuestas donde el anterior no tenía ninguna.
+// Solo al quedar parejas sin cubrir: numérico directo, ramas con respaldo y
+// numérico simétrico. Estas búsquedas son heurísticas incluso dentro del intervalo
+// declarado. Los candidatos exactos parciales se conservan al combinar el respaldo;
+// ni un resultado vacío por muestreo ni una interrupción prueban ausencia global.
 
 import { parse } from "mathjs";
 
@@ -68,18 +57,21 @@ import { ecuacionAPolinomio } from "./extraer";
 import { resolverNumerico } from "./numerico";
 import { ramasDe, type RamaEcuacion } from "./ramas";
 import {
-  type ValorExacto, aNumeroE, exacto as exactoDe, racionalDe,
+  type ValorExacto, aNumeroE, exacto as exactoDe, racionalDe, igualesE,
 } from "./simbolico/valorExacto";
 import { raicesConForma } from "./simbolico/raicesSimbolicas";
 import { evaluarExacto } from "./simbolico/polinomioExacto";
 import {
   dentro, separarRestriccion, type RestriccionDominio,
-} from "../core/parsing/restriccionDominio";
-import { evaluadorDe } from "../despeje/verificacion";
-import { normalizarEntrada } from "../parser";
-import { insertarProductoImplicito } from "../core/parsing/productoImplicito";
-import { tieneDobleSigno, expandirDobleSigno } from "../core/parsing/dobleSigno";
-import type { Nodo } from "../formatoExpr";
+} from "../engine/parsing/restriccionDominio";
+import { evaluadorDe } from "../solver/despeje/verificacion";
+import { normalizarEntrada } from "../algebra/parser";
+import { insertarProductoImplicito } from "../engine/parsing/productoImplicito";
+import { tieneDobleSigno, expandirDobleSigno } from "../engine/parsing/dobleSigno";
+import type { Nodo } from "../algebra/formato";
+import {resolverLinealTexto,resolverParejaAfinTexto,resolverParejaAfinAlgebraicaTexto,proyectarPuntoAlgebraico,mismosPuntosAlgebraicos,ejecutarConRecursos,type PuntoAlgebraicoReal} from "../CAS/api";
+import {prepararCondicionSistema} from "./verificarSistema";
+import { plazoSeguridad } from "../CAS/api";
 
 /** Una solución del sistema: el punto, y su forma exacta cuando la tiene. */
 export interface Solucion {
@@ -89,12 +81,25 @@ export interface Solucion {
    * El valor exacto de cada coordenada, o `null` cuando el motor no sabe escribirlo.
    *
    * Es un `ValorExacto` y no un `Racional`: cubre `0` y `3/2`, pero también `(7 − √13)/2` y
-   * `√2/2`, que antes se degradaban a decimal por no tener dónde guardarlos. `null` significa
-   * ahora lo que siempre debió significar —«no hay forma cerrada al alcance», no «es feo»— y
-   * quien llama enseña el decimal solo entonces.
+   * `√2/2`. `null` significa «no hay forma cerrada al alcance», no «es feo», y quien llama
+   * enseña el decimal solo entonces.
    */
   readonly exactoX: ValorExacto | null;
   readonly exactoY: ValorExacto | null;
+  /** Exact common algebraic generator; x/y remain plotting projections only. */
+  readonly algebraico?:PuntoAlgebraicoReal;
+  /**
+   * Las coordenadas de `algebraico` YA ESCRITAS (LaTeX y texto). Las pone el worker del host al
+   * devolver un panel: el generador algebraico no cruza entre hilos, su presentación sí. Quien
+   * pinta un punto usa esto si está, y si no, `algebraico`.
+   */
+  readonly presentacionAlgebraica?: PresentacionPuntoAlgebraico;
+}
+
+/** Un punto algebraico ya presentado (ver `Solucion.presentacionAlgebraica`). */
+export interface PresentacionPuntoAlgebraico {
+  readonly latex: readonly [string, string];
+  readonly texto: readonly [string, string];
 }
 
 export type ResultadoSistema =
@@ -301,12 +306,13 @@ function ordenadaExacta(
 
 /** ¿Cuántas coordenadas de esta solución se saben escribir exactamente? Decide cuál de dos
  *  duplicados se conserva. */
-const riqueza = (s: Solucion): number => (s.exactoX ? 1 : 0) + (s.exactoY ? 1 : 0);
+const riqueza = (s: Solucion): number => s.algebraico?3:(s.exactoX ? 1 : 0) + (s.exactoY ? 1 : 0);
 
 /**
  * Ordena y quita repetidos.
  *
- * Dos soluciones más juntas que la tolerancia son la misma contada dos veces (una tangencia que
+ * Las coordenadas exactas se comparan por igualdad exacta; solo las aproximadas
+ * emplean la tolerancia histórica para reconocer un candidato contado dos veces (una tangencia que
  * la eliminación devuelve por duplicado, o un punto que dos ramas comparten). De las dos se
  * conserva la que traiga MÁS forma exacta: el mismo punto puede llegar por un camino que sabe
  * escribirlo y por otro que solo tiene su decimal, y quedarse con el segundo tiraría información
@@ -317,6 +323,15 @@ function ordenarYUnificar(puntos: Solucion[]): Solucion[] {
   const out: Solucion[] = [];
   for (const s of orden) {
     const iguales = out.findIndex((o) => {
+      // Distinct proved coordinates cannot be merged by floating proximity.
+      if(o.algebraico&&s.algebraico)return mismosPuntosAlgebraicos(o.algebraico,s.algebraico);
+      // Only ONE copy is algebraic: the other came from a path that lacks that form (the
+      // numerical fallback of the same pair, or another branch meeting at the point). It is
+      // the same point when its exact/approximate coordinates agree as usual; `riqueza`
+      // then keeps the algebraic copy. Refusing the merge listed the point twice.
+      if(o.exactoX&&s.exactoX&&!igualesE(o.exactoX,s.exactoX))return false;
+      if(o.exactoY&&s.exactoY&&!igualesE(o.exactoY,s.exactoY))return false;
+      if(o.exactoX&&s.exactoX&&o.exactoY&&s.exactoY)return true;
       const escalaXY = Math.max(1, Math.abs(o.x), Math.abs(o.y));
       return Math.abs(o.x - s.x) <= 1e-9 * escalaXY && Math.abs(o.y - s.y) <= 1e-9 * escalaXY;
     });
@@ -333,6 +348,15 @@ function ordenarYUnificar(puntos: Solucion[]): Solucion[] {
  * camino declarando que no le toca. Quien llama debe entonces probar el camino numérico.
  */
 export function resolverSistema(ecuacionA: string, ecuacionB: string): ResultadoSistema {
+  const lineal=resolverLinealTexto(ecuacionA,ecuacionB);
+  if(lineal.estado==="verificada") {
+    const r=lineal.resultado;
+    if(r.tipo==="incompatible")return {tipo:"puntos",puntos:[]};
+    if(r.tipo==="familia")return {tipo:"solape"};
+    const [X,Y]=r.particular,x=aNumero(X),y=aNumero(Y);
+    if(!Number.isFinite(x)||!Number.isFinite(y)||(X.n!==0n&&x===0)||(Y.n!==0n&&y===0))return {tipo:"noResoluble"};
+    return {tipo:"puntos",puntos:[{x,y,exactoX:exactoDe(X),exactoY:exactoDe(Y)}]};
+  }
   const A = ecuacionAPolinomio(ecuacionA);
   const B = ecuacionAPolinomio(ecuacionB);
   if (!A || !B) return { tipo: "noResoluble" };
@@ -384,7 +408,7 @@ export function resolverSistema(ecuacionA: string, ecuacionB: string): Resultado
 // ─────────────────────────────────────────────
 
 /** Tolerancia RELATIVA con la que un candidato tiene que satisfacer la ecuación ORIGINAL. Es
- *  el filtro que no depende del despeje: 1e-6 acepta de sobra lo que sale del camino numérico
+ *  el filtro que no depende del despeje: acepta de sobra lo que sale del camino numérico
  *  (residuos del orden de 1e-16) y rechaza por varios órdenes de magnitud una raíz extraña de
  *  una elevación al cuadrado (residuo 4.6 en el caso que motivó esto). */
 const TOL_ORIGINAL = 1e-6;
@@ -421,7 +445,7 @@ function verificadorDe(ecuacion: string): ((x: number, y: number) => number) | n
   const partes = ecuacion.split("=");
   if (partes.length > 2) return null;
   try {
-    // Sin `=`: expresión suelta, que en obs-graph significa `y = expr` (misma convención que
+    // Sin `=`: expresión suelta, que en _graph significa `y = expr` (misma convención que
     // `ecuacionAPolinomio`).
     const D = partes.length === 2
       ? parse(`(${norm(partes[0])}) - (${norm(partes[1])})`)
@@ -482,7 +506,7 @@ function dentroDeGuardas(
  * El coste está acotado por construcción: ≤4 ramas por ecuación (dos ejes de signo, ver
  * `dobleSigno.ts`), así que ≤16 parejas, y solo se pagan cuando hoy se contestaba «no se puede».
  */
-function resolverPorRamas(ecuacionA: string, ecuacionB: string): ResultadoRamas | null {
+function resolverPorRamas(ecuacionA: string, ecuacionB: string,soloSimbolico=false): ResultadoRamas | null {
   const ramasA = ramasDe(ecuacionA);
   const ramasB = ramasDe(ecuacionB);
   if (!ramasA || !ramasB) return null;
@@ -505,7 +529,7 @@ function resolverPorRamas(ecuacionA: string, ecuacionB: string): ResultadoRamas 
       // afirmar; pero las demás ramas sí se enumeran, y lo que sale es una lista parcial.
       if (guardas === null) { parcial = true; continue; }
 
-      const candidatos = resolverPareja(ra, rb);
+      const candidatos = resolverPareja(ra, rb,soloSimbolico);
       // Dos ramas que coinciden en un tramo son un solape del sistema: las soluciones no son
       // una lista. Se propaga tal cual, igual que en el camino directo.
       if (candidatos === "solape") return { tipo: "solape" };
@@ -533,7 +557,7 @@ function resolverPorRamas(ecuacionA: string, ecuacionB: string): ResultadoRamas 
  * da la lista completa sobre ℝ en vez de la lista de un intervalo.
  */
 function resolverPareja(
-  ra: RamaEcuacion, rb: RamaEcuacion
+  ra: RamaEcuacion, rb: RamaEcuacion,soloSimbolico=false
 ): {
   puntos: readonly Solucion[];
   aproximado: boolean;
@@ -543,6 +567,7 @@ function resolverPareja(
   if (exacto.tipo === "solape") return "solape";
   if (exacto.tipo === "puntos")
     return { puntos: exacto.puntos, aproximado: false, variable: null };
+  if(soloSimbolico)return null;
 
   // Simétrico: dentro de una pareja de ramas el camino exacto ya ha tenido su oportunidad, así
   // que admitir las ramas tumbadas (las que salen de una ecuación escrita en x) solo suma.
@@ -560,13 +585,11 @@ function resolverPareja(
 /**
  * El resultado de resolver un BLOQUE entero (que puede tener más de dos ecuaciones).
  *
- * Los dos indicadores son INDEPENDIENTES y responden a preguntas distintas, que antes se
- * confundían en una sola:
+ * Los dos indicadores son INDEPENDIENTES y responden a preguntas distintas:
  *
- *   • `aproximado` — ¿de dónde salen los VALORES? Del camino numérico, luego la enumeración solo
- *     cubre el intervalo explorado.
- *   • `parcial`    — ¿se enumeró TODO lo que había que enumerar? Alguna pareja de curvas se quedó
- *     sin resolver, así que la lista es verdadera pero puede no estar entera.
+ *   • `aproximado` — la enumeración o la comprobación de pertenencia usa números
+ *     de máquina. Un residuo pequeño no se presenta como una igualdad exacta.
+ *   • `parcial` — alguna rama o condición original no se pudo comprobar.
  *
  * Las cuatro combinaciones son estados reales y el panel los dice distinto: exacta y completa
  * (sin coletilla), aproximada (con su intervalo), parcial (puede haber más), y `noResoluble`
@@ -577,35 +600,163 @@ export interface ResultadoBloque {
   readonly tipo: "puntos" | "solape" | "noResoluble";
   readonly puntos: readonly Solucion[];
   /**
-   * ¿Alguna pareja se resolvió por el camino NUMÉRICO? Entonces la lista es completa solo dentro
-   * del intervalo explorado, y el panel tiene que decirlo. Con todo resuelto por el camino
-   * exacto es `false` y no hay nada que matizar: la lista es completa sobre ℝ.
+   * Enumeración o comprobación numérica. Un barrido sigue siendo heurístico,
+   * incluso dentro de su intervalo: puede omitir tangencias o raíces próximas.
+   * Las coordenadas exactas se conservan aunque otra condición solo se compruebe
+   * numéricamente; eso no convierte su pertenencia al sistema en una prueba.
    */
   readonly aproximado: boolean;
-  /** ¿Alguna pareja quedó SIN enumerar mientras otras sí? La lista no se puede afirmar completa. */
+  /** Alguna rama o condición necesaria sigue sin comprobarse. */
   readonly parcial: boolean;
   /**
    * Las variables sobre las que barrió el camino numérico, para que el panel escriba el
-   * intervalo de la que de verdad se recorrió. Vacío cuando no se barrió nada (todo exacto).
+   * intervalo de la que de verdad se recorrió. Vacío cuando no hubo barrido,
+   * también si solamente fue numérica la comprobación de una condición adicional.
    */
   readonly exploradas: readonly ("x" | "y")[];
+  /** Candidates from a finite seed awaiting original-condition proof. Never confirmed solutions. */
+  readonly candidatos?:readonly Solucion[];
+  /** Exact work interrupted, distinct from an unsupported symbolic family.
+   * Any numerical fallback remains approximate and incomplete. */
+  readonly interrupciones?:readonly ("presupuesto"|"cancelado"|"entrada-invalida")[];
 }
 
 /**
  * Resuelve un bloque de dos o más ecuaciones.
  *
- * Con más de dos se cruzan TODAS LAS PAREJAS y se unen los resultados, que es la semántica que
- * el bloque ya tenía cuando las soluciones salían de la geometría: lo que se listaba eran los
- * cruces entre curvas distintas, no los puntos comunes a todas. Cambiar eso sería otra decisión,
- * y no la que se vino a tomar aquí —esto arregla de dónde salen los números, no qué significan—.
+ * Con más de dos, una solución debe pertenecer a TODAS las ecuaciones. Una pareja
+ * con soluciones aisladas proporciona candidatos: cada condición restante los
+ * filtra, incluyendo todas sus alternativas de signo y restricciones originales.
+ * Los cruces geométricos por parejas no son soluciones del sistema completo.
  *
- * Cada pareja baja por los CUATRO escalones en orden (exacto directo → numérico directo → ramas
- * del despejador → numérico simétrico; ver la cabecera del archivo) y se queda en el primero que
- * responda. Ese orden importa: el exacto encuentra raíces dobles y raíces pegadas que el numérico
+ * Todas las parejas intentan primero las rutas simbólicas (exacto directo,
+ * preimágenes afines y ramas exactas); después se admite el respaldo numérico. Ese orden importa: el exacto encuentra raíces dobles y raíces pegadas que el numérico
  * no puede prometer, y además conserva la forma cerrada de las coordenadas, así que usarlo
  * siempre que se pueda no es una optimización, es más respuesta correcta.
  */
 export function resolverBloque(ecuaciones: readonly string[]): ResultadoBloque {
+  if(ecuaciones.length<=2)return resolverDos(ecuaciones);
+  const nada:ResultadoBloque={tipo:"noResoluble",puntos:[],aproximado:false,parcial:true,exploradas:[]};
+  let base:ResultadoBloque|undefined;
+  // Prefer a globally enumerated finite pair over a numerical/partial one.
+  // Any proved empty pair makes the conjunction impossible, even when another
+  // equation is unsupported. Overlap of a pair proves nothing about the rest.
+  const adoptar=(r:ResultadoBloque)=>{
+    if(r.tipo!=="puntos")return false;
+    const completa=!r.aproximado&&!r.parcial;
+    if(completa&&r.puntos.length===0){base=r;return true;}
+    if(!base||(completa&&(base.aproximado||base.parcial))||
+      (r.aproximado===base.aproximado&&r.parcial===base.parcial&&r.puntos.length<base.puntos.length))base=r;
+    return false;
+  };
+  // A numerical pair is not asked for a seed until all symbolic pairs have
+  // had their opportunity. A complete finite seed already covers the full
+  // conjunction, so unresolved pairs do not require independent scans.
+  for(let i=0;i<ecuaciones.length;i++)for(let j=i+1;j<ecuaciones.length;j++){
+    const r=resolverDos([ecuaciones[i],ecuaciones[j]],"simbolica");
+    if(adoptar(r))return r;
+  }
+  if(!base||base.aproximado||base.parcial)for(let i=0;i<ecuaciones.length;i++)for(let j=i+1;j<ecuaciones.length;j++){
+    const r=resolverDos([ecuaciones[i],ecuaciones[j]]);
+    if(r.tipo!=="puntos")continue;
+    const completa=!r.aproximado&&!r.parcial;
+    if(completa&&r.puntos.length===0)return r;
+    if(!base||(completa&&(base.aproximado||base.parcial))||
+      (r.aproximado===base.aproximado&&r.parcial===base.parcial&&r.puntos.length<base.puntos.length))base=r;
+  }
+  if(!base){
+    // This deliberately narrow overlap proof does not infer a common component
+    // from pairwise overlaps of different reducible curves.
+    if(ecuaciones.every(e=>e===ecuaciones[0])&&gruposDe(ecuaciones).every(g=>!g.restriccion)){
+      const lineal=resolverLinealTexto(ecuaciones[0],ecuaciones[0]);
+      if(lineal.estado==="verificada"&&lineal.resultado.tipo==="familia")
+        return {tipo:"solape",puntos:[],aproximado:false,parcial:false,exploradas:[]};
+    }
+    return nada;
+  }
+  if(base.puntos.length===0)return base;
+  const condiciones=gruposDe(ecuaciones).map(g=>({restriccion:g.restriccion,
+    comprobar:g.ramas.map(rama=>prepararCondicionSistema(rama))}));
+  let aproximado=base.aproximado,parcial=base.parcial;
+  const interrupciones=new Set(base.interrupciones??[]);
+  const puntos:Solucion[]=[],candidatos:Solucion[]=[];
+  for(const p of base.puntos){
+    let admitir=true,estimado=false,incierto=false;
+    for(const g of condiciones){
+      if(!enDominioSistema(p,g.restriccion)){admitir=false;break;}
+      const rs=g.comprobar.map(f=>f(p));
+      for(const r of rs)if(r.motivo&&r.motivo!=="no-soportado")interrupciones.add(r.motivo);
+      if(rs.some(r=>r.estado==="si"&&r.exacta))continue;
+      if(rs.some(r=>r.estado==="si")){estimado=true;continue;}
+      if(rs.some(r=>r.estado==="incierto")){incierto=true;continue;}
+      admitir=false;if(rs.some(r=>!r.exacta))estimado=true;break;
+    }
+    aproximado ||= estimado;parcial ||= incierto;
+    if(admitir){if(incierto)candidatos.push(p);else puntos.push(p);}
+  }
+  return {tipo:"puntos",puntos,aproximado,parcial,exploradas:base.exploradas,...(candidatos.length?{candidatos}:{}),...(interrupciones.size?{interrupciones:[...interrupciones]}:{})};
+}
+
+/**
+ * Results of the exact algebraic pair path, per written pair. The info panel re-solves the
+ * block on EVERY final pass (each pan/zoom stop, each slider release), and this path costs its
+ * whole 24-ms budget whenever it does not finish — which, measured, includes the plain cubic
+ * `y=x^3, y=x+1`. A finished result is reused as is; a budget failure is retried a couple of
+ * times (a cold first call may be what exhausted it) and then remembered, so a pair that does
+ * not fit stops costing ~25-45 ms per pass. Bounded, insertion-ordered eviction.
+ */
+const CACHE_PAREJA_ALGEBRAICA = new Map<string, { resultado: ReturnType<typeof calcularParejaAlgebraica>; fallos: number }>();
+const MAX_CACHE_PAREJA_ALGEBRAICA = 64;
+const REINTENTOS_PAREJA_ALGEBRAICA = 2;
+
+function parejaAlgebraica(a:string,b:string){
+  const clave=`${a}\u0000${b}`;
+  const previo=CACHE_PAREJA_ALGEBRAICA.get(clave);
+  if(previo&&(!agotada(previo.resultado)||previo.fallos>=REINTENTOS_PAREJA_ALGEBRAICA))return previo.resultado;
+  const resultado=calcularParejaAlgebraica(a,b);
+  const fallos=agotada(resultado)?(previo?.fallos??0)+1:0;
+  CACHE_PAREJA_ALGEBRAICA.delete(clave);
+  CACHE_PAREJA_ALGEBRAICA.set(clave,{resultado,fallos});
+  if(CACHE_PAREJA_ALGEBRAICA.size>MAX_CACHE_PAREJA_ALGEBRAICA)
+    CACHE_PAREJA_ALGEBRAICA.delete(CACHE_PAREJA_ALGEBRAICA.keys().next().value as string);
+  return resultado;
+}
+
+/** Did the run stop on a budget (time/operations), rather than reach a verdict? Only those
+ *  are worth retrying; a finished answer, positive or not, is deterministic. */
+function agotada(r:ReturnType<typeof calcularParejaAlgebraica>):boolean{
+  if(r.estado!=="calculado")return r.estado==="presupuesto"||/presupuesto/.test(String((r as {motivo?:unknown}).motivo??""));
+  return r.valor.estado==="presupuesto";
+}
+
+function calcularParejaAlgebraica(a:string,b:string){
+ return ejecutarConRecursos({presupuesto:{milisegundos:plazoSeguridad(24),operaciones:40000,celdas:24000,bits:2048,grado:16}},recursos=>{
+  const r=resolverParejaAfinAlgebraicaTexto(a,b,{recursos});if(r.estado!=="calculado")return r;
+  const puntos:Solucion[]=[];
+  for(const algebraico of r.valor.puntos){const q=proyectarPuntoAlgebraico(algebraico,{recursos});if(q.estado!=="calculado")return q;
+   const {inferior:a,superior:b}=q.valor.encierro.parametro;
+   const raiz=a.n*b.d===b.n*a.d?{polinomio:[{n:-a.n,d:a.d},rac(1n)],a:{n:a.n-a.d,d:a.d},b:a}:{...algebraico.raiz,a,b};
+   const racional=(pol:Polinomio):Racional|null=>{
+    if(pol.length<=1)return pol[0]??rac(0n);if(raiz.polinomio.length!==2)return null;
+    let q=recursos.racional(0n);for(let i=pol.length-1;i>=0;i--)q=recursos.suma(recursos.producto(q,a),pol[i]);return q;
+   };
+   const X=racional(algebraico.coordenadas[0]),Y=racional(algebraico.coordenadas[1]);
+   puntos.push({x:q.valor.x,y:q.valor.y,exactoX:X?exactoDe(X):null,exactoY:Y?exactoDe(Y):null,algebraico:{...algebraico,raiz}});}
+  return {estado:"calculado" as const,puntos};
+ });
+}
+/** Existing two-equation pipeline, including the alternatives of either curve. */
+function resolverDos(ecuaciones: readonly string[],fase:"completa"|"simbolica"|"respaldo"="completa"): ResultadoBloque {
+  if(fase==="completa"){
+    const s=resolverDos(ecuaciones,"simbolica");
+    if(s.tipo==="solape"||(s.tipo==="puntos"&&!s.parcial))return s;
+    const n=resolverDos(ecuaciones,"respaldo");
+    const interrupciones=[...new Set([...(s.interrupciones??[]),...(n.interrupciones??[])])];
+    if(n.tipo==="puntos")return {...n,puntos:ordenarYUnificar([...s.puntos,...n.puntos]),
+      parcial:n.parcial||interrupciones.length>0,...(interrupciones.length?{interrupciones}:{})};
+    if(n.tipo==="noResoluble"&&s.puntos.length)return {...s,parcial:true};
+    return {...n,...(interrupciones.length?{interrupciones,parcial:true}:{})};
+  }
   const nada = {
     tipo: "noResoluble", puntos: [], aproximado: false, parcial: false, exploradas: [],
   } as const;
@@ -633,15 +784,7 @@ export function resolverBloque(ecuaciones: readonly string[]): ResultadoBloque {
   // a cero— no hay un corte entre curvas distintas, sino la misma curva cerrándose sobre sí
   // misma, y enumerarlo sería inventar soluciones. Es la misma razón por la que el dibujo las
   // une en un `ProveedorUnion` en vez de tratarlas como dos objetos.
-  const grupos = ecuaciones.map((ec) => {
-    const { expr, restriccion } = separarRestriccion(ec);
-    let ramas = [expr];
-    try {
-      const norm = normalizarEntrada(expr);
-      if (tieneDobleSigno(norm)) ramas = expandirDobleSigno(norm);
-    } catch { /* no normaliza: se cruza tal como se escribió, como hasta ahora */ }
-    return { ramas, restriccion };
-  });
+  const grupos = gruposDe(ecuaciones);
 
   // Las parejas a cruzar, ya aplanadas: cada grupo contra cada OTRO grupo, y dentro de eso
   // cada rama contra cada rama. Se arman aparte para que el cuerpo de abajo —los cuatro
@@ -660,15 +803,44 @@ export function resolverBloque(ecuaciones: readonly string[]): ResultadoBloque {
   let aproximado = false;
   let algunaResuelta = false;
   let parcial = false;
+  const interrupciones:Array<"presupuesto"|"cancelado"|"entrada-invalida">=[];
   for (const { a, b, recortes } of parejas) {
-      const admitir = (p: { x: number; y: number }) => enDominio(p, recortes);
+      const admitir = (p: { x: number; y: number }) => recortes.every(r=>enDominioSistema(p,r));
 
       const exacto = resolverSistema(a, b);
       if (exacto.tipo === "solape") return solape;
+      if(fase==="simbolica"&&!recortes.some(Boolean)&&exacto.tipo==="puntos"&&exacto.puntos.some(p=>!p.exactoX||!p.exactoY)){
+        const q=parejaAlgebraica(a,b);if(q.estado==="calculado"&&q.valor.estado==="calculado"){
+          algunaResuelta=true;todos.push(...q.valor.puntos);continue;
+        }
+        const estado=q.estado==="calculado"?q.valor.estado:q.estado;if(estado!=="no-soportado"&&estado!=="calculado")interrupciones.push(estado);
+      }
       if (exacto.tipo === "puntos") {
         algunaResuelta = true;
+        if(exacto.puntos.some(p=>!p.exactoX||!p.exactoY))aproximado=true;
         todos.push(...exacto.puntos.filter(admitir));
         continue;
+      }
+      if(fase==="simbolica"){
+        const propio=resolverParejaAfinTexto(a,b);
+        if(propio.estado==="calculado"){
+          const puntos=propio.valor.puntos.map(q=>({x:aNumero(q.x),y:aNumero(q.y),exactoX:exactoDe(q.x),exactoY:exactoDe(q.y)}));
+          if(puntos.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&(!p.exactoX.a.n||p.x!==0)&&(!p.exactoY.a.n||p.y!==0))){
+            algunaResuelta=true;todos.push(...puntos.filter(admitir));continue;
+          }
+        }else if(propio.estado!=="no-soportado")interrupciones.push(propio.estado);
+        if(!recortes.some(Boolean)){
+          const q=parejaAlgebraica(a,b);
+          if(q.estado==="calculado"&&q.valor.estado==="calculado"){algunaResuelta=true;todos.push(...q.valor.puntos);continue;}
+          const estado=q.estado==="calculado"?q.valor.estado:q.estado;if(estado!=="no-soportado"&&estado!=="calculado")interrupciones.push(estado);
+        }
+        const ramas=resolverPorRamas(a,b,true);
+        if(ramas?.tipo==="solape")return solape;
+        if(ramas?.tipo==="puntos"){
+          algunaResuelta=true;todos.push(...ramas.puntos.filter(admitir));
+          if(!ramas.parcial)continue;
+        }
+        parcial=true;continue;
       }
       const numerico = resolverNumerico(a, b);
       if (numerico.tipo === "puntos") {
@@ -708,11 +880,35 @@ export function resolverBloque(ecuaciones: readonly string[]): ResultadoBloque {
       for (const v of porRamas.exploradas) exploradas.add(v);
       todos.push(...porRamas.puntos.filter(admitir));
   }
-  if (!algunaResuelta) return nada;
+  if (!algunaResuelta) return interrupciones.length?{...nada,parcial:true,interrupciones}:nada;
   return {
     tipo: "puntos", puntos: ordenarYUnificar(todos), aproximado, parcial,
-    exploradas: [...exploradas],
+    exploradas: [...exploradas],...(interrupciones.length?{interrupciones}:{})
   };
+}
+
+function gruposDe(ecuaciones:readonly string[]) {
+  return ecuaciones.map(ec=>{
+    const {expr,restriccion}=separarRestriccion(ec);
+    let ramas=[expr];
+    try {const norm=normalizarEntrada(expr);if(tieneDobleSigno(norm))ramas=expandirDobleSigno(norm);}
+    catch {/* Preserve the existing unsupported-syntax route. */}
+    return {ramas,restriccion};
+  });
+}
+
+/** The tracer intentionally closes a strict bound for its last pixel. That
+ * convention cannot admit an excluded endpoint into a simultaneous system. */
+function enDominioSistema(p:{x:number;y:number},r:RestriccionDominio|null):boolean {
+  if(!enDominio(p,[r]))return false;
+  if(!r||(r.variable!=="x"&&r.variable!=="y"))return true;
+  const posicion=r.piezas.findIndex(s=>s.trim()===r.variable),v=p[r.variable];
+  const tokens=r.texto.slice(1,-1).split(/(\\leq?(?![a-zA-Z])|<=|≤|<|\\geq?(?![a-zA-Z])|>=|≥|>)/).filter((_s,i)=>i%2===1);
+  for(let i=0;i<tokens.length;i++)if(tokens[i]==="<"||tokens[i]===">"){
+    const inferior=(i<posicion)===(tokens[i]==="<");
+    if(inferior?v<=r.min:v>=r.max)return false;
+  }
+  return true;
 }
 
 /**

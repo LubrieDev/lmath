@@ -9,18 +9,18 @@
 // Se carga desde `tests/motor.test.ts`, que es quien imprime el resumen.
 
 import { describe, test, assert, igual, aprox } from "../runner";
-import { crearViewport } from "../../src/core/scene/viewport-utils";
+import { crearViewport } from "../../src/engine/scene/viewport-utils";
 import {
   avanzarPorArco, factorRampaVerticalidad, existeRamaVecina, recortarRamasPorPendiente, PENDIENTE_CORTE_CARRIL, podarVerticesDePolo,
-} from "../../src/core/analysis/lecturaRama";
-import { construirObjetosEscena } from "../../src/core/app/composicion";
-import type { Viewport, Rama, Punto } from "../../src/core/contracts";
-import { Escena } from "../../src/core/scene/Escena";
-import { Overlay, generarTicks } from "../../src/core/rendering/overlay/Overlay";
-import { RendererCanvas2D } from "../../src/core/rendering/RendererCanvas2D";
-import { Crosshair } from "../../src/core/rendering/Crosshair";
-import { Camara, centroCarrilAcotado } from "../../src/core/interaction/Camara";
-import { Navegacion } from "../../src/core/interaction/Navegacion";
+} from "../../src/engine/analysis/lecturaRama";
+import { construirObjetosEscena } from "../../src/engine/app/composicion";
+import type { Rama } from "../../src/engine/contracts";
+import { Escena } from "../../src/engine/scene/Escena";
+import { Overlay, generarTicks } from "../../src/engine/rendering/overlay/Overlay";
+import { RendererCanvas2D } from "../../src/engine/rendering/RendererCanvas2D";
+import { Crosshair } from "../../src/engine/rendering/Crosshair";
+import { Camara, centroCarrilAcotado } from "../../src/engine/interaction/Camara";
+import { Navegacion } from "../../src/engine/interaction/Navegacion";
 
 // ════════════════════════════════════════════════
 // Carril SOBRE la curva en tramos casi verticales. Bug (2 iteraciones): en x³+y³=9

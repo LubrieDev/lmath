@@ -1,13 +1,11 @@
-// ─────────────────────────────────────────────
-// io/leer · Qué significa cada cosa que se puede escribir (PURO: solo tablas)
-// ─────────────────────────────────────────────
+// Qué significa cada cosa que se puede escribir (PURO: solo tablas)
 //
 // El diccionario del lector: de la notación que teclea una persona a los conceptos del núcleo.
 // Solo datos, ninguna decisión —las decisiones son del analizador—, y por eso es el archivo que
 // se toca al añadir una notación nueva.
 //
 // ── Por qué esto es una tabla y antes eran 49 expresiones regulares ──────────────────────
-// El lector histórico (`parser.ts`) reescribe el texto 49 veces hasta convertirlo en algo que
+// El lector histórico (`algebra/parser.ts`) reescribe el texto 49 veces hasta convertirlo en algo que
 // mathjs entienda. Cada notación nueva es una regex más que puede interactuar con las 48
 // anteriores, y el orden entre ellas es significativo sin que nada lo declare. Aquí, añadir
 // `\erf` es añadir una fila.
@@ -25,6 +23,7 @@ export const FUNCION_POR_COMANDO: Readonly<Record<string, string>> = {
   arcsec: "asec", arccsc: "acsc", arccot: "acot",
   arcsinh: "asinh", arccosh: "acosh", arctanh: "atanh",
   arsinh: "asinh", arcosh: "acosh", artanh: "atanh",
+  acoth:"acoth",asech:"asech",acsch:"acsch",arccoth:"acoth",arcoth:"acoth",arcsech:"asech",arsech:"asech",arccsch:"acsch",arcsch:"acsch",
   exp: "exp", abs: "abs", sign: "sign", gamma: "gamma",
   min: "min", max: "max", gcd: "gcd", lcm: "lcm", mod: "mod",
   floor: "floor", ceil: "ceil", round: "round",
@@ -37,6 +36,7 @@ export const ALIAS_PLANOS: Readonly<Record<string, string>> = {
   arcsin: "asin", arccos: "acos", arctan: "atan",
   arcsec: "asec", arccsc: "acsc", arccot: "acot",
   arcsinh: "asinh", arccosh: "acosh", arctanh: "atanh",
+  arccoth:"acoth",arcoth:"acoth",arcsech:"asech",arsech:"asech",arccsch:"acsch",arcsch:"acsch",
   ln: "__ln", logNat: "__ln",
 };
 
@@ -65,13 +65,20 @@ export const UNICODE_A_NOMBRE: Readonly<Record<string, string>> = {
   "ρ": "rho", "ψ": "psi", "χ": "chi", "η": "eta", "ξ": "xi",
 };
 
+/** Radicales Unicode: el analizador delimita el radicando, sin reescribir texto. */
+export const RADICALES_UNICODE: Readonly<Record<string, number>> = { "√": 2, "∛": 3, "∜": 4 };
+/** Alias de los mismos delimitadores de función que se escriben en LaTeX. */
+export const DELIMITADORES_UNICODE: Readonly<Record<string, string>> = {
+  "⌊": "lfloor", "⌋": "rfloor", "⌈": "lceil", "⌉": "rceil",
+};
+
 /** Las seis trigonométricas DIRECTAS. Un argumento puramente numérico suyo se lee en GRADOS
  *  (`sin(45)` es el seno de 45°, no de 45 radianes). No es una convención que yo elegiría, pero
  *  es la que lleva el motor desde siempre y hay notas escritas contra ella.
  *
  *  La lista deja fuera a propósito las inversas —el argumento de `arcsin` no es un ángulo— y a
  *  las hiperbólicas —`sinh(30)` es 30, no 30°—. Es la misma frontera que traza
- *  `FUNCIONES_TRIG` en `src/constantes.ts`, de donde está copiada la regla. */
+ *  `FUNCIONES_TRIG` en `src/algebra/constantes.ts`, de donde está copiada la regla. */
 export const TRIG_DIRECTAS: readonly string[] = ["sin", "cos", "tan", "sec", "csc", "cot"];
 
 /** Comandos que escriben el símbolo de grado. El carácter `°` lo emite el tokenizador con este
@@ -96,6 +103,7 @@ export const COMANDOS_IGNORADOS: readonly string[] = [
   "left", "right", "displaystyle", "textstyle", "limits", "nolimits",
   "quad", "qquad", "," , ";", ":", "!", " ", "\\",
   "big", "Big", "bigg", "Bigg", "bigl", "bigr", "Bigl", "Bigr",
+  "biggl", "biggr", "Biggl", "Biggr",
 ];
 
 /** Superíndices Unicode, para `x²` y `sin⁻¹`. */
@@ -117,4 +125,5 @@ export const FRACCIONES_UNICODE: Readonly<Record<string, [number, number]>> = {
 export const INVERSA_DE: Readonly<Record<string, string>> = {
   sin: "asin", cos: "acos", tan: "atan", sec: "asec", csc: "acsc", cot: "acot",
   sinh: "asinh", cosh: "acosh", tanh: "atanh",
+  sech:"asech",csch:"acsch",coth:"acoth",
 };

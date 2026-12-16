@@ -1,3 +1,6 @@
+import {raizReal} from "../../math/raizReal";
+import {atan2Real} from "../../math/atan2Real";
+import {acothReal,asechReal,acschReal} from "../../math/inversasHiperbolicas";
 // ─────────────────────────────────────────────
 // registro · El catálogo de funciones del motor
 // ─────────────────────────────────────────────
@@ -12,18 +15,18 @@
 // así que aquí se razona sobre ℝ. Es el mismo criterio que ya aplica el oráculo de la batería.
 //
 // ── Qué está relleno y qué no ────────────────────────────────────────────────────────────
-// Están rellenos los campos que esta etapa necesita y puede afirmar con certeza: aridad,
-// evaluación real, dominio natural, paridad y signo. `derivada`, `primitiva`, `inversa` y
-// `valoresExactos` se rellenan en las etapas de cálculo y resolución; sus huecos ya están
-// declarados en la ficha, así que rellenarlos no obliga a tocar nada de aquí.
+// Aridad, evaluación real, dominio natural, paridad y signo se declaran aquí.
+// `simbolico.ts` aporta derivadas, primitivas, inversas y valores exactos para
+// el fragmento admitido. Un campo ausente conserva el límite de capacidad.
 //
 // ── Los centinelas NO están ──────────────────────────────────────────────────────────────
 // `pm`, `mp`, `pm2`, `mp2`, `dom`, `fam` y `famN` no son funciones y no tienen ficha. Son
 // `Rama`, `Condicionado` y `Familia` en el núcleo, y los nombres viejos existen únicamente
 // dentro de `puente/mathjs.ts` como formato de compatibilidad hacia el motor de dibujo.
 
-import { type Condicion, type Expresion, UNO_E, resta } from "../nucleo/expresion";
+import { type Condicion, type Expresion, UNO_E, resta, potencia, entero, suma } from "../nucleo/expresion";
 import { type FichaFuncion, catalogoDe } from "./ficha";
+import { metadatosSimbolicos } from "./simbolico";
 
 // ── Ayudas para escribir las condiciones de dominio ──────────────────────────
 
@@ -58,7 +61,8 @@ const f1 = (
 // El catálogo
 // ─────────────────────────────────────────────
 
-export const CATALOGO = catalogoDe([
+const conMetadatos = (fichas: readonly FichaFuncion[]): readonly FichaFuncion[] => fichas.map(f => ({ ...f, ...metadatosSimbolicos(f.id) }));
+export const CATALOGO = catalogoDe(conMetadatos([
   // ── Trigonométricas ────────────────────────────────────────────────────────
   f1("sin", Math.sin, { paridad: "impar", dominioNatural: sinDominio }),
   f1("cos", Math.cos, { paridad: "par", dominioNatural: sinDominio }),
@@ -76,13 +80,14 @@ export const CATALOGO = catalogoDe([
   f1("acos", Math.acos, { dominioNatural: (a) => [acotado(a[0])] }),
   f1("atan", Math.atan, { paridad: "impar", dominioNatural: sinDominio }),
   // Las tres que mathjs no trae, con la MISMA definición que ya inyecta el evaluador
-  // (`constantes.ts`): acot usa la convención continua de rango (0, π), no atan(1/x), que salta.
+  // (`algebra/constantes.ts`): acot usa la convención continua de rango (0, π), no atan(1/x), que salta.
   f1("acsc", (x) => Math.asin(1 / x), { paridad: "impar" }),
   f1("asec", (x) => Math.acos(1 / x)),
   f1("acot", (x) => Math.PI / 2 - Math.atan(x), { dominioNatural: sinDominio }),
   {
     id: "atan2", aridad: 2,
-    evaluar: (a) => Math.atan2(a[0], a[1]),
+    evaluar: (a) => atan2Real(a[0], a[1]),
+    dominioNatural: a => [noCero(suma(a.map(u=>potencia(u,entero(2)))))],
   },
 
   // ── Hiperbólicas ───────────────────────────────────────────────────────────
@@ -90,13 +95,16 @@ export const CATALOGO = catalogoDe([
   f1("cosh", Math.cosh, { paridad: "par", dominioNatural: sinDominio }),
   f1("tanh", Math.tanh, { paridad: "impar", dominioNatural: sinDominio }),
   f1("sech", reciproca(Math.cosh), { paridad: "par", dominioNatural: sinDominio }),
-  f1("csch", reciproca(Math.sinh), { paridad: "impar" }),
-  f1("coth", reciproca(Math.tanh), { paridad: "impar" }),
+  f1("csch", reciproca(Math.sinh), { paridad: "impar", dominioNatural:a=>[noCero(a[0])] }),
+  f1("coth", reciproca(Math.tanh), { paridad: "impar", dominioNatural:a=>[noCero(a[0])] }),
   f1("asinh", Math.asinh, { paridad: "impar", dominioNatural: sinDominio }),
   // acosh existe para u ≥ 1; atanh para |u| < 1. La primera se escribe como «u−1 ≥ 0» porque el
   // lenguaje de condiciones habla de expresiones comparadas con 0.
   f1("acosh", Math.acosh, { dominioNatural: (a) => [noNegativo(resta(a[0], UNO_E))] }),
-  f1("atanh", Math.atanh, { paridad: "impar", dominioNatural: (a) => [acotado(a[0])] }),
+  f1("atanh", u => Math.abs(u) < 1 ? Math.atanh(u) : NaN, { paridad: "impar", dominioNatural: (a) => [positivo(resta(UNO_E, potencia(a[0], entero(2))))] }),
+  f1("acoth",acothReal,{paridad:"impar",dominioNatural:a=>[positivo(resta(potencia(a[0],entero(2)),UNO_E))]}),
+  f1("asech",asechReal,{signo:"noNegativo",dominioNatural:a=>[positivo(a[0]),noNegativo(resta(UNO_E,a[0]))]}),
+  f1("acsch",acschReal,{paridad:"impar",dominioNatural:a=>[noCero(a[0])]}),
 
   // ── Exponencial y logaritmo ────────────────────────────────────────────────
   f1("exp", Math.exp, { signo: "positivo", dominioNatural: sinDominio }),
@@ -114,6 +122,13 @@ export const CATALOGO = catalogoDe([
   },
 
   // ── Raíces y potencias ─────────────────────────────────────────────────────
+  {
+    // Operación REAL principal para notaciones decimales: una base negativa
+    // exige exponente entero. Su identidad difiere de la potencia racional.
+    id: "potenciaReal", aridad: 2,
+    evaluar: ([b, e]) => !Number.isFinite(b) || !Number.isFinite(e) || (b === 0 && e <= 0)
+      ? NaN : real(Math.pow(b, e)),
+  },
   f1("sqrt", (x) => (x >= 0 ? Math.sqrt(x) : NaN), {
     signo: "noNegativo", dominioNatural: (a) => [noNegativo(a[0])],
   }),
@@ -122,12 +137,7 @@ export const CATALOGO = catalogoDe([
     // Índice PAR de un negativo no es real; índice impar sí. Es la misma regla que ya aplica el
     // oráculo de la batería, y la razón por la que no basta con `Math.pow(u, 1/n)`.
     id: "nthRoot", aridad: 2,
-    evaluar: (a) => {
-      const [u, n] = a;
-      if (!Number.isFinite(u) || !Number.isFinite(n) || n === 0) return NaN;
-      if (u >= 0) return Math.pow(u, 1 / n);
-      return Math.abs(n % 2) === 1 ? -Math.pow(-u, 1 / n) : NaN;
-    },
+    evaluar: (a) => raizReal(a[0],a[1]),
   },
   { id: "hypot", aridad: null, evaluar: (a) => real(Math.hypot(...a)), signo: "noNegativo" },
 
@@ -165,9 +175,11 @@ export const CATALOGO = catalogoDe([
   // caso `gamma(y) = x` cuyo comportamiento correcto es quedarse sin resolver— aunque su
   // evaluación no sea asunto de esta etapa. Declararlas con `evaluar` a NaN sería mentir sobre
   // su valor; se evalúan con la aproximación de Lanczos, que es la que usa mathjs.
-  f1("gamma", gammaLanczos, { dominioNatural: sinDominio }),
-  f1("factorial", (x) => gammaLanczos(x + 1), { dominioNatural: sinDominio }),
-]);
+  // Sus polos forman un conjunto discreto que el lenguaje de condiciones no describe.
+  // Omitir dominioNatural impide que normalizar cancele gamma(u)-gamma(u) en esos polos.
+  f1("gamma", gammaLanczos),
+  f1("factorial", (x) => gammaLanczos(x + 1)),
+]));
 
 /**
  * Γ(x) por la aproximación de Lanczos, con la reflexión para x < 0.5. Es la misma familia de
@@ -175,6 +187,7 @@ export const CATALOGO = catalogoDe([
  */
 function gammaLanczos(x: number): number {
   if (!Number.isFinite(x)) return NaN;
+  if (x <= 0 && Number.isInteger(x)) return NaN;
   if (x < 0.5) return Math.PI / (Math.sin(Math.PI * x) * gammaLanczos(1 - x));
   const g = 7;
   const c = [

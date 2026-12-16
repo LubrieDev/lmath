@@ -29,9 +29,9 @@ import { iguales, sinRepetidas } from "../../src/CAS/nucleo/igualdad";
 import { normalizar } from "../../src/CAS/normal/canonica";
 import { aMathjs, deMathjs } from "../../src/CAS/puente/mathjs";
 import { CATALOGO, fichaDe } from "../../src/CAS/registro/catalogo";
-import { type Nodo } from "../../src/expr/nodo";
-import { normalizarEntrada } from "../../src/parser";
-import { insertarProductoImplicito } from "../../src/core/parsing/productoImplicito";
+import { type Nodo } from "../../src/algebra/expr/nodo";
+import { normalizarEntrada } from "../../src/algebra/parser";
+import { insertarProductoImplicito } from "../../src/engine/parsing/productoImplicito";
 import { ECUACIONES, EXPRESIONES } from "../oro/corpus";
 
 // ─────────────────────────────────────────────

@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// mate · Lectura EXACTA de la ordenada de una curva (PURO)
-// ─────────────────────────────────────────────
+// Lectura EXACTA de la ordenada de una curva (PURO)
 //
 // «¿Cuánto vale y sobre esta curva en esta x?», respondido **evaluando la expresión** en vez de
 // mirar el dibujo.
@@ -9,11 +7,9 @@
 // El viewport, la polilínea y el muestreo existen para **visualizar**. No son la fuente de verdad
 // matemática, y no deben serlo cuando la expresión se puede evaluar directamente.
 //
-// Hasta ahora sí lo eran: el crosshair leía su `y` interpolando linealmente entre los vértices
-// trazados (`lecturaRama.yEnRamas`), y como la densidad de vértices depende del zoom, el mismo
-// punto de la misma curva daba números distintos según lo cerca que estuvieras. Medido sobre
-// `y=exp(x)` en x=2,1: 8,16617 (correcto) a un zoom, 8,17678 a otro. No es ruido en la última
-// cifra, se ve en la tercera.
+// Interpolar entre los vértices trazados (`lecturaRama.yEnRamas`) da números que dependen del
+// zoom, porque la densidad de vértices depende del encuadre: sobre `y=exp(x)` en x=2,1 se leía
+// 8,16617 a un zoom y 8,17678 a otro. No es ruido en la última cifra, se ve en la tercera.
 //
 // Es el mismo error de fondo que el de las soluciones de un sistema —preguntarle al dibujo algo
 // que solo sabe la ecuación—, y se corrige del mismo modo: si hay forma de evaluar, se evalúa.
@@ -29,7 +25,7 @@
 // Este módulo NO decide qué se dibuja, ni conoce el viewport, ni sabe que existe un crosshair.
 // Le dan un objeto matemático y devuelve una función, o `null`.
 
-import type { ObjetoMatematico } from "../core/contracts/modelo";
+import type { ObjetoMatematico } from "../engine/contracts/modelo";
 
 /** Lee la ordenada de la curva en una abscisa de mundo. `null` donde la curva no está
  *  definida (fuera de su dominio, fuera de su restricción, en un polo). */

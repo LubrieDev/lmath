@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// mate · Aritmética racional EXACTA (PURA)
-// ─────────────────────────────────────────────
+// Aritmética racional EXACTA (PURA)
 //
 // Un número racional con numerador y denominador `bigint`, siempre reducido y con el signo en
 // el numerador. Es el suelo sobre el que se apoya todo el motor matemático: sin él, «exacto»
@@ -65,8 +63,10 @@ export function rac(n: bigint, d: bigint = 1n): Racional {
   return { n: nn, d: dd };
 }
 
-export const CERO: Racional = { n: 0n, d: 1n };
-export const UNO: Racional = { n: 1n, d: 1n };
+// Shared identities are immutable at runtime too. Older exact certificates
+// can reference them; altering a certificate must never poison later arithmetic.
+export const CERO: Racional = /* @__PURE__ */ Object.freeze({ n: 0n, d: 1n });
+export const UNO: Racional = /* @__PURE__ */ Object.freeze({ n: 1n, d: 1n });
 
 export const esCero = (a: Racional): boolean => a.n === 0n;
 export const signo = (a: Racional): -1 | 0 | 1 => (a.n < 0n ? -1 : a.n > 0n ? 1 : 0);
@@ -84,8 +84,18 @@ export function cociente(a: Racional, b: Racional): Racional {
 
 /** `a^k` con exponente entero NO negativo (el motor no necesita potencias negativas). */
 export function potencia(a: Racional, k: number): Racional {
+  return potenciaConProducto(a, k, producto);
+}
+
+/** Same exponentiation algorithm with caller-owned multiplication accounting. */
+export function potenciaConProducto(a: Racional, k: number, multiplicar: (a: Racional, b: Racional) => Racional): Racional {
+  if (!Number.isSafeInteger(k) || k < 0) throw new RangeError("exponente racional no entero no negativo");
   let r = UNO;
-  for (let i = 0; i < k; i++) r = producto(r, a);
+  let base = a;
+  for (let n = k; n > 0; n = Math.floor(n / 2)) {
+    if (n % 2 === 1) r = multiplicar(r, base);
+    if (n > 1) base = multiplicar(base, base);
+  }
   return r;
 }
 
@@ -104,20 +114,27 @@ export const absoluto = (a: Racional): Racional => (a.n < 0n ? negado(a) : a);
  * El racional como `number`. **Es el único punto del motor donde se pierde exactitud**, y por eso
  * está aquí solo y con nombre propio en vez de repartido por cada consumidor.
  *
- * La división se hace en coma flotante cuando los dos términos caben en un `double` sin perder
- * bits (el caso normal: coeficientes pequeños), y con un cociente entero previo cuando no caben
- * —`Number(n)/Number(d)` con enteros de 400 bits daría `Infinity/Infinity` = NaN, que es el peor
- * resultado posible: un número que existe y sale NaN—.
+ * Se calcula el significando con cociente y resto enteros y redondeo al par.
+ * No convierte numerador y denominador por separado: ambos pueden desbordar
+ * aunque el cociente sea finito. Incluye redondeo subnormal y ceros con signo.
  */
 export function aNumero(a: Racional): number {
-  const n = Number(a.n), d = Number(a.d);
-  if (Number.isFinite(n) && Number.isFinite(d)) return n / d;
-  // Demasiado grande para el doble: se extrae el cociente entero (exacto en bigint) y el resto
-  // se añade como fracción, que ya cabe. Conserva ~15 dígitos significativos, que es todo lo que
-  // un `double` puede sostener de todas formas.
-  const entero = a.n / a.d;
-  const resto = a.n % a.d;
-  return Number(entero) + Number(resto) / Number(a.d);
+  if (a.n === 0n) return 0;
+  const signo = a.n < 0n ? -1 : 1;
+  const n = a.n < 0n ? -a.n : a.n, d = a.d;
+  // Exponente binario exacto, sin convertir por separado enteros que podrían
+  // desbordar. Redondeo al par también en la frontera subnormal.
+  let e = n.toString(2).length - d.toString(2).length;
+  if (e >= 0 ? n < (d << BigInt(e)) : (n << BigInt(-e)) < d) e--;
+  if (e > 1023) return signo * Infinity;
+  if (e < -1075) return signo * 0;
+  const escala = Math.max(e - 52, -1074);
+  const nn = escala < 0 ? n << BigInt(-escala) : n;
+  const dd = escala > 0 ? d << BigInt(escala) : d;
+  let q = nn / dd;
+  const resto = nn % dd;
+  if (2n * resto > dd || (2n * resto === dd && q % 2n !== 0n)) q++;
+  return signo * Number(q) * 2 ** escala;
 }
 
 /**
@@ -151,9 +168,13 @@ export function desdeDecimal(texto: string): Racional | null {
   const sig = m[1] === "-" ? -1n : 1n;
   const enteros = m[2] === "" ? "0" : m[2];
   const decimales = m[3] ?? "";
+  const exp = m[4] ? Number(m[4]) : 0;
+  // Rechazar antes de reservar bigints. Un literal exacto demasiado grande no
+  // se reinterpreta como flotante ni se redondea su exponente textual.
+  if (!Number.isSafeInteger(exp) || Math.abs(exp) > 100000 || enteros.length + decimales.length > 100000)
+    throw new RangeError("decimal exacto fuera del límite de 100000 cifras/exponente");
   let n = BigInt(enteros + decimales) * sig;
   let d = 10n ** BigInt(decimales.length);
-  const exp = m[4] ? Number(m[4]) : 0;
   if (exp > 0) n *= 10n ** BigInt(exp);
   else if (exp < 0) d *= 10n ** BigInt(-exp);
   return rac(n, d);

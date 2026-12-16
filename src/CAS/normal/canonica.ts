@@ -1,13 +1,11 @@
-// ─────────────────────────────────────────────
-// normal · La forma canónica, que ahora es ESTRUCTURAL (PURO)
-// ─────────────────────────────────────────────
+// La forma canónica, que ahora es ESTRUCTURAL (PURO)
 //
-// `normalizar(e)` devuelve la forma canónica de `e`. Dos expresiones que sean la misma cosa
-// tienen la MISMA forma canónica, y por tanto el mismo hash y la misma estructura: comprobar si
-// dos expresiones son iguales deja de pasar por imprimirlas.
+// `normalizar(e)` aplica normalización estructural local sobre escalares exactos.
+// No decide equivalencia matemática general. Conserva árboles con flotantes y
+// operaciones exactas que no consigue resolver dentro de los límites internos.
 //
 // Ese es el cambio de fondo respecto del motor actual, donde el orden canónico se decide AL
-// IMPRIMIR (`renderCanonico` de `formatoExpr.ts` ordena y serializa en la misma función), las
+// IMPRIMIR (`renderCanonico` de `algebra/formato.ts` ordena y serializa en la misma función), las
 // claves de ordenación son cadenas (`claveFactor`) y la idempotencia se comprueba sobre el
 // texto. Con esto, cambiar la tipografía deja de ser cambiar el álgebra.
 //
@@ -43,7 +41,7 @@
 
 import {
   type Condicion, type Expresion, type Literal,
-  CERO_E, UNO_E,
+  CERO_E, UNO_E, esExacta,
   aplicacion, condicionado, familia, literal, potencia, producto, rama, suma,
 } from "../nucleo/expresion";
 import {
@@ -52,7 +50,9 @@ import {
 } from "../nucleo/numero";
 import { iguales } from "../nucleo/igualdad";
 import { comparar, ordenar } from "../nucleo/orden";
+import { ordenarSumandos } from "./ordenExponentes";
 import { siempreDefinida } from "../dominio/definicion";
+import { LimiteExacto } from "../numeros/error";
 
 // ─────────────────────────────────────────────
 // Lectura de un término y de un factor
@@ -134,7 +134,7 @@ function normalizarSuma(sumandos: readonly Expresion[]): Expresion {
   }
   if (!esCeroN(constante)) salida.push(literal(constante));
 
-  return suma(ordenar(salida));
+  return suma(ordenarSumandos(salida));
 }
 
 // ─────────────────────────────────────────────
@@ -181,38 +181,40 @@ function normalizarProducto(factores: readonly Expresion[]): Expresion {
  * El razonamiento es sobre UN solo punto: `u = 0`. El dominio propio de `u` es común a las dos
  * formas, así que lo único que puede diferir es si cada una exige `u ≠ 0`:
  *
- *   • el producto original lo exige en cuanto ALGÚN exponente es negativo (hay una división);
+ *   • el producto original lo exige en cuanto ALGÚN exponente es negativo (hay una división)
+ *     o CERO (`u^0` en u=0 es la forma indeterminada 0^0: BUG-001);
  *   • la forma juntada lo exige solo si el exponente TOTAL es negativo.
  *
- * De ahí las tres respuestas, y ninguna es un caso especial: son la misma condición leída en sus
- * tres situaciones.
+ * De ahí las respuestas, y ninguna es un caso especial: son la misma condición leída en sus
+ * situaciones.
  *
- *     todos los exponentes ≥ 0        →  seguro (ninguna de las dos formas exige nada)
- *     total < 0                       →  seguro (las dos exigen u ≠ 0)
- *     algún exponente < 0, total ≥ 0  →  NO, salvo que se sepa que u ≠ 0
+ *     todos los exponentes > 0         →  seguro (ninguna de las dos formas exige nada)
+ *     total < 0                        →  seguro (las dos exigen u ≠ 0)
+ *     algún exponente ≤ 0, total ≥ 0   →  NO, salvo que se sepa que u ≠ 0
  *
  * El último es el caso que hay que ver, y es más ancho que el clásico `x·x⁻¹ → x⁰`: también lo es
  * `x²·x⁻¹ → x`, que parece inofensivo y no lo es —el producto no existe en x=0 y la `x` sí—. Se
  * coló en la primera versión de este archivo, guardada solo contra el total nulo, y lo destapó el
- * autodiagnóstico del oráculo (`x^2/x` frente a `x`).
+ * autodiagnóstico del oráculo (`x^2/x` frente a `x`). El exponente cero entró con el BUG-001:
+ * `x⁰·x⁰ → 1` fabricaba un valor donde hay una indeterminación.
  */
 function juntarExponentes(base: Expresion, exps: readonly Expresion[]): Expresion | null {
   let total: Numero = CERO_N;
-  let algunoNegativo = false;
+  let exigeNoNula = false;
   for (const e of exps) {
     if (e.clase !== "literal") return null;
     const k = enteroDe(e.numero);
     if (k === null) return null;
-    if (k < 0n) algunoNegativo = true;
+    if (k <= 0n) exigeNoNula = true;   // negativo: división; cero: 0^0 indeterminada
     total = sumaN(total, e.numero);
   }
 
   const totalNegativo = signoN(total) < 0;
-  if (algunoNegativo && !totalNegativo && !baseNoNula(base)) return null;
+  if (exigeNoNula && !totalNegativo && !baseNoNula(base)) return null;
 
   if (esCeroN(total)) return UNO_E;   // aquí solo se llega si la base es no nula
   if (esUnoN(total)) return base;
-  return potencia(base, literal(total));
+  return normalizarPotencia(base, literal(total));
 }
 
 /** ¿Es la base un valor del que se sabe con certeza que no es cero? */
@@ -276,10 +278,43 @@ function normalizarPotencia(base: Expresion, exponente: Expresion): Expresion {
  * nodo, así que cada regla trabaja sobre hijos ya canónicos y no hace falta iterar hasta un
  * punto fijo (lo que a su vez garantiza que termina).
  *
- * IDEMPOTENTE: `normalizar(normalizar(e))` es `normalizar(e)`, comprobado como ley sobre lotes
- * generados. Sin esa propiedad, «forma canónica» no querría decir nada.
+ * La idempotencia se comprueba sobre lotes generados; no se promete una forma
+ * canónica universal para algebraicos cuyo cálculo puede agotar recursos. Para
+ * un estado explícito y certificados en el fragmento racional opt-in, usar
+ * `normalizarEstructural` de transformar/normalizar.ts.
  */
 export function normalizar(e: Expresion): Expresion {
+  // Fuera de aritmética exacta ni asociar, ni ordenar, ni eliminar neutros:
+  // IEEE conserva agrupaciones, procedencia, ceros con signo y no finitos.
+  if (!esExacta(e)) return e;
+  try { return normalizarExacta(e); }
+  catch (error) {
+    if (error instanceof LimiteExacto) return e;
+    throw error;
+  }
+}
+
+/** Opt-in multiplicative presentation identity, leaving the historical normal
+ * form unchanged: (a*b)^-1 = a^-1*b^-1 on exactly the same real domain.
+ * Never collapses an inverse of an inverse, cancels factors, distributes sums,
+ * or applies this reassociation to IEEE expressions. */
+export function normalizarInversosDeProducto(e: Expresion, paso: () => void = () => {}): Expresion {
+  if (!esExacta(e)) return e;
+  const visitar = (a: Expresion): Expresion => {
+    paso();
+    if (a.clase === "producto") return normalizarProducto(a.factores.map(visitar));
+    if (a.clase !== "potencia") return a;
+    const base = visitar(a.base), k = a.exponente;
+    if (base.clase === "producto" && k.clase === "literal" && k.numero.clase === "racional" &&
+        k.numero.valor.n === -1n && k.numero.valor.d === 1n)
+      return normalizarProducto(base.factores.map(h => visitar(normalizarPotencia(h, k))));
+    return normalizarPotencia(base, k);
+  };
+  try { return visitar(normalizar(e)); }
+  catch (error) { if (error instanceof LimiteExacto) return e; throw error; }
+}
+
+function normalizarExacta(e: Expresion): Expresion {
   switch (e.clase) {
     case "literal":
     case "simbolo":
@@ -293,10 +328,28 @@ export function normalizar(e: Expresion): Expresion {
     case "potencia":
       return normalizarPotencia(normalizar(e.base), normalizar(e.exponente));
 
-    case "aplicacion":
+    case "aplicacion": {
       // Los argumentos se normalizan; la función NO se toca. Las identidades (`sin(−u) =
       // −sin u`, `log(e^u) = u`) son reescrituras con nombre, no forma canónica.
-      return aplicacion(e.funcion, e.args.map(normalizar));
+      const args = e.args.map(normalizar), u = args[0];
+      if (e.funcion === "log" && args.length === 2) {
+        const b = args[1], baseValida = b.clase === "constante" || b.clase === "literal" && b.numero.clase === "racional" &&
+          b.numero.valor.n > 0n && b.numero.valor.n !== b.numero.valor.d;
+        if (baseValida && iguales(u, b)) return UNO_E;
+        if (baseValida && u.clase === "literal" && esUnoN(u.numero)) return CERO_E;
+      }
+      // Exact rational step values. No floating evaluator or epsilon is used;
+      // negative ties in round follow floor(q+1/2), as in the real registry.
+      if (args.length === 1 && u.clase === "literal" && u.numero.clase === "racional") {
+        const { n, d } = u.numero.valor;
+        const piso = (a: bigint, b: bigint) => a / b - (a < 0n && a % b !== 0n ? 1n : 0n);
+        if (e.funcion === "floor") return literal(enteroN(piso(n, d)));
+        if (e.funcion === "ceil") return literal(enteroN(-piso(-n, d)));
+        if (e.funcion === "fix") return literal(enteroN(n / d));
+        if (e.funcion === "round") return literal(enteroN(piso(2n * n + d, 2n * d)));
+      }
+      return aplicacion(e.funcion, args);
+    }
 
     case "rama": {
       const a = normalizar(e.alternativas[0]), b = normalizar(e.alternativas[1]);

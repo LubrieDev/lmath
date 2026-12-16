@@ -16,27 +16,27 @@ import { formatear, TODO, type Contenido } from "../src/tools/formato";
 // entrada (`x^3` → `x^^3`). PowerShell/bash llamando a `node` directamente NO tienen ese
 // problema. Por eso el script npm SOLO compila; la ejecución va aparte.
 //
-//   <tipo>    obs-graph (por defecto) | obs-system | obs-derivate | obs-integral
+//   <tipo>    _graph (por defecto) | _system | _derivate | _integral
 //   <entrada> una ecuación, o varias con [ec1/ec2] (el / separa DENTRO de los corchetes)
 //   banderas  sin ninguna → muestra todo; con una o varias → solo esas facetas
 //
-// Ej:  node tools/.trazar.cjs obs-graph "x^3+y^3=9"
-//      node tools/.trazar.cjs obs-graph "[x^2/x^3]" --latex
-//      node tools/.trazar.cjs obs-derivate "\frac{d}{dx}(x^2)"
-//      node tools/.trazar.cjs obs-integral "\int_{0}^{2}x^2\,dx"
+// Ej:  node tools/.trazar.cjs _graph "x^3+y^3=9"
+//      node tools/.trazar.cjs _graph "[x^2/x^3]" --latex
+//      node tools/.trazar.cjs _derivate "\frac{d}{dx}(x^2)"
+//      node tools/.trazar.cjs _integral "\int_{0}^{2}x^2\,dx"
 
 const AYUDA = [
   `Uso: node tools/.trazar.cjs <tipo> "<entrada>" [--grafica] [--latex] [--diagnostico]`,
   ``,
   `  (compila antes con:  npm run trazar)`,
-  `  <tipo>    obs-graph (por defecto) | obs-system | obs-derivate | obs-integral`,
+  `  <tipo>    _graph (por defecto) | _system | _derivate | _integral`,
   `  <entrada> una ecuación, o varias con [ec1/ec2] (/ separa dentro de los corchetes)`,
   `  banderas  sin ninguna → todo; con una o varias → solo esas facetas`,
   `  NB Windows: usa 'node', no 'npm run trazar --' (cmd.exe corrompe ^ y paréntesis).`,
   ``,
-  `Ej:  node tools/.trazar.cjs obs-graph "x^3+y^3=9"`,
-  `     node tools/.trazar.cjs obs-derivate "\\frac{d}{dx}(x^2)"`,
-  `     node tools/.trazar.cjs obs-integral "\\int_{0}^{2}x^2\\,dx"`,
+  `Ej:  node tools/.trazar.cjs _graph "x^3+y^3=9"`,
+  `     node tools/.trazar.cjs _derivate "\\frac{d}{dx}(x^2)"`,
+  `     node tools/.trazar.cjs _integral "\\int_{0}^{2}x^2\\,dx"`,
 ].join("\n");
 
 function main(argv: readonly string[]): number {
@@ -48,7 +48,7 @@ function main(argv: readonly string[]): number {
     return posic.length === 0 && !banderas.includes("help") && !banderas.includes("ayuda") ? 1 : 0;
   }
 
-  // Si solo se pasa un argumento posicional, es la ENTRADA (tipo por defecto obs-graph);
+  // Si solo se pasa un argumento posicional, es la ENTRADA (tipo por defecto _graph);
   // con dos, el primero es el tipo. Así `npm run trazar -- "x^2"` funciona sin escribir el tipo.
   const [tipoBruto, entrada] = posic.length >= 2 ? [posic[0], posic.slice(1).join(" ")]
                                                  : ["graph", posic[0]];

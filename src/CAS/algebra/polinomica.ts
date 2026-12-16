@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// álgebra · De `Expresion` a polinomio exacto en ℚ[x,y] (PURO)
-// ─────────────────────────────────────────────
+// De `Expresion` a polinomio exacto en ℚ[x,y] (PURO)
 //
 // La puerta del núcleo al álgebra exacta: dada una expresión, ¿es un polinomio (o una fracción
 // de polinomios) y con qué coeficientes racionales?
@@ -18,10 +16,10 @@
 //
 // ── Lo que este archivo consigue ─────────────────────────────────────────────────────────
 // Que `resolver/exactas.ts` deje de recibir un `string`. Con eso, el cierre transitivo del
-// núcleo pierde `parser.ts`, `formatoExpr.ts` y `expr/` entero, y el invariante «entre etapas
+// núcleo pierde `algebra/parser.ts`, `algebra/formato.ts` y `algebra/expr/` entero, y el invariante «entre etapas
 // viajan expresiones, no cadenas» pasa de ser una intención a ser verificable.
 
-import { type Expresion, CERO_E } from "../nucleo/expresion";
+import { type Expresion, CERO_E, esExacta } from "../nucleo/expresion";
 import { aMathjs } from "../puente/mathjs";
 import {
   type EcuacionPolinomica, type Fraccion, fraccionDe, polinomicaDeFracciones,
@@ -38,6 +36,9 @@ export type { EcuacionPolinomica };
  * lenguaje del lector. Quien pregunta hace lo mismo en los dos casos: seguir por otro camino.
  */
 export function fraccionDeExpresion(e: Expresion): Fraccion | null {
+  // El puente numérico no transporta por sí solo la marca de aproximación.
+  // No dejar que el extractor heredado ascienda un float a coeficiente exacto.
+  if (!esExacta(e)) return null;
   const nodo = aMathjs(e);
   return nodo === null ? null : fraccionDe(nodo);
 }

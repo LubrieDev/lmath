@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// resolver · Raíces EXACTAS de una ecuación, como expresiones (PURO)
-// ─────────────────────────────────────────────
+// Raíces EXACTAS de una ecuación, como expresiones (PURO)
 //
 // El circuito completo, cerrado por primera vez:
 //
@@ -68,8 +66,8 @@ function soloEnX(p: Polinomio2): Polinomio | null {
  *
  * ── Recibe una `Expresion`, no un texto ──────────────────────────────────────────────────
  * Antes recibía la ecuación escrita, y con eso el parser entero entraba en el grafo de
- * dependencias del núcleo: `raicesExactas` era pura por dentro y arrastraba `parser.ts`,
- * `formatoExpr.ts` y `expr/` completo por su firma. Quien tenga un texto lo lee antes, en el
+ * dependencias del núcleo: `raicesExactas` era pura por dentro y arrastraba `algebra/parser.ts`,
+ * `algebra/formato.ts` y `algebra/expr/` completo por su firma. Quien tenga un texto lo lee antes, en el
  * borde (`puente/lectura.ts` hoy, el lector propio a partir de E4).
  */
 export function raicesExactas(expr: Expresion): SolucionExacta[] | null {

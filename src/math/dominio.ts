@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// math · Dominio de una expresión: qué condiciones necesita para existir
-// ─────────────────────────────────────────────
+// Dominio de una expresión: qué condiciones necesita para existir
 //
 // El plugin comprueba que una transformación conserva la función MUESTREÁNDOLA en una decena de
 // puntos «anodinos» —no enteros, de los dos signos, cerca y lejos del origen— elegidos para no
@@ -35,8 +33,10 @@
 
 import { parse } from "mathjs";
 
-import { type Nodo } from "../formatoExpr";
-import { compilarExpresion } from "../evaluador";
+import { type Nodo } from "../algebra/formato";
+import { desParen } from "../algebra/expr/nodo";
+import { compilarExpresion, compilarFuncion } from "../algebra/evaluador";
+import { exponenteRacional } from "../algebra/potenciaRacional";
 import { ecuacionAPolinomio } from "./extraer";
 import { gradoY, sustituirX } from "./polinomio2";
 import { raicesReales, type Polinomio } from "./polinomio";
@@ -46,7 +46,8 @@ import { CERO } from "./racional";
  * Una condición que la expresión necesita para estar definida. `expr` es el subárbol al que se
  * le exige (el denominador, el radicando, el argumento del logaritmo…).
  *
- *   • `noCero`      `expr ≠ 0`    denominador, o base de una potencia negativa
+ *   • `noCero`      `expr ≠ 0`    denominador; base de una potencia con exponente negativo
+ *                                 (polo) o CERO (0^0 es indeterminado)
  *   • `noNegativo`  `expr ≥ 0`    radicando de índice PAR
  *   • `positivo`    `expr > 0`    argumento de un logaritmo
  *   • `acotado`     `|expr| ≤ 1`  argumento de arcoseno / arcocoseno
@@ -57,6 +58,14 @@ export interface Restriccion {
   readonly tipo: TipoRestriccion;
   /** El subárbol condicionado, como string mathjs re-parseable. */
   readonly expr: string;
+  /**
+   * De dónde salió la condición. Solo la llevan las `noCero`: `division` y `potenciaNegativa`
+   * son la misma cosa dicha dos veces —un cociente que se anula—, y `potenciaCero` es la forma
+   * indeterminada 0^0. La clasificación de velos la usa para elegir la etiqueta: una
+   * indeterminación se dice «Indeterminada», un cociente roto «Indefinida» (así lo reparte el
+   * BUG-001). Las demás condiciones no la necesitan: su violación no está en un punto suelto.
+   */
+  readonly forma?: "division" | "potenciaNegativa" | "potenciaCero";
 }
 
 /** Funciones cuyo primer argumento tiene que ser ≥ 0 (raíz de índice par). */
@@ -65,8 +74,6 @@ const RAIZ_PAR = new Set(["sqrt"]);
 const LOGARITMO = new Set(["log", "log10", "log2", "ln"]);
 /** Funciones cuyo primer argumento tiene que estar en [−1, 1]. */
 const ARCO_ACOTADO = new Set(["asin", "acos", "arcsin", "arccos"]);
-
-const desParen = (n: Nodo): Nodo => (n.type === "ParenthesisNode" ? desParen(n.content) : n);
 
 /**
  * Las variables LIBRES de una expresión: los símbolos que no son constantes con nombre ni el
@@ -85,7 +92,16 @@ export function variablesLibresDe(exprNorm: string): string[] {
   } catch { return []; }
 }
 
-/** El valor de un nodo constante, o `null` si no lo es. */
+/** El valor de un nodo constante, o `null` si no lo es.
+ *
+ *  Plega también la ARITMÉTICA CONSTANTE (`0 - 1`, `2·3`, `1/4`, `2^10`): la sustitución de
+ *  parámetros escribe cada valor entre paréntesis, y una fórmula `A x^{A-1}` con
+ *  `A = 0` llega como `x^{(0) - 1}` —un `-` BINARIO de dos constantes, que antes no se
+ *  plegaba—. Sin el plegado, ese exponente deja de parecérselo a `-1` y la condición de las
+ *  potencias de exponente negativo no se emite: el guardián daba por buena la reducción `0·x^{(0)-1} → 0`,
+ *  que rellena el agujero de x=0, y el bloque graficaba la recta `y=0`. Es exactamente el
+ *  BUG-001: no lo producía la sustitución en sí, sino el formato `(valor)` que introdujo.
+ */
 function constante(n0: Nodo): number | null {
   const n = desParen(n0);
   if (n.type === "ConstantNode") return Number(n.value);
@@ -93,26 +109,27 @@ function constante(n0: Nodo): number | null {
     const v = constante(n.args[0]);
     return v === null ? null : -v;
   }
-  // `1/2`, `3/4`: los exponentes racionales llegan así del normalizador.
-  if (n.type === "OperatorNode" && n.args.length === 2 && n.op === "/") {
+  if (n.type === "OperatorNode" && n.args.length === 2) {
+    const op = n.op;
+    // Solo las operaciones cuyo resultado se puede afirmar EXACTO: nada de funciones. La
+    // división por cero y la potencia que desborda o cae en una raíz no real no se pliegan
+    // (`null`), que es el lado conservador: sin condición leída, el guardián no simplifica.
+    if (op !== "+" && op !== "-" && op !== "*" && op !== "/" && op !== "^") return null;
     const a = constante(n.args[0]), b = constante(n.args[1]);
-    return a === null || b === null || b === 0 ? null : a / b;
+    if (a === null || b === null) return null;
+    switch (op) {
+      case "+": return a + b;
+      case "-": return a - b;
+      case "*": return a * b;
+      case "/": return b === 0 ? null : a / b;
+      default: {
+        const p = a ** b;             // `^`: NaN o ±Infinity → no es una constante afiable
+        return Number.isFinite(p) ? p : null;
+      }
+    }
   }
+  // `1/2`, `3/4`: los exponentes racionales llegan así del normalizador.
   return null;
-}
-
-/**
- * ¿El exponente obliga a que la base sea ≥ 0? Lo hace cuando es un racional de denominador PAR
- * (`u^(1/2)`, `u^(3/4)`): esa potencia es una raíz par disfrazada. Un exponente entero no obliga
- * a nada, y uno irracional (`u^π`) sí obligaría, pero no se afirma sobre lo que no se reconoce.
- */
-function exponenteDeRaizPar(e: number): boolean {
-  if (!Number.isFinite(e) || Number.isInteger(e)) return false;
-  for (let q = 2; q <= 64; q += 1) {
-    const p = e * q;
-    if (Math.abs(p - Math.round(p)) < 1e-12) return q % 2 === 0;
-  }
-  return false;
 }
 
 /**
@@ -120,9 +137,8 @@ function exponenteDeRaizPar(e: number): boolean {
  * necesita ninguna (un polinomio) y `null` si no se puede ni leer.
  *
  * Es deliberadamente INCOMPLETA en un punto: los polos de `tan`, `cot`, `sec` y `csc` no se
- * emiten. No son la anulación de un subárbol sino un retículo infinito de puntos, y meterlos
- * como condición exigiría un lenguaje que este módulo no tiene. Quien pregunte por ellos seguirá
- * teniendo la muestra numérica, que los ve igual que antes.
+ * emiten aquí. El consumidor de derivadas añade por separado cos(u)≠0 o sin(u)≠0;
+ * las comparaciones generales siguen usando también sus muestras numéricas.
  */
 /**
  * Caché de la lectura de condiciones. No es un lujo: el guardián pregunta por el dominio en cada
@@ -142,39 +158,76 @@ export function restriccionesDe(exprNorm: string): Restriccion[] | null {
   return calculado;
 }
 
-function leerRestricciones(exprNorm: string): Restriccion[] | null {
+function leerRestricciones(exprNorm: string, incluirConstantes = false): Restriccion[] | null {
   let raiz: Nodo;
   try { raiz = parse(exprNorm) as unknown as Nodo; } catch { return null; }
 
   const out: Restriccion[] = [];
-  const anotar = (tipo: TipoRestriccion, n: Nodo) => {
+  const anotar = (tipo: TipoRestriccion, n: Nodo, forma?: Restriccion["forma"]) => {
     const expr = desParen(n).toString();
     // Una condición SIN variables no condiciona nada: o es cierta siempre (`2 ≠ 0`, del
     // denominador de un exponente `1/2`) o la expresión no existe en ningún punto, y eso ya lo
     // dice al evaluarla. Guardarla solo añadiría barridos inútiles.
-    if (variablesLibresDe(expr).length === 0) return;
-    if (!out.some((r) => r.tipo === tipo && r.expr === expr)) out.push({ tipo, expr });
+    if (!incluirConstantes && variablesLibresDe(expr).length === 0) return;
+    if (!out.some((r) => r.tipo === tipo && r.expr === expr)) out.push({ tipo, expr, forma });
   };
 
   const visitar = (n0: Nodo): void => {
     const n = desParen(n0);
     if (n.type === "OperatorNode") {
-      if (n.op === "/" && n.args.length === 2) anotar("noCero", n.args[1]);
+      if (n.op === "/" && n.args.length === 2) anotar("noCero", n.args[1], "division");
       if (n.op === "^" && n.args.length === 2) {
         const e = constante(n.args[1]);
-        if (e !== null && e < 0) anotar("noCero", n.args[0]);
-        if (e !== null && exponenteDeRaizPar(e)) anotar("noNegativo", n.args[0]);
+        if (e !== null && e < 0) anotar("noCero", n.args[0], "potenciaNegativa");
+        // Exponente CERO: `u^0` exige u ≠ 0, porque en u = 0 es la forma indeterminada 0^0.
+        // Es la otra mitad del BUG-001: sin esta condición, `0·x^{(0)}` se reducía a `0` y
+        // la curva atravesaba el origen afirmando un valor que no existe. (Una condición
+        // sobre una base SIN variables —`2^0`— no se guarda: `anotar` ya la filtra.)
+        if (e !== null && e === 0) anotar("noCero", n.args[0], "potenciaCero");
+        // El evaluador admite bases negativas solo para fracciones de enteros
+        // ESCRITAS con denominador reducido impar. Un decimal no hereda esa rama,
+        // ni se adivina su denominador por aproximación o por un tope de 64.
+        const racional = exponenteRacional(n.args[1]);
+        if (racional ? racional[1] !== 0 && racional[1] % 2 === 0
+          : e !== null && Number.isFinite(e) && !Number.isInteger(e)) anotar("noNegativo", n.args[0]);
       }
     } else if (n.type === "FunctionNode") {
       const nombre = n.fn?.name ?? "";
       const arg = n.args[0];
+      if (nombre === "dom" && n.args.length === 2) {
+        const cond = desParen(n.args[1]);
+        // 0/u≥0 solo codifica u≠0. El recorrido del denominador lo
+        // registra abajo; añadir otra condición duplicaría las guardas.
+        const exclusion = cond.type === "OperatorNode" && cond.op === "/" &&
+          cond.args[0].type === "ConstantNode" && Number(cond.args[0].value) === 0;
+        if (!exclusion) anotar("noNegativo", cond);
+      }
       if (arg) {
         if (RAIZ_PAR.has(nombre)) anotar("noNegativo", arg);
-        if (LOGARITMO.has(nombre)) anotar("positivo", arg);
+        if (LOGARITMO.has(nombre)) {
+          anotar("positivo", arg);
+          if (nombre === "log" && n.args.length === 2) {
+            anotar("positivo", n.args[1]);
+            anotar("noCero", parse(`(${n.args[1].toString()})-1`) as unknown as Nodo);
+          }
+        }
         if (ARCO_ACOTADO.has(nombre)) anotar("acotado", arg);
+        if (nombre === "acosh") anotar("noNegativo", parse(`(${arg.toString()})-1`) as unknown as Nodo);
+        if (nombre === "atanh") anotar("positivo", parse(`1-(${arg.toString()})^2`) as unknown as Nodo);
+        if (nombre === "asech") {
+          anotar("positivo", arg);
+          anotar("noNegativo", parse(`1-(${arg.toString()})`) as unknown as Nodo);
+        }
+        if (nombre === "acoth") anotar("positivo", parse(`(${arg.toString()})^2-1`) as unknown as Nodo);
+        if (nombre === "acsch" || nombre === "csch" || nombre === "coth") anotar("noCero", arg);
+        if (nombre === "asec" || nombre === "acsc")
+          anotar("noNegativo", parse(`abs(${arg.toString()})-1`) as unknown as Nodo);
         if (nombre === "nthRoot" && n.args.length === 2) {
           const k = constante(n.args[1]);
-          if (k !== null && Number.isInteger(k) && k % 2 === 0) anotar("noNegativo", arg);
+          if (k !== null && Number.isFinite(k)) {
+            if (Math.abs(k % 2) !== 1) anotar("noNegativo", arg);
+            if (k < 0) anotar("noCero", arg);
+          }
         }
       }
     }
@@ -238,9 +291,43 @@ function violaUna(r: Restriccion, scope: Record<string, number>): boolean {
  * exige `x ≠ 0` y la segunda no.
  */
 export function fueraDeDominio(exprNorm: string, scope: Record<string, number>): boolean {
+  return condicionesVioladas(exprNorm, scope).length > 0;
+}
+
+/** Compatibility-only prepared mask. No parsing, exact work, EPS band or scope
+ * allocation per sample. The admitted own compiler handles its masks itself.
+ * This is a numerical safeguard, not a complete real-domain proof. */
+export function compilarGuardaDominioReal(exprNorm: string): (x: number) => boolean {
+  const rs = leerRestricciones(exprNorm, true);
+  if (rs === null) return () => false;
+  const condiciones = rs.map(r => ({ tipo: r.tipo, f: compilarFuncion(r.expr, "x") }));
+  const polos = (parse(exprNorm) as unknown as Nodo).filter(n => n.type === "FunctionNode" &&
+    /^(?:tan|sec|cot|csc|csch|coth)$/.test(n.fn?.name ?? ""))
+    .map(n => compilarFuncion(n.toString(), "x"));
+  return x => {
+    for (const { tipo, f } of condiciones) {
+      const v = f(x);
+      if (typeof v !== "number" || Number.isNaN(v)) return false;
+      if (tipo === "noCero" ? v === 0 : tipo === "positivo" ? v <= 0 :
+          tipo === "noNegativo" ? v < 0 : Math.abs(v) > 1) return false;
+    }
+    for (const f of polos) if (!Number.isFinite(f(x))) return false;
+    return true;
+  };
+}
+
+/**
+ * Las condiciones de `exprNorm` que se incumplen con esos valores, cada una con su
+ * procedencia (`forma`). Es la pregunta de `fueraDeDominio` sin colapsarla a un sí: quien
+ * necesita saber QUÉ se rompió —la clasificación de velos elige «Indefinida» o
+ * «Indeterminada» según sea un cociente anulado o la forma 0^0— la lee aquí.
+ */
+export function condicionesVioladas(
+  exprNorm: string, scope: Record<string, number>
+): Restriccion[] {
   const rs = restriccionesDe(exprNorm);
-  if (rs === null) return false;
-  return rs.some((r) => violaUna(r, scope));
+  if (rs === null) return [];
+  return rs.filter((r) => violaUna(r, scope));
 }
 
 // ── Puntos de quiebre ────────────────────────────────────────────────────────
@@ -367,6 +454,9 @@ function escenarios(a: string, b: string, vars: readonly string[]): Record<strin
   return out;
 }
 
+/** Intervalo cerrado usado al simplificar la presentación de una integral definida. */
+export interface IntervaloComparacion { variable: string; min: number; max: number }
+
 /**
  * ¿`a` y `b` (strings mathjs ya normalizados) son la MISMA función: el mismo valor y el mismo
  * dominio? Es el guardián que decide si una transformación se adopta o se descarta, y lo usan
@@ -382,17 +472,29 @@ function escenarios(a: string, b: string, vars: readonly string[]): Record<strin
  *     sino otra pregunta: en coma flotante el punto puede no delatarse nunca (`1/0` es
  *     `Infinity`, así que `(1/x)^(-1)` vale 0 en x=0 y coincide con `x`).
  *
+ * Con un intervalo explícito, compara solo dentro de él e incluye sus extremos.
+ * Sin intervalo mantiene la comprobación global compartida por los otros consumidores.
  * Conservador por diseño: ante un error o una duda devuelve `false`, y quien llama se queda con
  * la forma que ya tenía. Su fallo posible es «no simplifico», nunca «simplifico mal».
  */
-export function mismaFuncion(a: string, b: string): boolean {
+export function mismaFuncion(a: string, b: string, intervalo?: IntervaloComparacion): boolean {
   try {
     const vars = [...new Set([...variablesLibresDe(a), ...variablesLibresDe(b)])];
     const fa = compilada(a), fb = compilada(b);
     if (fa === null || fb === null) return false;
     // Las condiciones se leen UNA vez, no una por punto de prueba.
     const ra = restriccionesDe(a) ?? [], rb = restriccionesDe(b) ?? [];
-    return escenarios(a, b, vars).every((scope) => {
+    let muestras = escenarios(a, b, vars);
+    if (intervalo) {
+      const { variable, min, max } = intervalo;
+      if (!Number.isFinite(min) || !Number.isFinite(max) || min > max ||
+          vars.some(v => v !== variable)) return false;
+      muestras = muestras.filter(s => s[variable] >= min && s[variable] <= max);
+      // Incluye extremos y puntos interiores incluso si el intervalo queda fuera
+      // de la muestra global. Los quiebres interiores siguen comprobándose.
+      for (let i = 0; i <= 10; i++) muestras.push({ [variable]: min + (max - min) * i / 10 });
+    }
+    return muestras.every((scope) => {
       if (ra.some((r) => violaUna(r, scope)) !== rb.some((r) => violaUna(r, scope))) return false;
       const va = fa(scope), vb = fb(scope);
       const finA = typeof va === "number" && Number.isFinite(va);

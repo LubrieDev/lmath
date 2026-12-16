@@ -1,26 +1,30 @@
-// ─────────────────────────────────────────────
-// i18n · Contrato de los textos
-// ─────────────────────────────────────────────
+// Contrato de los textos
 //
 // La FORMA que toda tabla de idioma debe cumplir, sin ninguna traducción dentro. Vive
-// aparte de `index.ts` porque las tres tablas la importan y ninguna debe importar a otra:
+// aparte de `index.ts` porque las tablas la importan y ninguna debe importar a otra:
 // añadir un idioma es añadir un archivo que implementa este contrato, y el compilador
 // señala exactamente qué entradas faltan.
+
+import type { MotivoDivergencia } from "../engine/analysis/areaBajoRama";
 
 /** Etiqueta + detalle de una tarjeta del velo (misma forma que `FuncionDegenerada`). */
 export interface EtiquetaVelo { etiqueta: string; detalle: string }
 
 /** Contrato de todos los textos de la interfaz. Las entradas con interpolación son
- *  funciones; el resto, strings. Ambos idiomas implementan esta MISMA forma. */
+ *  funciones; el resto, strings. Todos los idiomas implementan esta MISMA forma. */
 export interface Textos {
   aviso: { cargado: string };
+  calculo: { calculando: string; noDisponible: string; limite: string; precision: string };
   ajustes: {
     transformaciones: string;
     despejarAuto: EtiquetaVelo;
     plano: string;
     puntosNotables: EtiquetaVelo;
     encuadreAuto: EtiquetaVelo;
-    /** Círculo trigonométrico (obs-trig). */
+    unidadesEjes: { nombre: string; detalle: string; numeros: string; pi: string; ambos: string; auto: string };
+    /** Encerrar la vista en los límites escritos en el encabezado. */
+    bloquearLimites: EtiquetaVelo;
+    /** Círculo trigonométrico (_trig). */
     trig: {
       seccion: string;
       unidad: EtiquetaVelo;
@@ -29,17 +33,106 @@ export interface Textos {
       opcionGradianes: string;
       iman: EtiquetaVelo;
     };
+    fuente: {
+      seccion: string;
+      nombre: string;
+      detalle: string;
+      opciones: { lora: string; interface: string; text: string; monospace: string; custom: string };
+      personalizada: EtiquetaVelo;
+    };
     idioma: {
       seccion: string;
       nombre: string;
       desc: string;
+      opcionSistema: string;
+      opcionObsidian: string;
       opcionEn: string;
       opcionEs: string;
       opcionPt: string;
       opcionDe: string;
+      opcionZhCn: string;
+      opcionHi: string;
+      opcionRu: string;
+      opcionId: string;
+      opcionJa: string;
+      opcionKo: string;
+      opcionFr: string;
+      opcionAr: string;
+      opcionIt: string;
+      opcionTr: string;
     };
   };
   canvasNoDisponible: string;
+  /** Diagnósticos de la ventana inicial escrita con `dom:` en _graph. */
+  limitesVista: {
+    titulo: string;
+    formato: string;
+    valores: string;
+    orden: string;
+    duplicada: string;
+    /** Una palabra del encabezado que no es una opción conocida, o una opción repetida. */
+    opcion: string;
+  };
+  /** Menú flotante de ajustes del bloque: escribe la cabecera y los sufijos de línea. */
+  menuBloque: {
+    chip: string;
+    titulo: string;
+    ejes: string;
+    /** Segmento «sin opción en la cabecera»: manda el ajuste general. */
+    global: string;
+    globalDetalle: string;
+    numeros: string;
+    pi: string;
+    ambos: string;
+    auto: string;
+    vista: string;
+    vistaAutomatica: string;
+    fijarVista: string;
+    quitarVista: string;
+    /** Bajo la vista previa: que se puede mover, y qué guarda «fijar». */
+    ayudaVista: string;
+    bloquear: string;
+    bloquearDetalle: string;
+    bloquearSinVista: string;
+    curvas: string;
+    curva: (n: number) => string;
+    colorAuto: string;
+    /** En el orden de los sufijos: blue, orange, green, purple, red, cyan. */
+    colores: readonly [string, string, string, string, string, string];
+    trazos: { solid: string; dashed: string; dotted: string };
+    grosores: { thin: string; normal: string; thick: string };
+    curvaCompartida: string;
+    cabeceraIlegible: string;
+    sinNota: string;
+    noEscrito: string;
+    /* Pestañas, límites, dominio, parámetros y exportación. */
+    pestanaEcuaciones: string;
+    pestanaParametros: string;
+    ecuacionesAyuda: string;
+    limites: string;
+    aplicar: string;
+    limitesInvalidos: string;
+    desde: string;
+    hasta: string;
+    dominio: string;
+    dominioInvalido: string;
+    sinCurvas: string;
+    parametrosVacio: string;
+    nombre: string;
+    valor: string;
+    nuevoParametro: string;
+    anadir: string;
+    borrar: (nombre: string) => string;
+    parametroInvalido: string;
+    cercaEnCodigo: string;
+    copiarImagen: string;
+    guardarPng: string;
+    copiarCodigo: string;
+    imagenCopiada: string;
+    codigoCopiado: string;
+    imagenGuardada: (ruta: string) => string;
+    noExportado: string;
+  };
   botones: {
     vistaInicial: string;
     acercar: string;
@@ -49,16 +142,16 @@ export interface Textos {
     solucionesSistema: string;
     resumenNotables: string;
     parametros: string;
-    /** Chip ⓘ de obs-integral: su cuadro describe la OPERACIÓN, no puntos notables. */
+    /** Chip ⓘ de _integral: su cuadro describe la OPERACIÓN, no puntos notables. */
     resumenIntegral: string;
-    /** Chip ⓘ de obs-derivate: su cuadro describe a f, no la curva f′ que se dibuja. */
+    /** Chip ⓘ de _derivate: su cuadro describe a f, no la curva f′ que se dibuja. */
     resumenDerivada: string;
     original: string;
     /** Botón flotante del plano que lleva al panel de la fórmula (bloque estrecho). */
     verFormula: string;
     /** El mismo botón desde el MODO fórmula: devuelve al plano (no cierra nada, cambia de cara). */
     verPlano: string;
-    /** Y en `obs-trig`, cuya otra cara no es un plano sino el círculo unitario. */
+    /** Y en `_trig`, cuya otra cara no es un plano sino el círculo unitario. */
     verCirculo: string;
     /** El mismo botón cuando el panel es una TARJETA posada sobre el plano: la cierra. */
     cerrarFormula: string;
@@ -78,9 +171,17 @@ export interface Textos {
     operadorYPrimitiva: string;
   };
   /**
-   * Panel de soluciones de obs-system. Desde que las soluciones las calcula el motor matemático
-   * (`src/math/`) y no el trazado, estas cadenas ya NO hablan de la vista: la respuesta es la
-   * misma con cualquier zoom, así que decir «en la vista actual» sería falso además de inútil.
+   * Readout del crosshair/carril. La `x` y el rótulo `y = …` no se traducen (son la
+   * convención de la etiqueta); lo único que necesita el idioma es la palabra para el
+   * valor NO definido en el punto (una función con un hueco aislado, p.ej. 0/x en x=0).
+   */
+  crosshair: {
+    indefinido: string;
+  };
+  /**
+   * Panel de soluciones de _system. Las soluciones las calcula el motor matemático (`src/math/`)
+   * y no el trazado, así que estas cadenas NO hablan de la vista: la respuesta es la misma con
+   * cualquier zoom, y decir «en la vista actual» sería falso además de inútil.
    *
    * Lo que sí queda es un matiz HONESTO —`enIntervalo`—, y solo cuando de verdad aplica: un
    * sistema no polinómico se resuelve explorando un intervalo declarado, y ahí la lista es
@@ -93,6 +194,8 @@ export interface Textos {
     infinitasCoinciden: string;
     infinitasPeriodico: string;
     sinSolucion: string;
+    /** Empty numerical/partial search, without claiming global impossibility. */
+    sinSolucionNumerica: string;
     unaSolucion: string;
     nSoluciones: (n: number) => string;
     yMas: (n: number) => string;
@@ -113,7 +216,7 @@ export interface Textos {
     sinSolucionParcial: string;
   };
   /**
-   * Resumen cartesiano del ⓘ (obs-graph): intersección con Y, raíces y vértices.
+   * Resumen cartesiano del ⓘ (_graph): intersección con Y, raíces y vértices.
    *
    * CONTRATO DE ESTAS LÍNEAS, y de las de `polar`, `parametrica`, `integral` y `derivada`:
    * lo que se interpola es **LaTeX**, no texto, y es CADA MENSAJE quien decide dónde van los
@@ -138,6 +241,14 @@ export interface Textos {
     raicesInfinitas: string;
     raicesDemasiadas: string;
     raicesPrefijo: string;
+    raicesAproximadasPrefijo: string;
+    raicesIntervalo: (intervalo:string) => string;
+    noRaicesIntervalo: string;
+    raicesParcial: string;
+    raicesNoCertificadas: string;
+    raicesCalculando: string;
+    raicesEstimadas: string;
+    noRaicesEstimadas: string;
     noRaices: string;
     verticesInfinitos: string;
     verticesDemasiados: string;
@@ -149,9 +260,8 @@ export interface Textos {
     verticeMax: (punto: string) => string;
     /**
      * Algún grupo de puntos notables no se ha podido determinar (el sistema se le escapa al
-     * motor, o se resolvió solo en parte). Sustituye al viejo «En la vista actual»: aquel decía
-     * que la respuesta dependía del encuadre —y por eso se ha ido, porque ya no depende—; este
-     * dice que hay una pregunta sin responder, que es lo único que queda por matizar.
+     * motor, o se resolvió solo en parte). No habla del encuadre, porque la respuesta no depende
+     * de él: dice que hay una pregunta sin responder, que es lo único que queda por matizar.
      *
      * Va SOLO cuando de verdad pasa. Una curva polinómica se resuelve entera y su resumen es
      * completo sobre ℝ: ahí no lleva pie ninguno.
@@ -211,7 +321,7 @@ export interface Textos {
       circunferencia: string;
     };
   };
-  /** Panel ⓘ de una INTEGRAL definida (obs-integral). Describe la operación —qué región se
+  /** Panel ⓘ de una INTEGRAL definida (_integral). Describe la operación —qué región se
    *  mide, cuánto vale, si el número es un área o una diferencia de áreas—, no la curva del
    *  integrando: para eso está `resumen`, y aplicado aquí no dice nada de la integral. */
   integral: {
@@ -231,7 +341,7 @@ export interface Textos {
     areaNegativa: (area: string) => string;
     promedio: (v: string) => string;
   };
-  /** Panel ⓘ de una DERIVADA (obs-derivate). Describe el comportamiento de f —dónde crece,
+  /** Panel ⓘ de una DERIVADA (_derivate). Describe el comportamiento de f —dónde crece,
    *  dónde tiene extremos, dónde no es derivable—, no la curva de f′ que se dibuja: los
    *  números son los mismos que daba `resumen`, pero con el nombre que les corresponde. */
   derivada: {
@@ -261,7 +371,7 @@ export interface Textos {
     punto: (x: string) => string;
     rangoAnalisis: (a: string, b: string) => string;
   };
-  /** Los mandos de los parámetros declarados (`A = 1`) de un obs-graph / obs-system. */
+  /** Los mandos de los parámetros declarados (`A = 1`) de un _graph / _system. */
   parametros: {
     /** Nombre accesible del deslizador; `nombre` es el del parámetro tal como se escribió. */
     mando: (nombre: string) => string;
@@ -278,30 +388,32 @@ export interface Textos {
     sinSistema: EtiquetaVelo;
     sistemaIncompleto: EtiquetaVelo;
     sinFuncion: EtiquetaVelo;
+    expresionNoValida: EtiquetaVelo;
     /**
-     * Los dos velos de `obs-vector`, y son DOS porque dicen cosas distintas: uno es «no has
+     * Los dos velos de `_vector`, y son DOS porque dicen cosas distintas: uno es «no has
      * escrito nada» y el otro «lo que has escrito no es una flecha». Un plano vacío y callado
      * sería peor que cualquiera de los dos: parece un bloque roto y no dice por qué.
      */
     sinVector: EtiquetaVelo;
     nadaQueDibujar: EtiquetaVelo;
+    /** Traducción de cada motivo de divergencia del host; el español es el propio texto canónico. */
+    motivosDivergencia: Record<MotivoDivergencia, string>;
   };
   /**
-   * Contenido del panel ⓘ de obs-vector. El bloque en sí no tiene interfaz —ni opciones, ni
+   * Contenido del panel ⓘ de _vector. El bloque en sí no tiene interfaz —ni opciones, ni
    * chips, ni avisos—, así que estas son sus ÚNICAS cadenas: las de un panel que describe lo
    * que se deduce de lo escrito. Los nombres (`v`, `AB`) no se traducen, claro: los escribe el
    * autor de la nota.
    */
   vector: {
     /**
-     * Barra de vistas del panel, que solo existe cuando el bloque declara puntos Y pide el
-     * vector entre ellos: el botón principal enseña lo ESCRITO (una tarjeta por línea
-     * declarada) y el menú lleva al vector DEDUCIDO. Misma frontera que el panel ⓘ.
+     * Selector de las fórmulas escritas; «ambas» solo para dos entradas y con sitio.
      */
     vistas: {
       escrito: string;
       entrePuntos: string;
       opciones: string;
+      ambas: string;
     };
     info: {
       chip: string;
@@ -322,7 +434,7 @@ export interface Textos {
       puntoMedio: string;
     };
   };
-  /** Avisos del bloque obs-trig. El parser los produce SIN traducir (tipo + fragmento
+  /** Avisos del bloque _trig. El parser los produce SIN traducir (tipo + fragmento
    *  culpable) y el host los redacta aquí, que es donde vive el idioma. */
   trig: {
     anguloNoValido: (expr: string) => string;
@@ -333,7 +445,7 @@ export interface Textos {
       coseno: string;
       tangente: string;
     };
-    /** Contenido del panel ⓘ. Las secciones son plegables y solo la 1ª abre por defecto. */
+    /** Contenido del panel ⓘ. */
     info: {
       chip: string;
       seccionRazones: string;

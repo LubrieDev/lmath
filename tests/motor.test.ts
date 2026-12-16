@@ -1,3 +1,9 @@
+import "./modules/transporte-sistemas.test";
+import "./modules/cabecera-opciones.test";
+import "./modules/plazo-seguridad.test";
+import "./modules/simplify-acotado.test";
+import "./modules/reescritura-bloque.test";
+import "./modules/tangente-exponencial.test";
 // ─────────────────────────────────────────────
 // tests · Suite del motor gráfico general (índice)
 // ─────────────────────────────────────────────
@@ -19,24 +25,43 @@
 import { resumen } from "./runner";
 
 import "./modules/trazado.test";        // samplers, continuación, caché, puntos notables, robustez
+import "./modules/robustez-geometria.test"; // dominios estrechos, polos y continuidad
+import "./modules/ceros-y-underflow.test"; // picos perdidos y ceros trigonométricos repetidos
+import "./modules/evaluador.test";      // paridad de evaluación y guardas anidadas
 import "./modules/despeje.test";        // panel Despejar y / Simplificar: contrato de presentación
 import "./modules/despeje-radicales.test"; // familia radical/cuadrática y guarda de expansión
 import "./modules/despeje-bateria.test";   // cobertura graduada y frontera de lo imposible
 import "./modules/parser-latex.test";   // entrada (± , comandos LaTeX) y renderizado de fórmulas
 import "./modules/carril.test";         // seguimiento de la cámara sobre la curva
 import "./modules/gestos.test";         // punteros sobre el plano: arrastre, pellizco, cancelación
+import "./modules/limites-vista.test";  // dom: lectura, navegación y vista inicial
+import "./modules/ejes-pi.test";        // unidades de ejes: marcas, zoom y proporción 1:1
 import "./modules/implicitas.test";     // separación, polos, periodicidad y teselado
 import "./modules/parametricas.test";   // paramétricas y polares
 import "./modules/escena.test";         // sistemas, intersecciones, autoencuadre, estrés
 import "./modules/calculo.test";        // integral definida y derivadas
+import "./modules/cuadratura.test";
+import "./modules/colas-elementales.test";
 import "./modules/trig.test";           // obs-trig: parser del bloque y modelo del ángulo
 import "./modules/vector.test";         // obs-vector: parser del bloque, tipografía y dibujo
 import "./modules/restriccion.test";    // restricción de dominio: `expr {a ≤ x ≤ b}`
 import "./modules/parametros.test";     // parámetros declarados: `A = 1` + `f(x) = A\sin x`
 import "./modules/crosshair.test";      // la y del crosshair: evaluada en explícitas, rama en el resto
+import "./modules/carril-readout.test"; // carril/huecos: el readout evalúa f, no lee la geometría
 import "./modules/mate.test";           // motor matemático: racionales, polinomios y sistemas
+import "./modules/sistemas-conjuntos.test"; // every equation, not pairwise curve intersections
+import "./modules/sistemas-simbolicos.test";
+import "./modules/pareja-afin.test";
 import "./modules/dominio.test";        // condiciones de dominio y fidelidad de las transformaciones
+import "./modules/dominio-presentacion.test";
+import "./modules/sintaxis-despeje-bordes.test";
+import "./modules/dominio-derivada.test"; // restricciones de derivadas y cambios de parámetros
 import "./modules/paneles-info.test";   // cuadros ⓘ: prosa fuera, matemática entre `$…$`
+import "./modules/i18n.test";           // catálogos, interpolación y diagnósticos localizados
+import "./modules/compactacion.test";   // signos, fracciones anidadas y sumas trigonométricas
+import "./modules/pulido-presentacion.test"; // delimitadores, recíprocos y dominio de la fórmula publicada
+import "./modules/release-math.test"; // weighted harmonics, phases and independent domain samples
+import "./modules/latex-split-input.test"; // visual wrapping with copy/paste semantics
 import "./modules/oro.test";           // volcado dorado del CAS + autodiagnóstico del oráculo
 import "./modules/frontera.test";      // la fachada de src/CAS/ es la única puerta
 import "./modules/lector.test";        // el lector propio (E4): gramática y divergencia cero
@@ -44,4 +69,88 @@ import "./modules/nucleo.test";        // núcleo simbólico: hash, orden total 
 import "./modules/normal.test";        // forma canónica estructural: idempotencia, valor y dominio
 import "./modules/algebraico.test";    // números algebraicos exactos y el camino de vuelta a expresión
 
+import "./modules/potencias-dominio.test";
+import "./modules/exponentes-decimales.test";
+import "./modules/constantes-exactas.test";
+import "./modules/integral-parametros.test";
+import "./modules/racional-presentacion.test";
+import "./modules/transformaciones.test";
+import "./modules/torre-numerica.test";
+import "./modules/procedencia.test";
+import "./modules/ambitos-problemas.test";
+import "./modules/proveedores-exactos.test";
+import "./modules/supuestos-relacionales.test";
+import "./modules/preparacion.test";
+import "./modules/calculo-certificado.test";
+import "./modules/presentacion-certificada.test";
+import "./modules/ejecucion-simbolica.test";
+import "./modules/propiedades-simbolicas.test";
+import "./modules/diferencial-simbolico.test";
+import "./modules/derivada-productiva.test";
+import "./modules/lineal-general.test";
+import "./modules/factorizacion-racional.test";
+import "./modules/factorizacion-finita.test";
+import "./modules/hensel.test";
+import "./modules/operaciones-expresion.test";
+import "./modules/identidades-elementales.test";
+import "./modules/cotas-pi.test";
+import "./modules/cotas-exponencial.test";
+import "./modules/cotas-logaritmo.test";
+import "./modules/evaluacion-real.test";
+import "./modules/cotas-algebraico.test";
+import "./modules/cotas-trigonometrico.test";
+import "./modules/cotas-inversas-hiperbolicas.test";
+import "./modules/precision-sustitucion-real.test";
+import "./modules/atan2-certificado.test";
+import "./modules/evaluacion-compleja.test";
+import "./modules/raices-reales-certificadas.test";
+import "./modules/raices-complejas-certificadas.test";
+import "./modules/rangos-complejos-certificados.test";
+import "./modules/evaluacion-integrales-raices.test";
+import "./modules/inversas-hiperbolicas-reciprocas.test";
+import "./modules/inversas-contextuales.test";
+import "./modules/elemental-productivo.test";
+import "./modules/cuadrados-polinomicos.test";
+import "./modules/fracciones-anidadas.test";
+import "./modules/polinomio-productivo.test";
+import "./modules/integral-racional.test";
+import "./modules/hermite-racional.test";
+import "./modules/integral-racional-raices.test";
+import "./modules/integral-definida-raices.test";
+import "./modules/convergencia-racional.test";
+import "./modules/integral-definida-racional.test";
+import "./modules/ecuacion-radical.test";
+import "./modules/primitiva-racional-independiente.test";
+import "./modules/diferencial-general.test";
+import "./modules/diferencial-certificado.test";
+import "./modules/diferencial-presentacion.test";
+import "./modules/diferencial-texto.test";
+import "./modules/limites-series-racionales.test";
+import "./modules/corpus-expansion.test";
+import "./modules/ejecucion-expansion.test";
+import "./modules/recursos-sesion.test";
+import "./modules/texto-exacto.test";
+import "./modules/matrices-exactas.test";
+import "./modules/groebner-exacto.test";
+import "./modules/sistema-polinomico.test";
+import "./modules/radical-ideal.test";
+import "./modules/ceros-polinomicos.test";
+import "./modules/relacion-racional.test";
+import "./modules/multivariable-calculo.test";
+import "./modules/discretas-exactas.test";
+import "./modules/edo-lineal.test";
+import "./modules/campo-parametros.test";
+import "./modules/lineal-campo-espectro.test";
+import "./modules/sistema-parametrico.test";
+import "./modules/lineal-productiva.test";
+import "./modules/series-elementales.test";
+import "./modules/orden-exponentes.test";
+import "./modules/valor-barrow-texto.test";
+import "./modules/corpus-multifamilia.test";
+import "./modules/unicode-lectura.test";
+import "./modules/vector-operaciones.test";
+import "./modules/vector-proyecciones.test";
+import "./modules/vector-bases.test";
+import "./modules/resumen-raices.test";
+import "./modules/edicion-fuente.test";
 resumen();

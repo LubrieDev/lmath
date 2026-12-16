@@ -10,33 +10,32 @@
 
 import { describe, test, assert, igual, aprox } from "../runner";
 import { VP, TOL_FINAL, TOL_INT, fr } from "./comun";
-import { crearViewport } from "../../src/core/scene/viewport-utils";
-import { TrazadorExplicitoAdaptativo } from "../../src/core/tracing/explicit/TrazadorExplicitoAdaptativo";
-import { ProveedorImplicitoSeparable } from "../../src/core/providers/ProveedorImplicitoSeparable";
-import { yEnRamas } from "../../src/core/analysis/lecturaRama";
-import { estadoGrupo, analizarFuncion, raicesALatex } from "../../src/analisis";
-import { despejarEcuaciones } from "../../src/despejar";
-import { simplificarEcuaciones } from "../../src/simplificar";
-import { derivadaLatex, derivarExpr } from "../../src/derivar";
-import { trazar } from "../../src/tools/trazador";
-import { bloqueALatex } from "../../src/latex";
-import { normalizarEntrada } from "../../src/parser";
-import { compilarFuncion } from "../../src/evaluador";
+import { crearViewport } from "../../src/engine/scene/viewport-utils";
+import { TrazadorExplicitoAdaptativo } from "../../src/engine/tracing/explicit/TrazadorExplicitoAdaptativo";
+import { ProveedorImplicitoSeparable } from "../../src/engine/providers/ProveedorImplicitoSeparable";
+import { yEnRamas } from "../../src/engine/analysis/lecturaRama";
+import { estadoGrupo, analizarFuncion, raicesALatex } from "../../src/solver/analisis";
+import { despejarEcuaciones } from "../../src/solver/despejar";
+import { simplificarEcuaciones } from "../../src/algebra/simplificar";
+import { derivadaLatex, derivarExpr } from "../../src/solver/derivar";
+import { bloqueALatex } from "../../src/algebra/latex";
+import { normalizarEntrada } from "../../src/algebra/parser";
+import { compilarFuncion } from "../../src/algebra/evaluador";
 import { parse } from "mathjs";
-import { construirObjeto } from "../../src/core/parsing/construirObjeto";
-import { insertarProductoImplicito } from "../../src/core/parsing/productoImplicito";
-import { dividirEcuaciones } from "../../src/core/parsing/dividirEcuaciones";
-import { crearProveedor, construirObjetosEscena } from "../../src/core/app/composicion";
-import { ProveedorExplicito } from "../../src/core/providers/ProveedorExplicito";
-import { ProveedorImplicitoRasterizado } from "../../src/core/providers/ProveedorImplicitoRasterizado";
-import { ProveedorParametrico } from "../../src/core/providers/ProveedorParametrico";
-import type { Tolerancia, Rama, Geometria, ObjetoImplicito, Punto } from "../../src/core/contracts";
-import { semiYAutoencuadre, semiYAcotado, cuantizarSemirrango } from "../../src/core/scene/autoencuadre";
-import { interseccionSegmentos, interseccionesDeGeometrias } from "../../src/core/analysis/interseccionesRamas";
-import { Escena } from "../../src/core/scene/Escena";
-import { Overlay } from "../../src/core/rendering/overlay/Overlay";
-import { RendererCanvas2D } from "../../src/core/rendering/RendererCanvas2D";
-import { Crosshair } from "../../src/core/rendering/Crosshair";
+import { construirObjeto } from "../../src/engine/parsing/construirObjeto";
+import { insertarProductoImplicito } from "../../src/engine/parsing/productoImplicito";
+import { dividirEcuaciones } from "../../src/engine/parsing/dividirEcuaciones";
+import { crearProveedor, construirObjetosEscena } from "../../src/engine/app/composicion";
+import { ProveedorExplicito } from "../../src/engine/providers/ProveedorExplicito";
+import { ProveedorImplicitoRasterizado } from "../../src/engine/providers/ProveedorImplicitoRasterizado";
+import { ProveedorParametrico } from "../../src/engine/providers/ProveedorParametrico";
+import type { Tolerancia, Rama, Geometria, ObjetoImplicito, Punto } from "../../src/engine/contracts";
+import { semiYAutoencuadre, semiYAcotado, cuantizarSemirrango } from "../../src/engine/scene/autoencuadre";
+import { interseccionSegmentos, interseccionesDeGeometrias } from "../../src/engine/analysis/interseccionesRamas";
+import { Escena } from "../../src/engine/scene/Escena";
+import { Overlay } from "../../src/engine/rendering/overlay/Overlay";
+import { RendererCanvas2D } from "../../src/engine/rendering/RendererCanvas2D";
+import { Crosshair } from "../../src/engine/rendering/Crosshair";
 
 // ════════════════════════════════════════════════
 // Sistemas (Etapa 9): varias ecuaciones por bloque → N objetos con N colores.
@@ -317,11 +316,12 @@ describe("Funciones escalón: floor y ceil (piso ⌊⌋ y techo ⌈⌉)", () => 
   });
 
   test("obs-derivate: derivada de escalones (0 donde existe; conserva el dominio del argumento)", () => {
-    igual(derivarExpr("floor(x)"), "0", "⌊x⌋′ = 0 (fuera de los enteros)");
-    igual(derivarExpr("ceil(x)"), "0", "⌈x⌉′ = 0");
-    igual(derivarExpr(String.raw`\lfloor 2x+1 \rfloor`), "0", "argumento afín: 0 igual");
-    igual(derivarExpr("x*floor(x)"), "floor(x)", "regla del producto conserva el escalón");
-    igual(derivarExpr("sin(x) + ceil(x^2)"), "cos(x)", "término escalón: aporte 0");
+    for (const [s, valor] of [["floor(x)", 0], ["ceil(x)", 0], [String.raw`\lfloor 2x+1 \rfloor`, 0],
+      ["x*floor(x)", 2], ["sin(x) + ceil(x^2)", Math.cos(2.3)]] as const) {
+      const d = derivarExpr(s)!; assert(d !== null && d.includes("dom("), "guarda de los saltos explícita");
+      const f = compilarFuncion(d, "x"); aprox(f(2.3) as number, valor, 1e-12, s);
+      assert(!Number.isFinite(f(0)), "no atribuye derivada en el salto");
+    }
     // El dominio del ARGUMENTO no se pierde: d/dx ⌊√x⌋ existe solo donde √x existe.
     const d = derivarExpr("floor(sqrt(x))")!;
     const f = compilarFuncion(d, "x");
@@ -329,7 +329,7 @@ describe("Funciones escalón: floor y ceil (piso ⌊⌋ y techo ⌈⌉)", () => 
     const enNegativo = f(-4);
     assert(!(typeof enNegativo === "number" && Number.isFinite(enNegativo)),
       "en x<0 NO es un real finito (el motor lo trata como hueco)");
-    igual(derivadaLatex(["floor(x)"]), "f'\\left(x\\right) = 0", "panel de la derivada evaluada");
+    assert(derivadaLatex(["floor(x)"]).includes(String.raw`\ne 0`), "el panel publica la exclusión de los saltos");
   });
 
   test("rendimiento: las mesetas NO disparan la búsqueda de asíntotas (presupuesto de evals)", () => {

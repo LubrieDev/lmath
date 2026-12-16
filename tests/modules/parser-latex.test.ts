@@ -2,30 +2,30 @@
 // tests · Parser y LaTeX: entrada y renderizado de fórmulas
 // ─────────────────────────────────────────────
 //
-// `latex.ts` (símbolo·variable, paréntesis escalables), la herramienta trazador de
+// `algebra/latex.ts` (símbolo·variable, paréntesis escalables), la herramienta trazador de
 // transformaciones, `func^n(x)`, trig sin backslash, los símbolos de entrada (± y
 // comandos LaTeX) y las formas degeneradas.
 //
 // Se carga desde `tests/motor.test.ts`, que es quien imprime el resumen.
 
 import { describe, test, assert, igual, aprox } from "../runner";
-import { crearViewport } from "../../src/core/scene/viewport-utils";
-import { simplificarEcuaciones } from "../../src/simplificar";
-import { despejarEcuaciones } from "../../src/despejar";
-import { derivadaLatex, derivarExpr } from "../../src/derivar";
-import { extraerIntegral } from "../../src/integral";
-import { cuerpoAreaLatexExacto, etiquetaIntegral } from "../../src/host-obsidian/analysis/areaIntegral";
+import { crearViewport } from "../../src/engine/scene/viewport-utils";
+import { simplificarEcuaciones } from "../../src/algebra/simplificar";
+import { despejarEcuaciones } from "../../src/solver/despejar";
+import { derivadaLatex, derivarExpr } from "../../src/solver/derivar";
+import { extraerIntegral } from "../../src/solver/integral";
+import { cuerpoAreaLatexExacto, etiquetaIntegral } from "../../src/host/analysis/areaIntegral";
 import { trazar, parsearEntrada, normalizarTipo } from "../../src/tools/trazador";
-import { bloqueALatex, exprALatex } from "../../src/latex";
-import { normalizarEntrada, comandosNoSoportados } from "../../src/parser";
-import { compilarFuncion } from "../../src/evaluador";
+import { bloqueALatex, exprALatex } from "../../src/algebra/latex";
+import { normalizarEntrada, comandosNoSoportados } from "../../src/algebra/parser";
+import { compilarFuncion } from "../../src/algebra/evaluador";
 import { parse } from "mathjs";
-import { insertarProductoImplicito } from "../../src/core/parsing/productoImplicito";
-import { construirObjetosEscena } from "../../src/core/app/composicion";
-import type { Tolerancia } from "../../src/core/contracts";
+import { insertarProductoImplicito } from "../../src/engine/parsing/productoImplicito";
+import { construirObjetosEscena } from "../../src/engine/app/composicion";
+import type { Tolerancia } from "../../src/engine/contracts";
 
 // ════════════════════════════════════════════════
-// Tipografía LaTeX: símbolo con nombre × variable, y paréntesis escalables (src/latex.ts).
+// Tipografía LaTeX: símbolo con nombre × variable, y paréntesis escalables (src/algebra/latex.ts).
 // ════════════════════════════════════════════════
 describe("latex.ts: símbolo·variable y paréntesis escalables", () => {
   test("símbolo con nombre × variable NO se pega al comando (evita `\\pix` en rojo)", () => {
@@ -41,6 +41,37 @@ describe("latex.ts: símbolo·variable y paréntesis escalables", () => {
     // No se duplica lo que ya es escalable ni se rompen comandos con llaves.
     assert(!/(?<!\\left)\(/.test(exprALatex("(x+1)*(x-1)")), "sin paréntesis sin escalar");
     igual(exprALatex("sqrt(x)"), "\\sqrt{x}", "\\sqrt{} intacto (no toca sus llaves)");
+  });
+
+  test("delimitadores escalables (⌈ ⌉ ⌊ ⌋ | |) agrupan su argumento en llaves", () => {
+    // Bug: mathjs pintaba `ceil(A-1)` como `\left\lceilA-1\right\rceil`, sin llaves; en un
+    // superíndice se fundía con el techo (`x^{\left\lceilA-1\right\rceil}`) y se leía mal.
+    // El argumento va entre llaves, como en el resto del panel. Un argumento de UN carácter
+    // (`ceil(x)`) se colapsa a `\left\lceil x\right\rceil` por la lema {x}→x de limpiarTex.
+    igual(exprALatex("ceil(A-1)"), "\\left\\lceil{A-1}\\right\\rceil", "ceil compuesto: llaves");
+    igual(exprALatex("ceil(x)"), "\\left\\lceil x\\right\\rceil", "ceil atómico: sin llaves");
+    igual(exprALatex("ceil(x-1)"), "\\left\\lceil{x-1}\\right\\rceil", "ceil(x−1)");
+    igual(exprALatex("ceil(x^2+1)"), "\\left\\lceil{x^{2}+1}\\right\\rceil", "ceil(x²+1)");
+    igual(exprALatex("ceil((x+1)/2)"), "\\left\\lceil{\\frac{x+1}{2}}\\right\\rceil", "ceil fracción");
+    igual(exprALatex("ceil(sin(x)+A)"), "\\left\\lceil{\\sin x+A}\\right\\rceil", "ceil trig+param");
+    igual(exprALatex("floor(x-1)"), "\\left\\lfloor{x-1}\\right\\rfloor", "floor compuesto: llaves");
+    igual(exprALatex("abs(x-1)"), "\\left|{x-1}\\right|", "abs compuesto: llaves");
+    igual(exprALatex("abs(x)"), "\\left| x\\right|", "abs atómico: sin llaves");
+    igual(exprALatex("round(x-1)"), "\\left\\lfloor{x-1}\\right\\rceil", "round usa techo+piso");
+  });
+
+  test("regresión: ceil dentro de un exponente agrupa en llaves (`Ax^ceil(A-1)`)", () => {
+    // El caso del informe: `_graph Ax^{ceil(A-1)}` debe pintarse con el argumento del techo
+    // entre llaves, no pegado al delimitador: `\left\lceil{A-1}\right\rceil`.
+    igual(
+      bloqueALatex(["A*x^ceil(A-1)"]),
+      "f(x)=A{x}^{\\left\\lceil{A-1}\\right\\rceil}",
+      "Ax^ceil(A-1) → A{x}^\\left\\lceil{A-1}\\right\\rceil"
+    );
+    igual(exprALatex("x^ceil((x+1)/2)"), "x^{\\left\\lceil{\\frac{x+1}{2}}\\right\\rceil}",
+      "fracción en el exponente");
+    igual(exprALatex("x^ceil(sin(x)+A)"), "x^{\\left\\lceil{\\sin x+A}\\right\\rceil}",
+      "trig+parámetro en el exponente");
   });
 
   test("constantes con nombre (π, e) DELANTE y términos semejantes combinados", () => {
@@ -172,9 +203,11 @@ describe("Herramienta: trazador de transformaciones", () => {
   });
 
   test("normalizarTipo: acepta nombres de bloque, cortos y sinónimos en español", () => {
-    igual(normalizarTipo("obs-system"), "system", "obs-system → system");
+    igual(normalizarTipo("_system"), "system", "_system → system");
+    igual(normalizarTipo("system"), "system", "nombre corto system");
     igual(normalizarTipo("sistema"), "system", "sinónimo español");
-    igual(normalizarTipo("obs-derivate"), "derivate", "obs-derivate → derivate");
+    igual(normalizarTipo("_derivate"), "derivate", "_derivate → derivate");
+    igual(normalizarTipo("derivate"), "derivate", "nombre corto derivate");
     igual(normalizarTipo("derivada"), "derivate", "sinónimo español");
     igual(normalizarTipo("cualquier-cosa"), "graph", "desconocido → graph por defecto");
   });
@@ -213,7 +246,8 @@ describe("Herramienta: trazador de transformaciones", () => {
   });
 
   test("normalizarTipo: obs-integral y sinónimos → integral", () => {
-    igual(normalizarTipo("obs-integral"), "integral", "obs-integral → integral");
+    igual(normalizarTipo("_integral"), "integral", "_integral → integral");
+    igual(normalizarTipo("integral"), "integral", "nombre corto integral");
     igual(normalizarTipo("integrar"), "integral", "sinónimo español");
   });
 
@@ -321,7 +355,7 @@ describe("Parser: trig SIN backslash con llaves y exponente vacío", () => {
     igual(normalizarEntrada("abs(x)^{1/2}"), "sqrt(abs(x))", "abs(x)^{1/2} → sqrt(abs(x))");
     igual(normalizarEntrada("sin(x)^{1/2}"), "sqrt(sin(x))", "sin(x)^{1/2} → sqrt(sin(x))");
     // Un `(…)` pegado a una VARIABLE es producto implícito `x·(x+1)^{1/2}`, no una base: intacto.
-    igual(normalizarEntrada("x(x+1)^{1/2}"), "x(x+1)^(1/2)", "x(x+1)^{1/2} → producto implícito, no raíz");
+    igual(normalizarEntrada("x(x+1)^{1/2}"), "x*sqrt((x+1))", "la raíz conserva el factor x exterior");
     // Un `(…)` SIN nada delante sí es la base de la raíz (comportamiento intacto).
     igual(normalizarEntrada("(x+1)^{1/2}"), "sqrt((x+1))", "(x+1)^{1/2} → sqrt((x+1))");
   });
@@ -413,6 +447,29 @@ describe("Símbolos de entrada: ± y comandos LaTeX", () => {
     igual(norm("r=sin(3θ)"), "r=sin(3*theta)", "θ Unicode se traduce como π");
   });
 
+  test("un comando pegado a una letra no se funde con ella (a\\sin no es asin)", () => {
+    const X = 0.5;
+    // El parámetro `a` se fija en 2 DESPUÉS de normalizar: si se hubiera fundido con la función,
+    // `asin` no contiene un `a` suelto y el valor sería el del arcoseno.
+    const val = (s: string) =>
+      compilarFuncion(norm(s).replace(/^y=/, "").replace(/\ba\b/g, "2"), "x")(X) as number;
+    aprox(val("y=a\\sin(x)"), 2 * Math.sin(X), 1e-12, "a\\sin(x) es a·sin(x), no arcsin(x)");
+    aprox(val("a\\tan x"), 2 * Math.tan(X), 1e-12, "a\\tan x es a·tan(x), no arctan(x)");
+    aprox(val("a\\arcsin(x)"), 2 * Math.asin(X), 1e-12, "a\\arcsin(x)");
+    aprox(val("x\\log(x)"), X * Math.log10(X), 1e-12, "x\\log(x) conserva la base 10 de \\log");
+    aprox(val("x\\ln(x)"), X * Math.log(X), 1e-12, "x\\ln(x) (antes: xlogNat → NaN)");
+    aprox(val("\\pi\\sin(x)"), Math.PI * Math.sin(X), 1e-12, "\\pi\\sin(x) entre dos comandos");
+    aprox(val("x\\sqrt{x}"), X * Math.sqrt(X), 1e-12, "x\\sqrt{x}");
+    // Los delimitadores no son tokens: la componente paramétrica y los grados siguen intactos.
+    igual(normalizarEntrada("x\\left(t\\right)=5\\cos t"), "x(t)=5cos(t)", "x\\left(t\\right) sigue siendo x(t)");
+    igual(norm("\\sin\\left(30\\right)"), "sin(30*pi/180)", "\\sin\\left(30\\right) sigue en grados");
+    igual(norm("2\\sin(x)"), "2*sin(x)", "tras una cifra no se inserta nada");
+    // `\infty` y `\operatorname{…}` se desenvuelven antes de esa regla: también deben quedar separados.
+    aprox(val("a\\operatorname{sin}(x)"), 2 * Math.sin(X), 1e-12, "a\\operatorname{sin}(x) es a·sin(x), no asin");
+    aprox(val("a\\mathrm{e}"), 2 * Math.E, 1e-12, "a\\mathrm{e} es a·e, no el símbolo ae");
+    assert(!norm("x\\infty").includes("xInfinity"), "x\\infty no es el símbolo xInfinity");
+  });
+
   test("grados: 30° y \\degree son 30·π/180", () => {
     aprox(compilarFuncion(norm("\\sin(90°)"), "x")(0) as number, 1, 1e-12, "sin(90°)=1");
     aprox(compilarFuncion(norm("\\sin(90\\degree)"), "x")(0) as number, 1, 1e-12, "sin(90\\degree)=1");
@@ -436,7 +493,7 @@ describe("Símbolos de entrada: ± y comandos LaTeX", () => {
     // El simplificado no pinta el coeficiente -1 pegado a π (`\frac{-1\pi}{6}`):
     // coeficientesAlFrente colapsa el factor de magnitud 1 al signo → `\frac{-\pi}{6}`.
     igual(bloqueALatex(simplificarEcuaciones(["y=\\sin(-30)"])),
-      "y=\\sin\\left(\\frac{-\\pi}{6}\\right)", "-30° simplifica a -π/6, sin el -1");
+      "y=\\sin\\left(-\\frac{\\pi}{6}\\right)", "-30° simplifica a -π/6, sin el -1");
   });
 
   test("± / ∓ → centinela pm/mp: se normaliza, se evalúa y se pinta como ±", () => {
@@ -562,8 +619,8 @@ describe("Formas degeneradas: nada las convierte en un número", () => {
     igual(etiquetaIntegral("\\int_{-1}^{1}\\sqrt{x}\\,dx")?.etiqueta, "Fuera de dominio",
       "√x en [−1,1]: la curva existe, el área no");
     igual(cuerpoAreaLatexExacto("\\int_{-1}^{1}\\sqrt{x}\\,dx").cuerpo, null, "el panel se queda con la fórmula");
-    igual(etiquetaIntegral("\\int_{-\\infty}^{\\infty}x^2\\,dx")?.etiqueta, "Límites no numéricos",
-      "límites infinitos: la impropia no se evalúa, y se dice en el plano");
+    igual(etiquetaIntegral("\\int_{-\\infty}^{\\infty}x^2\\,dx")?.etiqueta, "Integral divergente",
+      "el criterio exacto de grados demuestra divergencia en los infinitos");
     igual(etiquetaIntegral("\\int_{0}^{2}x^2\\,dx"), null, "una integral con valor no tiene etiqueta");
   });
 });
@@ -575,7 +632,7 @@ describe("LaTeX · el signo de un término simbólico se pinta como un signo", (
   test("π y e SOBREVIVEN al despeje: no se evalúan a decimales", () => {
     // Es la propiedad de fondo: el despejador manipula el árbol, no lo evalúa. Una constante
     // con nombre llega al otro lado siendo la misma constante.
-    igual(despejado("\\pi x + 6y = 12"), "y=\\frac{-\\pi{x}}{6}+2");
+    igual(despejado("\\pi x + 6y = 12"), "y=-\\frac{\\pi{x}}{6}+2");
     igual(despejado("2y = \\pi"), "y=\\frac{\\pi}{2}");
     igual(despejado("\\pi y = 3x"), "y=\\frac{3x}{\\pi}");
     igual(despejado("y = e^x"), "y=e^{x}");
@@ -597,8 +654,8 @@ describe("LaTeX · el signo de un término simbólico se pinta como un signo", (
   });
 
   test("el menos de un producto no arrastra paréntesis", () => {
-    igual(despejado("\\pi x + 6y = 12"), "y=\\frac{-\\pi{x}}{6}+2");
-    igual(despejado("3 \\pi x + 6y = 12"), "y=\\frac{-\\pi{x}}{2}+2");
+    igual(despejado("\\pi x + 6y = 12"), "y=-\\frac{\\pi{x}}{6}+2");
+    igual(despejado("3 \\pi x + 6y = 12"), "y=-\\frac{\\pi{x}}{2}+2");
     igual(despejado("\\pi x + y = 12"), "y=-\\pi{x}+12");
   });
 

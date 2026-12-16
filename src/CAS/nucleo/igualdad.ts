@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// núcleo · Igualdad estructural (PURA)
-// ─────────────────────────────────────────────
+// Igualdad estructural (PURA)
 //
 // **El hash filtra; la estructura decide.** Es un invariante del núcleo, no una preferencia de
 // implementación, y este archivo es donde se cumple.

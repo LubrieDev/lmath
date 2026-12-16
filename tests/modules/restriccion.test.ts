@@ -14,11 +14,40 @@
 import { describe, test, igual, assert } from "../runner";
 import {
   separarRestriccion, sinRestricciones, dentro, transformarSinRestriccion, lineasDeEcuacion,
-} from "../../src/core/parsing/restriccionDominio";
-import { dividirEcuaciones } from "../../src/core/parsing/dividirEcuaciones";
-import { comandosNoSoportados } from "../../src/parser";
-import { construirObjeto } from "../../src/core/parsing/construirObjeto";
-import { bloqueALatex } from "../../src/latex";
+} from "../../src/engine/parsing/restriccionDominio";
+import { dividirEcuaciones } from "../../src/engine/parsing/dividirEcuaciones";
+import { comandosNoSoportados } from "../../src/algebra/parser";
+import { construirObjeto } from "../../src/engine/parsing/construirObjeto";
+import { bloqueALatex } from "../../src/algebra/latex";
+import { clasificarBloque } from "../../src/host/analysis/clasificacion";
+
+describe("restricción · diagnóstico del bloque completo", () => {
+  const rasgos = { sistema: false, derivada: false, integral: false };
+  test("el seno en [0, 2π] se dibuja sin velo y conserva el recorte", () => {
+    const source = String.raw`f(x) = \sin x {0 \leq x \leq 2\pi}`;
+    const ecuaciones = dividirEcuaciones(source);
+    igual(clasificarBloque(ecuaciones, rasgos, source), null);
+    const o = construirObjeto(ecuaciones[0], "restriccion");
+    assert(o.tipo === "explicita", "explícita");
+    if (o.tipo !== "explicita") return;
+    assert(Number.isNaN(o.f.eval(-1)) && Number.isNaN(o.f.eval(7)), "fuera no se dibuja");
+    assert(Math.abs(o.f.eval(1) - Math.sin(1)) < 1e-12, "seno dentro");
+    igual(o.f.eval(0), 0);
+    igual(o.f.eval(2 * Math.PI), 0);
+  });
+  test("expresiones, ecuaciones y componentes admiten intervalos estrechos o lejanos", () => {
+    for (const source of [
+      "y=sin(x) {10000 ≤ x ≤ 10000.001}", "sin(x)=y {x ≥ 2000}",
+      "sin(x) {0.12345 ≤ x ≤ 0.12346}", "x(t)=sin(t) {0 ≤ t ≤ 2}",
+      "y(t)=sin(t) {0 ≤ t ≤ 2}", "sin(t) {0 ≤ t ≤ 2}",
+    ]) igual(clasificarBloque(dividirEcuaciones(source), rasgos, source), null, source);
+  });
+  test("el recorte no oculta indeterminaciones ni las restricciones inválidas", () => {
+    igual(clasificarBloque(dividirEcuaciones("0/0 {0 ≤ x ≤ 2}"), rasgos, "0/0 {0 ≤ x ≤ 2}")?.etiqueta, "Indeterminada");
+    for (const source of ["sin(x) {2 ≤ x ≤ 0}", "sin(x) {0 ≤ t ≤ 2}", "sin(x) {0 ≤ x ≤ basura}"])
+      assert(clasificarBloque(dividirEcuaciones(source), rasgos, source) !== null, source);
+  });
+});
 
 /** El intervalo de una expresión, en texto compacto, o `null`. */
 const rango = (ec: string): string | null => {

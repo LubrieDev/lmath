@@ -12,10 +12,10 @@
 //
 //   npm run notacion && node tools/.notacion.cjs [grupo]
 
-import { normalizarEntrada } from "../src/parser";
-import { insertarProductoImplicito } from "../src/core/parsing/productoImplicito";
-import { compilarExpresion } from "../src/evaluador";
-import { bloqueALatex } from "../src/latex";
+import { normalizarEntrada } from "../src/algebra/parser";
+import { insertarProductoImplicito } from "../src/engine/parsing/productoImplicito";
+import { compilarExpresion } from "../src/algebra/evaluador";
+import { bloqueALatex } from "../src/algebra/latex";
 
 declare const process: { argv: string[]; stdout: { write(s: string): void } };
 const linea = (s = "") => process.stdout.write(`${s}\n`);

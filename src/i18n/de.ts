@@ -1,23 +1,31 @@
-// ─────────────────────────────────────────────
-// i18n · Deutsch
-// ─────────────────────────────────────────────
+// Deutsch
 
 import type { EtiquetaVelo, Textos } from "./textos";
 
 export const DE: Textos = {
   aviso: { cargado: "LMath wurde erfolgreich geladen!" },
+  calculo: { calculando: "Berechnung läuft…", noDisponible: "Die Berechnung konnte nicht abgeschlossen werden.", limite: "Die Berechnung hat ihr Limit überschritten.", precision: "Die erforderliche Genauigkeit wurde nicht erreicht." },
   ajustes: {
     transformaciones: "Umformungen",
     despejarAuto: {
       etiqueta: "Automatisch nach y auflösen",
       detalle:
-        "Beim Rendern einer Gleichung wird das nach y aufgelöste Ergebnis (y = f(x)) direkt angezeigt, ohne «Auflösen» zu drücken. Die Schaltfläche «Auflösen» wird im Panel ausgeblendet.",
+        "Beim Rendern einer Gleichung wird das nach y aufgelöste Ergebnis (y = f(x)) direkt angezeigt, ohne „Auflösen“ zu drücken. Die Schaltfläche „Auflösen“ wird im Panel ausgeblendet.",
     },
     plano: "Ebene",
+    unidadesEjes: {
+      nombre: "Achseneinheiten",
+      detalle: "Zahlen, Vielfache von π, Beides (wechselt je nach Zoom) oder Automatisch (π nur in Blöcken mit Trigonometrie). Wenn die Achsen π verwenden, sowie bei Beides, behält das Raster das Verhältnis 1:1.",
+      numeros: "Zahlen", pi: "Vielfache von π", ambos: "Beides", auto: "Automatisch (π bei Trigonometrie)",
+    },
+    bloquearLimites: {
+      etiqueta: "Angegebene Ansichtsgrenzen sperren",
+      detalle: "Wenn ein Block seine Grenzen im Blockkopf angibt, etwa _graph(-4,4:-3,2), bleiben Verschieben und Zoomen innerhalb dieser Grenzen: Hineinzoomen und Bewegen ist möglich, Herauszoomen darüber hinaus nicht. Ein Block kann das mit lock oder free im Blockkopf überschreiben, zum Beispiel _graph(-4,4:-3,2; free).",
+    },
     puntosNotables: {
       etiqueta: "Besondere Punkte anzeigen",
       detalle:
-        "Zeigt auf der Ebene Markierungen für Nullstellen, Scheitelpunkte, y-Achsenabschnitte und die Lösungen (Schnittpunkte) von Gleichungssystemen. Wenn diese Option deaktiviert ist, bleibt die Ebene übersichtlich: Die ⓘ-Zusammenfassung führt sie weiterhin auf; Fadenkreuz und Kurvenmodus ändern sich nicht.",
+        "Zeigt auf der Ebene Markierungen für Nullstellen, Scheitelpunkte, y-Achsenabschnitte und die Lösungen (Schnittpunkte) von Gleichungssystemen. Wenn diese Option deaktiviert ist, bleibt die Ebene übersichtlich: Die ⓘ-Zusammenfassung führt sie weiterhin auf; Fadenkreuz und Kurvenverfolgung ändern sich nicht.",
     },
     encuadreAuto: {
       etiqueta: "Automatischer Bildausschnitt",
@@ -25,11 +33,11 @@ export const DE: Textos = {
         "Vergrößert die Anfangsansicht, wenn die Kurve beschränkt ist und viel leere Ebene lässt (Herz, Lemniskate, Astroide …). Sie vergrößert nur, nie verkleinert sie: Erreicht die Kurve den Rand, bleibt die übliche Ansicht erhalten. Die Ansicht bleibt auf den Ursprung zentriert und wird mit der Wiederherstellen-Taste zurückgesetzt.",
     },
     trig: {
-      seccion: "Trigonometrischer Kreis",
+      seccion: "Einheitskreis",
       unidad: {
         etiqueta: "Winkeleinheit",
         detalle:
-          "Einheit, mit der Winkel in obs-trig-Blöcken beschriftet werden (Markierungen, Anzeige und Panel) sowie im ⓘ-Panel von obs-vector, das kein eigenes Symbol besitzt. Sie betrifft nur die Darstellung: Ein nackter Wert wird immer als Bogenmaß gelesen und ° bleibt ausdrücklich, daher ändert ein Wechsel nie die Bedeutung eines bereits geschriebenen Ausdrucks.",
+          "Einheit, mit der Winkel in _trig-Blöcken beschriftet werden (Markierungen, Anzeige und Panel) sowie im ⓘ-Panel von _vector, das keine eigene Schaltfläche dafür besitzt. Sie betrifft nur die Darstellung: Eine Zahl ohne Einheit wird immer im Bogenmaß gelesen und ° kennzeichnet ausdrücklich Grad. Daher ändert ein Wechsel nie die Bedeutung eines bereits geschriebenen Ausdrucks.",
       },
       opcionGrados: "Grad",
       opcionRadianes: "Bogenmaß",
@@ -40,17 +48,105 @@ export const DE: Textos = {
           "Beim Ziehen des Punkts auf dem Kreis rastet er an markanten Winkeln (Vielfachen von 15°) ein. Halte Alt gedrückt, um frei zu ziehen, ohne die Option auszuschalten.",
       },
     },
+    fuente: {
+      seccion: "Schrift",
+      nombre: "Schriftart der Texte",
+      detalle: "Schriftart der LMath-Texte: Schaltflächen, Bereiche und Achsenbeschriftungen. Mathematische Formeln behalten ihre eigene.",
+      opciones: {
+        lora: "Lora (Standard)", interface: "Oberflächenschrift von Obsidian", text: "Textschrift der Notizen",
+        monospace: "Nichtproportionale Schrift", custom: "Andere installierte Schrift",
+      },
+      personalizada: {
+        etiqueta: "Name der Schriftart",
+        detalle: "So schreiben, wie das System ihn anzeigt, zum Beispiel Georgia. Ist sie nicht installiert, wird die Oberflächenschrift verwendet.",
+      },
+    },
     idioma: {
       seccion: "Sprache",
       nombre: "Sprache",
       desc: "Sprache der Plugin-Oberfläche (Beschriftungen, Schaltflächen und Meldungen). Alle Einstellungen auf dieser Seite werden sofort angewendet: Bereits sichtbare Blöcke werden neu aufgebaut; dadurch kehren Zoom und Ansicht zum Ausgangspunkt zurück.",
+      opcionSistema: "Systemsprache verwenden",
+      opcionObsidian: "Sprache von Obsidian verwenden",
       opcionEn: "English",
       opcionEs: "Español",
       opcionPt: "Português",
       opcionDe: "Deutsch",
+      opcionZhCn: "简体中文",
+      opcionHi: "हिन्दी",
+      opcionRu: "Русский",
+      opcionId: "Bahasa Indonesia",
+      opcionJa: "日本語",
+      opcionKo: "한국어",
+      opcionFr: "Français",
+      opcionAr: "العربية",
+      opcionIt: "Italiano",
+      opcionTr: "Türkçe",
     },
   },
   canvasNoDisponible: "Fehler: Canvas 2D ist nicht verfügbar",
+  limitesVista: {
+    titulo: "Ungültige Ansichtsgrenzen",
+    formato: "Verwende _graph(x1,x2:y1,y2) als Blockkopf. Beispiel: _graph(-4,4:3,-2).",
+    valores: "Alle vier Grenzen müssen endliche Zahlen sein und darstellbare Intervalle bilden. Verwende einen Dezimalpunkt.",
+    orden: "Auf jeder Achse müssen die beiden Grenzen verschieden sein; in einer dom:-Zeile steht die Untergrenze zuerst.",
+    duplicada: "Gib die Grenzen nur einmal an: im Blockkopf oder in einer dom:-Zeile.",
+    opcion: "Unbekannte oder doppelte Option im Blockkopf. Verwende die Grenzen x1,x2:y1,y2, eine Einheit (numbers, pi, both, auto) und lock oder free, getrennt durch Semikolons. Zum Beispiel: _graph(-4,4:-3,2; pi; lock).",
+  },
+  menuBloque: {
+    chip: "Blockeinstellungen",
+    titulo: "Blockeinstellungen",
+    ejes: "Achsen",
+    global: "Global",
+    globalDetalle: "Allgemeine Plugin-Einstellung verwenden",
+    numeros: "Zahlen",
+    pi: "Vielfache von π",
+    ambos: "Beides",
+    auto: "Auto",
+    vista: "Ansicht",
+    vistaAutomatica: "Automatisch (passt sich den Kurven an)",
+    fijarVista: "Diese Ansicht festlegen",
+    quitarVista: "Entfernen",
+    ayudaVista: "Live-Vorschau: ziehen oder mit dem Mausrad zoomen, dann speichert „Diese Ansicht festlegen“ diesen Ausschnitt.",
+    bloquear: "Ansicht sperren",
+    bloquearDetalle: "Zoom und Verschieben bleiben innerhalb der Grenzen",
+    bloquearSinVista: "Lege eine Ansicht fest, um sie sperren zu können",
+    curvas: "Kurven",
+    curva: (n: number) => `Kurve ${n}`,
+    colorAuto: "Automatisch",
+    colores: ["Blau", "Orange", "Grün", "Lila", "Rot", "Cyan"],
+    trazos: { solid: "Durchgezogen", dashed: "Gestrichelt", dotted: "Gepunktet" },
+    grosores: { thin: "Dünn", normal: "Normal", thick: "Dick" },
+    curvaCompartida: "Teilt die Zeile mit einer anderen Gleichung: im Code bearbeiten.",
+    cabeceraIlegible: "Der Blockkopf enthält einen Fehler. Korrigiere ihn im Code, um diese Einstellungen zu nutzen.",
+    sinNota: "Dieser Block steht nicht in einer bearbeitbaren Notiz.",
+    noEscrito: "Die Notiz hat sich inzwischen geändert; es wurde nichts geschrieben.",
+    pestanaEcuaciones: "Gleichungen",
+    pestanaParametros: "Parameter",
+    ecuacionesAyuda: "Eine Gleichung pro Zeile. Wird in der Notiz gespeichert, sobald du aufhörst zu tippen.",
+    limites: "Exakte Grenzen",
+    aplicar: "Anwenden",
+    limitesInvalidos: "Jede Achse braucht zwei verschiedene Zahlen.",
+    desde: "von",
+    hasta: "bis",
+    dominio: "Nur zeichnen auf",
+    dominioInvalido: "Dieses Intervall ließ sich nicht anwenden. Prüfe die Enden oder bearbeite es unter Gleichungen.",
+    sinCurvas: "Schreibe eine Gleichung, um ihre Kurve zu gestalten.",
+    parametrosVacio: "Noch keine Parameter. Ein Parameter wie A = 1 erscheint im Block als Schieberegler.",
+    nombre: "Name",
+    valor: "Wert",
+    nuevoParametro: "Neuer Parameter",
+    anadir: "Hinzufügen",
+    borrar: (nombre: string) => `${nombre} löschen`,
+    parametroInvalido: "Ungültiger Name oder Wert (x und y können keine Parameter sein, Namen dürfen sich nicht wiederholen).",
+    cercaEnCodigo: "Eine Zeile mit ``` würde den Block schließen; nichts wurde gespeichert.",
+    copiarImagen: "Bild kopieren",
+    guardarPng: "PNG speichern",
+    copiarCodigo: "Code kopieren",
+    imagenCopiada: "Bild kopiert.",
+    codigoCopiado: "Code kopiert.",
+    imagenGuardada: (ruta: string) => `Bild gespeichert unter ${ruta}`,
+    noExportado: "Export nicht möglich.",
+  },
   botones: {
     vistaInicial: "Anfangsansicht (Zoom und Verschiebung zurücksetzen)",
     acercar: "Vergrößern (+)",
@@ -82,6 +178,9 @@ export const DE: Textos = {
     primitiva: "Stammfunktion",
     operadorYPrimitiva: "Operator und Stammfunktion",
   },
+  crosshair: {
+    indefinido: "nicht definiert",
+  },
   solucion: {
     sinSistema:
       "Es gibt kein Gleichungssystem. Schreibe mindestens zwei Gleichungen (eine pro Zeile).",
@@ -92,6 +191,7 @@ export const DE: Textos = {
     infinitasPeriodico:
       "Unendlich viele Lösungen: Das System ist periodisch (die Lösungen wiederholen sich endlos).",
     sinSolucion: "Die Kurven schneiden sich nicht.",
+    sinSolucionNumerica: "Keine Lösungen gefunden.",
     unaSolucion: "Lösung:",
     nSoluciones: (n) => `Lösungen (${n}):`,
     yMas: (n) => `… und ${n} weitere`,
@@ -105,6 +205,15 @@ export const DE: Textos = {
       "Es wurden keine Lösungen gefunden, aber ein Kurvenpaar konnte nicht gelöst werden: Nicht aufgeführt bedeutet nicht, dass keine existieren.",
   },
   resumen: {
+    raicesEstimadas: "Schätzungen in [-10,10] (unbestätigte Menge):",
+    noRaicesEstimadas: "Die Stichproben haben keine Nullstellen erkannt.",
+
+    raicesIntervalo: (intervalo) => `Nullstellen in $${intervalo}$:`,
+    noRaicesIntervalo: "Keine Nullstellen in diesem Intervall.",
+    raicesParcial: "Unvollständige Suche: Einige Bereiche sind ungeklärt.",
+    raicesNoCertificadas: "Die Nullstellenmenge konnte nicht bestätigt werden.",
+    raicesCalculando: "Nullstellen werden geprüft…",
+
     interseccionesYInfinitas: "Schnittpunkte mit der y-Achse: unendlich viele",
     interseccionesYDemasiadas:
       "Schnittpunkte mit der y-Achse: zu viele zum Anzeigen",
@@ -113,6 +222,7 @@ export const DE: Textos = {
     raicesInfinitas: "Nullstellen: unendlich viele",
     raicesDemasiadas: "Nullstellen: zu viele zum Anzeigen",
     raicesPrefijo: "Nullstellen: ",
+    raicesAproximadasPrefijo: "Nullstellen (ca.): ",
     noRaices: "Keine reellen Nullstellen",
     verticesInfinitos: "Scheitelpunkte: unendlich viele",
     verticesDemasiados: "Scheitelpunkte: zu viele zum Anzeigen",
@@ -150,7 +260,7 @@ export const DE: Textos = {
     patron: {
       circunferenciaCentrada: "Kreis mit Mittelpunkt im Pol",
       circunferenciaPorPolo: "Kreis durch den Pol",
-      rosa: (petalos) => `Rose mit ${petalos} Blättern`,
+      rosa: (petalos) => `Rosenkurve mit ${petalos} Blütenblättern`,
       cardioide: "Kardioide",
       limaconLazo: "Limaçon mit innerer Schleife",
       limaconHoyuelo: "eingedellte Limaçon",
@@ -231,6 +341,7 @@ export const DE: Textos = {
   },
   parametros: { mando: (nombre) => `Wert von ${nombre}` },
   velo: {
+    expresionNoValida: { etiqueta: "Ungültiger Ausdruck", detalle: "Prüfe Klammern, Operatoren und Funktionsargumente." },
     simboloNoSoportado: "Nicht unterstütztes Symbol",
     simbolosNoSoportados: "Nicht unterstützte Symbole",
     simboloDetalle: (lista) =>
@@ -250,7 +361,7 @@ export const DE: Textos = {
     integrandoNoValido: {
       etiqueta: "Ungültiger Integrand",
       detalle:
-        "Der Integrand muss eine Funktion von x sein. Eine Gleichung (implizite Kurve mit `=` oder `y`) wird nicht integriert: Zeichne sie in einem obs-graph-Block.",
+        "Der Integrand muss eine Funktion von x sein. Eine Gleichung (implizite Kurve mit `=` oder `y`) wird nicht integriert: Zeichne sie in einem _graph-Block.",
     },
     sinIntegral: {
       etiqueta: "Kein Integral",
@@ -280,12 +391,31 @@ export const DE: Textos = {
       detalle:
         "Das Geschriebene wird oben gesetzt. Zum Zeichnen eines Pfeils braucht ein Vektor numerische Komponenten, etwa v = (3, 2).",
     },
+    motivosDivergencia: {
+      primitivaPeriodica:
+        "Die periodische Stammfunktion hat an der unendlichen Integrationsgrenze keinen Grenzwert; das Integral konvergiert im gewöhnlichen Sinn nicht.",
+      primitivaSinLimite:
+        "Die Stammfunktion hat an der unendlichen Integrationsgrenze keinen endlichen Grenzwert; das Integral konvergiert im gewöhnlichen Sinn nicht.",
+      poloInterior:
+        "Eine reelle Polstelle im Intervall verhindert die Konvergenz des Integrals im gewöhnlichen Sinn.",
+      racionalLenta:
+        "Die rationale Funktion fällt an einer unendlichen Integrationsgrenze nicht schnell genug ab.",
+      poloValorAbsoluto:
+        "Eine rationale Polstelle innerhalb eines Betrags verhindert die Konvergenz des Integrals im gewöhnlichen Sinn.",
+      poloTrigInterior:
+        "Eine exakte trigonometrische Polstelle im Intervall verhindert die Konvergenz des Integrals im gewöhnlichen Sinn.",
+      poloExtremo:
+        "Eine Polstelle an einer Integrationsgrenze verhindert die Konvergenz des Integrals im gewöhnlichen Sinn.",
+      poloTrigExtremo:
+        "Eine exakte trigonometrische Polstelle an einer Integrationsgrenze verhindert die Konvergenz des Integrals im gewöhnlichen Sinn.",
+    },
   },
   vector: {
     vistas: {
       escrito: "Was der Block deklariert",
       entrePuntos: "Vektor zwischen den Punkten",
-      opciones: "Vektor zwischen den Punkten",
+      opciones: "Formeln im Block",
+      ambas: "Beide Formeln",
     },
     info: {
       chip: "Vektordetails",
@@ -321,7 +451,7 @@ export const DE: Textos = {
       seccionRelacionados: "Verwandte Winkel",
       grados: "Grad",
       radianes: "Bogenmaß",
-      ladoTerminal: "Endseite",
+      ladoTerminal: "Endschenkel",
       posicion: {
         I: "I. Quadrant",
         II: "II. Quadrant",
@@ -334,12 +464,12 @@ export const DE: Textos = {
       },
       referencia: "Referenzwinkel",
       vueltas: "Volle Umdrehungen",
-      coterminal: "Hauptwinkel",
+      coterminal: "Koterminaler Hauptwinkel",
       arco: "Bogenlänge",
       sector: "Sektorfläche",
       complementario: "Komplementärwinkel",
       suplementario: "Supplementwinkel",
-      opuesto: "Gegenwinkel",
+      opuesto: "Winkel mit umgekehrtem Vorzeichen",
       antipoda: "Antipodenwinkel",
       pitagorica: "sin²θ + cos²θ",
       pitagoricaNota: "numerisch geprüft",
@@ -365,7 +495,7 @@ export const VELO_NUCLEO_DE: Record<string, EtiquetaVelo> = {
   "Integral divergente": {
     etiqueta: "Divergentes Integral",
     detalle:
-      "Das Integral konvergiert nicht: Die Funktion ist auf dem Intervall unbeschränkt.",
+      "Das Integral konvergiert nicht.",
   },
   "Fuera de dominio": {
     etiqueta: "Außerhalb des Definitionsbereichs",

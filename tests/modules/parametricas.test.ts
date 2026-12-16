@@ -9,25 +9,23 @@
 
 import { describe, test, assert, igual, aprox } from "../runner";
 import { VP, TOL_FINAL, TOL_INT } from "./comun";
-import { crearViewport } from "../../src/core/scene/viewport-utils";
-import { TrazadorParametricoAdaptativo } from "../../src/core/tracing/parametric/TrazadorParametricoAdaptativo";
-import { despejarEcuaciones } from "../../src/despejar";
-import { simplificarEcuaciones } from "../../src/simplificar";
-import { trazar } from "../../src/tools/trazador";
-import { bloqueALatex } from "../../src/latex";
-import { normalizarEntrada } from "../../src/parser";
-import { compilarFuncion } from "../../src/evaluador";
+import { crearViewport } from "../../src/engine/scene/viewport-utils";
+import { TrazadorParametricoAdaptativo } from "../../src/engine/tracing/parametric/TrazadorParametricoAdaptativo";
+import { despejarEcuaciones } from "../../src/solver/despejar";
+import { simplificarEcuaciones } from "../../src/algebra/simplificar";
+import { bloqueALatex } from "../../src/algebra/latex";
+import { normalizarEntrada } from "../../src/algebra/parser";
+import { compilarFuncion } from "../../src/algebra/evaluador";
 import {
   construirObjeto, expresionPolar, expresionesParametricas,
-} from "../../src/core/parsing/construirObjeto";
-import { analizarPolar } from "../../src/core/analysis/analisisPolar";
-import { analizarParametrico } from "../../src/core/analysis/analisisParametrico";
-import { numeroATexto, numeroALatex } from "../../src/core/analysis/formatoNumero";
-import { dominioPolar, periodoDeR } from "../../src/core/parsing/periodoPolar";
-import { dividirEcuaciones } from "../../src/core/parsing/dividirEcuaciones";
-import { crearProveedor } from "../../src/core/app/composicion";
-import { ProveedorExplicito } from "../../src/core/providers/ProveedorExplicito";
-import type { Rama, ObjetoParametrico, ObjetoPolar, Parametrizacion } from "../../src/core/contracts";
+} from "../../src/engine/parsing/construirObjeto";
+import { analizarPolar } from "../../src/engine/analysis/analisisPolar";
+import { analizarParametrico } from "../../src/engine/analysis/analisisParametrico";
+import { numeroATexto, numeroALatex } from "../../src/engine/analysis/formatoNumero";
+import { dominioPolar, periodoDeR } from "../../src/engine/parsing/periodoPolar";
+import { dividirEcuaciones } from "../../src/engine/parsing/dividirEcuaciones";
+import { crearProveedor } from "../../src/engine/app/composicion";
+import type { Rama, ObjetoParametrico, ObjetoPolar, Parametrizacion } from "../../src/engine/contracts";
 
 // ════════════════════════════════════════════════
 // NUEVA CAPACIDAD (Etapa 6): curvas paramétricas y polares.

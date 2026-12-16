@@ -1,0 +1,2600 @@
+{
+  "schema": 1,
+  "version": "cas-expansion-v1",
+  "scope": "Reviewed operation families and audited public entry points; function-level metadata is emitted separately by the runtime inventory. This manifest does not claim full migration or universal CAS completeness.",
+  "operations": [
+    {
+      "id": "exact-barrow-value-and-presentation-guards",
+      "facade": "core",
+      "apis": [
+        "verificarValorBarrowTexto",
+        "verificarEquivalenciaReal",
+        "verificarPrimitivaRealGeneral"
+      ],
+      "adoption": "production-definite-integral-value-operator-and-Barrow",
+      "exactness": "exact-written-endpoint-identity-and-original-real-partial-domains",
+      "completeness": "bounded-endpoint-equality-and-admitted-primitive-identity-only",
+      "conditions": "Numerical recognition supplies proposals only. Endpoint substitution uses exact written literals. With the original integrand, independently check the primitive derivative and justify its sufficient conditions from source definedness or certified endpoint half-lines. Exact singleton enclosures may prove rational notable values; interval overlap never proves equality. Separate existing convergence guards remain necessary: this adapter is not a general fundamental-theorem certificate. At most 512 characters per input, 256 nodes, depth 24, 1024 bits, 24000 operations, 12000 cells and 24 ms; cancellation and unsupported proofs conserve the approximate result. Presentation verifies both original domains and exact value, including the actual compacted TeX. Unproved compaction keeps the unmodified display tree; compatibility parsing that rounds a written literal uses the exact writer. Affine primitive slopes use exact rational or independently checked closed symbolic derivatives. Small nonzero values use scientific TeX; distinct exact bounds collapsed in binary64 produce an explicit precision failure.",
+      "unsupported": [
+        "general certified continuity and convergence",
+        "general exact transcendental equality",
+        "unbounded elementary integration",
+        "arbitrary precision numerical quadrature",
+        "universal simplification percentage",
+        "indefinite-integral UI"
+      ],
+      "domain": "Real partial functions and exact written finite endpoints.",
+      "acceptance": {
+        "success": "Prove the proposed endpoint difference and the primitive identity against the original integrand before displaying equality.",
+        "boundary": "Distinct exact endpoints that collapse in binary64 produce a precision failure; near-zero values never become exact zero by tolerance.",
+        "rejection": "Altered primitives, missing domain hypotheses and interrupted proofs conserve the prior result.",
+        "tests": [
+          "tests/modules/valor-barrow-texto.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "production-rational-simplification",
+      "facade": "core",
+      "apis": [
+        "simplificarRacionalTexto"
+      ],
+      "adoption": "existing-simplification-panel-and-definite-integral-operator",
+      "exactness": "Q(x)-with-original-partial-domain",
+      "completeness": "bounded-univariate-rational-scalar-normalization-if-completed",
+      "conditions": "512 source characters, 96 input nodes, depth 12, polynomial degree 24, 1024 bits, 40000 operations, 24000 cells and one shared 24-ms admission/proof/presentation deadline. Exact polynomial arithmetic handles finite nested fraction sums and written decimals. Removable holes are encoded as common numerator/denominator factors; value AND original exclusion polynomials are rechecked after text/LaTeX writing. Historical formatting proposals require exact verification; sums with more than three divisions skip the expensive optional historical rationalize pass. Definite-integral presentation may drop a hole only after exact finite written-bound and endpoint proof; binary64 bounds alone do not authorize it. Admitted interruption conserves the source without approximate fallback. Optional formatter callbacks receive the same resource session; nested exact operations share counters, cancellation and the original deadline. The legacy panel expands factored polynomial denominator proposals through the existing kernel operation and verifier, preserving numerator/source-style contracts before the final quotient/domain proof.",
+      "unsupported": [
+        "multivariate rational scalar normalization in this adapter",
+        "irrational coefficient fields",
+        "general radical rationalization",
+        "unbounded input or expansion",
+        "universal simplification success percentage"
+      ],
+      "domain": "Univariate Q(x) with original real exclusions.",
+      "acceptance": {
+        "success": "Nested fractions and written decimals simplify by exact rational identities; the deep regression remains 9/5.",
+        "boundary": "Removable holes survive text and LaTeX; interval-local hole removal requires exact endpoint proof.",
+        "rejection": "Unsupported coefficient fields or exhausted proof budgets conserve the source without approximate substitution.",
+        "tests": [
+          "tests/modules/fracciones-anidadas.test.ts",
+          "tests/modules/racional-presentacion.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "real-affine-square-derivatives",
+      "facade": "core",
+      "apis": [
+        "derivarCuadradoAfin",
+        "verificarDerivadaCuadradoAfin",
+        "derivarCuadradoAfinTexto"
+      ],
+      "adoption": "production-2D-derivative-curve-and-MathJax",
+      "exactness": "Q-half-line-derivative-identities-with-exact-differentiability-domain",
+      "completeness": "c*sqrt((a*x+b)^2)-on-both-half-lines-and-all-degenerate-parameter-cases-if-completed",
+      "conditions": "Reuses total affine-square source admission. Independent q^2=P, offered N/abs(U) polynomial identity and affine proportionality checks; nonzero slope/scale imply unequal one-sided derivatives at the exact excluded rational point. Zero scale/slope has derivative zero on the whole real line. Numerator and denominator reuse the identical normalized affine operand to avoid expanded-quadratic cancellation near the cusp. Text and LaTeX re-read under 12000-operation/1024-bit/24-ms caps; native curve and formula share the new result. Legacy derivarExpr string forms and golden fixtures remain unchanged, with separately keyed bounded caches.",
+      "unsupported": [
+        "non-square radicands",
+        "general algebraic coefficients",
+        "higher-degree absolute-polynomial derivatives in this provider",
+        "partial original domains",
+        "extending sign-based derivatives across a cusp",
+        "indefinite-integral UI"
+      ],
+      "domain": "Real affine-square radicals with their original definedness and open differentiability conditions.",
+      "acceptance": {
+        "success": "The derivative of a scaled square-root square has the correct sign on each regular component.",
+        "boundary": "Zero slope and zero scale are handled separately; the cusp is excluded when required.",
+        "rejection": "A changed sign, cusp condition or denominator invalidates the differential certificate.",
+        "tests": [
+          "tests/modules/cuadrados-polinomicos.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "total-polynomial-square-radicals",
+      "facade": "core",
+      "apis": [
+        "simplificarElementalTexto",
+        "verificarCandidato",
+        "verificarTrayectoria"
+      ],
+      "adoption": "production-simplification-of-integrands-and-graph-formulas",
+      "exactness": "Q-coefficient-identities-and-real-nonnegativity",
+      "completeness": "bounded-total-univariate-perfect-polynomial-squares-only",
+      "conditions": "Principal real sqrt of a total univariate Q polynomial, degree <=12, rational square leading coefficient with numerator/denominator <=256 bits; original domain exclusions checked before cancellation. Reconstruct a polynomial square by exact triangular recurrence; independently multiply the offered polynomial and check nonnegativity from abs, positive even powers or nonnegative constants. Existing structural sqrt(U^2)=abs(U) remains available for partial U. Shared productive 24-ms limit and bounded proof/presentation; conservative fallback is explicit, never approximate equality.",
+      "unsupported": [
+        "multivariate square recognition",
+        "general algebraic coefficients",
+        "almost-square floating tolerances",
+        "removable holes treated as total polynomials",
+        "arbitrary perfect-power radical extraction"
+      ],
+      "domain": "Square roots of total rational polynomial squares over R.",
+      "acceptance": {
+        "success": "Extract a proved square as an absolute value, preserving its sign semantics.",
+        "boundary": "Original holes and partial operands remain visible; nonnegative and sign-changing factors are distinguished.",
+        "rejection": "Almost-squares and overlapping numerical bounds never establish a polynomial-square identity.",
+        "tests": [
+          "tests/modules/cuadrados-polinomicos.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "real-affine-square-primitives",
+      "facade": "core",
+      "apis": [
+        "integrarCuadradoAfin",
+        "verificarPrimitivaCuadradoAfin",
+        "integrarCuadradoAfinTexto"
+      ],
+      "adoption": "production-definite-integral-worker-value-and-Barrow",
+      "exactness": "Q-primitive-and-finite-rational-endpoint-value",
+      "completeness": "c*sqrt((a*x+b)^2)-over-all-reals-including-degenerate-parameters-if-completed",
+      "conditions": "Closed exact rational a,b,c, including expanded squares, zero scale, zero slope, crossing the absolute-value cusp and reversed finite rational bounds. Source must be total before cancellation. Independent checker proves q^2=P and the polynomial differential identity for G*abs(U), forcing differentiability at the zero of U; it does not replay root reconstruction. Text and LaTeX are re-read and checked against the original source under one session capped at 12000 operations/1024 bits/24 ms. Host reuses checked primitive and endpoints for Barrow instead of opening a second integration session. Existing legacy integrarExpr coverage/goldens and deferred indefinite-integral UI are preserved.",
+      "unsupported": [
+        "general polynomial-square primitives of degree >2",
+        "symbolic coefficient fields",
+        "nonrational or infinite endpoints",
+        "original partial domains",
+        "universal simplification success rate",
+        "indefinite-integral UI"
+      ],
+      "domain": "Real affine-square radicals on admitted original domain components.",
+      "acceptance": {
+        "success": "The offered primitive differentiates to the original radical on both sides of the sign change.",
+        "boundary": "Degenerate slope, zero radical and reversed exact endpoints retain their prescribed values.",
+        "rejection": "A one-sided primitive, changed branch or interrupted proof cannot authorize exact Barrow evaluation.",
+        "tests": [
+          "tests/modules/cuadrados-polinomicos.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "certified-complex-variable-range",
+      "facade": "core",
+      "apis": [
+        "encerrarEnIntervaloComplejo",
+        "verificarEvaluacionIntervaloComplejo"
+      ],
+      "adoption": "checked-worker-and-certified-numerical-root-sum-consumer",
+      "exactness": "source-bound-principal-complex-rectangle-with-independent-tree-replay",
+      "completeness": "quantified-inclusion-on-whole-original-closed-rectangle-if-completed",
+      "conditions": "Explicit complex domain, principal branch and maximum norm; one variable bound to a finite ordered rational rectangle; 1..2048 working bits control primitive rounding, never promise a narrow final range. Closed substitution admission remains separate. Every original subtree must be defined throughout the rectangle. Conservative unresolved cuts or poles are unsupported, and interval overlap never proves equality.",
+      "unsupported": [
+        "multiple free variables",
+        "formal binders",
+        "nonprincipal branches",
+        "sampling as whole-range proof",
+        "automatic real-to-complex promotion"
+      ],
+      "domain": "Principal complex expressions over the declared rectangular variable region.",
+      "acceptance": {
+        "success": "The certified rectangle encloses the entire admitted source range, with replayable source-bound evidence.",
+        "boundary": "Zero, logarithm and root cuts are checked over the whole region rather than selected samples.",
+        "rejection": "Changed regions, branch conventions and forged witnesses are rejected.",
+        "tests": [
+          "tests/modules/rangos-complejos-certificados.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "certified-rational-root-sum-numerics",
+      "facade": "core",
+      "apis": [
+        "evaluarIntegralRaices",
+        "verificarEvaluacionIntegralRaices",
+        "presentarEvaluacionIntegralRaices",
+        "evaluarValorIntegralRaicesTexto"
+      ],
+      "adoption": "checked-worker-and-actual-2D-definite-integral-host-worker",
+      "exactness": "certified-real-interval-with-independent-convergence-root-range-and-phase-replay",
+      "completeness": "ordinary-rational-definite-value-or-proved-divergence-in-declared-fragment-if-completed",
+      "conditions": "Original real Q(x) integral, rational or signed-infinite limits, explicit internal permission complex/principal/maximum. Square-free remainder degree <=16; complete Rouché disks and conjugation-invariant unique disks classify roots. Upper roots use separate principal Logs of endpoint-minus-root, lower roots are conjugate paired, and infinity contributes separately verified finite phases. Absolute OR relative final width 1..1024, internal work up to 2048 under shared resources. No residual/axis-overlap equality. Six-decimal directed membership display is distinct from binary kernel precision. Productive host admission limits the square-free remainder to degree four; higher degrees retain their original explicit adaptive estimate without attempting this projection. Productive text remains bounded to 512 characters, 200000 operations, 1024 arithmetic bits and 250 ms per projection, under unchanged 2000 ms global host deadline. Exact results survive explicitly reported projection budget failure without a quadrature retry.",
+      "unsupported": [
+        "principal value cancellation of divergent tails",
+        "nonrational integrands",
+        "remainder degree above 16",
+        "guaranteed success for every admitted input under default budget",
+        "nonprincipal logarithm branches",
+        "complex curve values",
+        "indefinite-integral UI",
+        "mobile performance claims from Node"
+      ],
+      "domain": "Admitted exact real rational-integral root-sum values.",
+      "acceptance": {
+        "success": "Evaluate every admitted contribution into a verified enclosure meeting the requested final width.",
+        "boundary": "Orientation, conjugate pairing and endpoint/tail phases preserve the exact source value.",
+        "rejection": "Changed residues, roots, phases or insufficient precision do not produce an accepted projection.",
+        "tests": [
+          "tests/modules/evaluacion-integrales-raices.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "certified-polynomial-complex-roots",
+      "facade": "core",
+      "apis": [
+        "resolverRaicesComplejas",
+        "verificarRaicesComplejas",
+        "presentarRaicesComplejas"
+      ],
+      "adoption": "explicit-opt-in-api-checked-worker-and-checked-presentation",
+      "exactness": "rational-disks-with-independent-directed-interval-Rouche-proof-and-exact-multiplicities",
+      "completeness": "all-complex-roots-if-calculated",
+      "conditions": "Explicit complex domain, principal branch, maximum norm, total rational polynomial of degree 0..16 (zero polynomial unsupported), final absolute/relative/mixed precision 1..1024. Original holes reject admission. Independently checked square-free factor identity and pairwise coprimality prove multiplicities. Each positive-radius open disk proves one simple factor root by strict Taylor/Rouche inequality; n disjoint disks exhaust each degree-n factor. Exact points only for linear factors. Quadratic factors use exactly scaled real square-root proposals, Vieta for cancellation-sensitive real pairs, independent exact rational Taylor/Rouche replay and per-root final precision. Other degrees retain floating/Newton proposals, never evidence. Independent verification performs no seed search, Newton iteration or factor generation. Directed decimal rectangles retain approximation status; linear points remain exact. Resources/cancellation unchanged.",
+      "unsupported": [
+        "zero polynomial as finite root list",
+        "rational functions with original holes",
+        "nonrational coefficient fields",
+        "general transcendental complex roots",
+        "unbounded degree",
+        "guaranteed convergence of floating seed proposals",
+        "general implicit algebraic-root expressions",
+        "native complex-mode UI"
+      ],
+      "domain": "Complex roots of the admitted polynomial families with exact source coefficients.",
+      "acceptance": {
+        "success": "Root certificates establish the declared disks, multiplicities and completeness within the admitted polynomial family.",
+        "boundary": "Repeated and ill-conditioned roots retain their distinct multiplicity and precision obligations.",
+        "rejection": "Tampered disks, missing multiplicities and exhausted searches cannot certify a complete root set.",
+        "tests": [
+          "tests/modules/raices-complejas-certificadas.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "certified-real-variable-range",
+      "facade": "core",
+      "apis": [
+        "encerrarEnIntervaloReal",
+        "verificarEvaluacionIntervaloReal"
+      ],
+      "adoption": "checked-worker-and-real-root-proof-consumer",
+      "exactness": "directed-rational-range-with-source-bound-independent-tree-replay",
+      "completeness": "whole-requested-finite-closed-input-interval-if-completed",
+      "conditions": "Explicit real domain, one quantified variable and canonical rational closed input interval. bitsTrabajo 1..2048 controls primitive rounding, not the width of f(I). Original children are checked before folding. All real branches, poles and atan2 cuts retain their contracts. Independent source replay binds the variable interval and all primitive witnesses. Shared resources and cancellation.",
+      "unsupported": [
+        "range width as final-value precision",
+        "unbound parameters",
+        "dependent substitutions",
+        "complex ranges",
+        "overlap as equality or root existence",
+        "partly defined input ranges as total enclosures"
+      ],
+      "domain": "Admitted real expressions over a whole declared real interval.",
+      "acceptance": {
+        "success": "The enclosure covers the whole interval and replays from the original expression.",
+        "boundary": "Poles, excluded endpoints and interval dependencies retain their domain obligations.",
+        "rejection": "Sampling or an enclosure containing zero cannot replace a whole-interval definedness or equality proof.",
+        "tests": [
+          "tests/modules/inversas-hiperbolicas-reciprocas.test.ts",
+          "tests/modules/raices-reales-certificadas.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "certified-bounded-real-roots",
+      "facade": "core",
+      "apis": [
+        "resolverRaicesReales",
+        "verificarRaicesReales",
+        "presentarRaicesReales",
+        "resolverRaicesTexto"
+      ],
+      "adoption": "checked-worker-and-actual-2D-notable-points-host-popup",
+      "exactness": "rational-Sturm-and-directed-interval-existence-uniqueness-and-contraction-proofs",
+      "completeness": "complete-only-in-requested-closed-search-interval-or-explicit-partial-cells",
+      "conditions": "Explicit real domain, one variable, finite rational closed interval and final absolute/relative/mixed root-location precision 1..1024. Rational route independently checks full exact root/domain sets and numerator multiplicities, retaining original holes. Positive integer powers 1..32 of total rational-affine sin/cos with nonzero rational factors use exact periodic zero families, independent pi proof, consecutive indices and outside neighbours; at most 256 roots, with exact multiplicities and final precision. General elementary route checks derivative identity, original domain, sufficient regularity, strict monotonicity and endpoint signs before Newton contraction. Final width, residual and exact whole partition are checked independently; exact zero intervals remain sets. Partial results never enter the result cache. Six-decimal outward display has its own width distinct from kernel precision. Productive source adapter <=1024 characters searches [-10,10] at 32 absolute bits, with shared unchanged 200000-operation/250-ms resources. Actual popup preserves scoped/approximate semantics while displaying a compact summary; optional verified global rational sets and periodic infinitude are carried separately. Parameter-source changes invalidate old replies and dispose the owned worker client. The separate elementary-zero-set consumer contract covers preimage reductions and correlated branches.",
+      "unsupported": [
+        "global transcendental absence from bounded search",
+        "general elementary multiple-root certificates",
+        "complex root discovery",
+        "residual overlap as existence",
+        "Newton overlap as existence",
+        "sampling as a complete set",
+        "uncertified multiplicity",
+        "partial-result caching",
+        "desktop Node timing as native mobile evidence"
+      ],
+      "domain": "Real roots on the explicitly declared finite closed search interval.",
+      "acceptance": {
+        "success": "Certify roots and root-free regions with the declared coverage and multiplicity claims.",
+        "boundary": "Boundary roots, flat roots and partial subdivisions remain distinguishable.",
+        "rejection": "A forged contraction, missing coverage or exhausted search is not a complete solution set.",
+        "tests": [
+          "tests/modules/raices-reales-certificadas.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "certified-complex-expression-enclosure",
+      "facade": "core",
+      "apis": [
+        "encerrarExpresionCompleja",
+        "verificarEvaluacionCompleja",
+        "presentarEvaluacionCompleja"
+      ],
+      "adoption": "explicit-opt-in-api-and-checked-worker; separate-checked-presentation; no-real-curve-adoption",
+      "exactness": "rational-rectangular-enclosure-with-source-bound-independent-tree-replay",
+      "completeness": "final-maximum-norm-absolute-OR-proved-relative-width-if-completed",
+      "conditions": "Explicit dominio=complejo, rama=principal, norma=maximo required. Reserved i; exact rational and source-selected real algebraic leaves, pi/e/tau/phi, closed simultaneous substitutions, sums/products, integer powers -4096..4096 and principal noninteger powers exp(w Log z). Principal Log has Arg in (-pi,pi], negative axis +pi; sqrt/cbrt/nthRoot use principal complex roots (positive integer index 1..128 subject to shared degree budget). Elementary exp/log, circular and hyperbolic functions and their registered inverses; acot explicitly pi/2-atan. atan2 requires two proved real arguments. Absolute/relative/mixed precision 1..1024, internal guard up to 2048; final width is max coordinate width and relative scale is max coordinate minimum absolute magnitude across the entire rectangle. All original children evaluated before exact folding; overlap never proves zero or a branch. Source-bound witnesses, replay, generation, presentation and typed worker resource/cancellation handling; exact singleton or directed decimal rectangle display with independent checking.",
+      "unsupported": [
+        "automatic real-to-complex promotion",
+        "complex curve values",
+        "general complex algebraic root isolation",
+        "nonprincipal branches",
+        "unbound or dependent substitutions",
+        "formal binders",
+        "noninteger power extension at zero",
+        "overlap as equality/pole evidence",
+        "root existence or completeness from small residuals",
+        "native complex-mode UI",
+        "resource exhaustion as a numerical answer"
+      ],
+      "domain": "Explicit complex principal-branch evaluation with maximum-norm precision.",
+      "acceptance": {
+        "success": "Produce a source-bound rectangle satisfying final absolute or relative precision and independent replay.",
+        "boundary": "Both sides of branch cuts and the origin obey the declared principal conventions.",
+        "rejection": "Changed source, branch, coordinate or witness is rejected; cancellation returns no partial coordinate.",
+        "tests": [
+          "tests/modules/evaluacion-compleja.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "certified-real-atan2",
+      "facade": "core",
+      "apis": [
+        "encerrarExpresionReal",
+        "verificarEvaluacionReal",
+        "simplificarElementalTexto"
+      ],
+      "adoption": "checked-worker-and-production-real-constant-sign-text-and-LaTeX",
+      "exactness": "directed-rational-quadrant-enclosure-with-independent-atan-and-pi-witnesses",
+      "completeness": "declared-final-real-precision-if-completed",
+      "conditions": "Ordered atan2(y,x), Arg in (-pi,pi], negative axis +pi, origin undefined. Exact signs of full operand intervals select a quadrant; uncertain cut/origin triggers refinement. Closed simultaneous substitutions and final absolute/relative/mixed precision. Production sign rewriting preserves the exact angle and the 24 ms deadline. Shared numeric helper aligns native compiler, alternative evaluator and registry, rejects nonfinite/nonreal operands and both signed-zero origins. Contextual definedness requires both children and a proved nonzero coordinate; sufficient regularity avoids the negative-axis cut.",
+      "unsupported": [
+        "complex atan2 arguments",
+        "uncertainty as an origin or side-of-cut proof",
+        "globally smooth argument across the cut",
+        "free variables in numerical requests",
+        "unconditional zero folding at the origin"
+      ],
+      "domain": "Real atan2(y,x) excluding the origin and respecting its principal cut.",
+      "acceptance": {
+        "success": "Certified quadrants and notable values agree with the declared principal argument.",
+        "boundary": "Signed axes, the negative-axis cut and the origin retain distinct handling.",
+        "rejection": "A changed quadrant or origin guard cannot be justified by interval overlap.",
+        "tests": [
+          "tests/modules/atan2-certificado.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "certified-arctangent-enclosure",
+      "facade": "core",
+      "apis": [
+        "encerrarArcotangente",
+        "verificarEncierroArcotangente"
+      ],
+      "adoption": "checked-worker-real-constant-sign-and-elementary-simplification",
+      "exactness": "rational-enclosure-with-independent-finite-Horner-tail-and-pi-check",
+      "completeness": "final-absolute-width-at-most-2^-bits-if-completed",
+      "conditions": "Exact rational real input; absolute binary precision 1..1024 under shared resources, internal guard precision up to 2048. Odd symmetry, reciprocal and rational angle-addition reduction to a series argument of magnitude <=1/2. Directed alternating summation; independent finite Horner polynomial, binary-powered remainder and independently verified pi witness. No machine arctangent or floating branch decision. The source-bound real AST evaluator composes all six registered circular inverses and all nine registered direct/inverse hyperbolic functions with independently checked atan/root/exp/log leaves, principal real branches and complete interval-domain checks. acot uses the existing continuous real range (0,pi).",
+      "unsupported": [
+        "atan2",
+        "inverse reciprocal hyperbolics not in the current registry",
+        "relative precision",
+        "complex branches",
+        "free variables",
+        "precision irrespective of resources",
+        "overlap as equality proof"
+      ],
+      "domain": "Real rational arguments admitted by the arctangent enclosure provider.",
+      "acceptance": {
+        "success": "The rational enclosure contains atan of the source and meets the requested width.",
+        "boundary": "Signs, reciprocal reduction and notable arguments retain exact endpoint relations.",
+        "rejection": "Changed reduction data or insufficient resources cannot validate an arctangent witness.",
+        "tests": [
+          "tests/modules/cotas-inversas-hiperbolicas.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "certified-trigonometric-enclosure",
+      "facade": "core",
+      "apis": [
+        "encerrarSenoCoseno",
+        "verificarEncierroSenoCoseno"
+      ],
+      "adoption": "checked-worker-real-constant-sign-and-elementary-simplification",
+      "exactness": "rational-sine-cosine-enclosures-with-independent-finite-Horner-and-tail-check",
+      "completeness": "each-final-absolute-width-at-most-2^-bits-if-completed",
+      "conditions": "Exact real rational angle in radians. Binary absolute precision 1..1024; internal primitive guard precision up to 2048 under shared resources. Exact dyadic halving to |u|<=1/2, directed alternating Maclaurin generation and double-angle interval reconstruction; independent finer finite Horner polynomial plus first-omitted-term bounds by binary powering/factorials. No floating pi, remainder, quadrant or machine sine/cosine. Composed real evaluation admits sin/cos/tan/cot/sec/csc of admitted real constants, using midpoint bounds plus derivative Lipschitz radius. Denominators that overlap zero trigger refinement; exact rational multiples of pi/2 have symbolic values and pole checks. Every operand is admitted before folding.",
+      "unsupported": [
+        "free variables",
+        "relative precision",
+        "complex branches",
+        "precision regardless of shared resource limits",
+        "interval overlap as equality or a pole proof",
+        "complete transcendental identity deciding"
+      ],
+      "domain": "Real sine and cosine for admitted exact arguments and declared precision.",
+      "acceptance": {
+        "success": "Directed rational bounds and range reduction verify sine and cosine of the original argument.",
+        "boundary": "Large arguments, quadrant boundaries and exact multiples of pi retain their prescribed signs and zeros.",
+        "rejection": "Altered range-reduction or series witnesses are rejected.",
+        "tests": [
+          "tests/modules/cotas-trigonometrico.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "certified-algebraic-enclosure",
+      "facade": "core",
+      "apis": [
+        "encerrarNumeroAlgebraico",
+        "verificarEncierroNumeroAlgebraico"
+      ],
+      "adoption": "checked-worker-real-constant-evaluator-and-experimental-3d-coordinate-refinement",
+      "exactness": "rational-interval-enclosure-with-independent-source-bound-Sturm-or-monotonic-power-check",
+      "completeness": "selected-real-root-absolute-width-at-most-2^-bits-if-completed",
+      "conditions": "An exact rational polynomial and a unique distinct real root in original (a,b], or a rational radical with positive integer index. Principal nonnegative even root; signed real odd root. Binary absolute precision 1..1024 under shared degree/bit/operation/cell/time/cancellation budgets; internal guard precision up to 2048. Square-free reduction, adaptive directed interval Newton with exact Sturm fallback; final checker never re-runs refinement. Repeated polynomial factors identify the same distinct root; this API does not report multiplicity. Experimental 3D coordinates reuse refinement and demand the absolute width of every coordinate.",
+      "unsupported": [
+        "numerical discovery of all roots",
+        "complex roots",
+        "multiplicity reporting",
+        "relative precision",
+        "precision irrespective of resource limits",
+        "finite sampling as a completeness proof"
+      ],
+      "domain": "A selected isolated real algebraic root with rational bounds.",
+      "acceptance": {
+        "success": "Return a verified rational isolation interval meeting the requested final width.",
+        "boundary": "Reducible defining polynomials and rational roots retain the identity of the selected root.",
+        "rejection": "Changed polynomial, root interval or precision claim is rejected.",
+        "tests": [
+          "tests/modules/cotas-algebraico.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "certified-real-expression-enclosure",
+      "facade": "core",
+      "apis": [
+        "encerrarExpresionReal",
+        "verificarEvaluacionReal"
+      ],
+      "adoption": "checked-worker-production-real-constant-sign-elementary-simplification-and-experimental-3D-residuals",
+      "exactness": "rational-interval-enclosure-with-independent-source-bound-tree-replay",
+      "completeness": "final-absolute-OR-proved-relative-width-if-completed",
+      "conditions": "Explicit real-domain request; exact rational and source-isolated real algebraic AST leaves, pi/e/tau/phi, sqrt/cbrt/positive-integer nthRoot, sums/products, integer powers -4096..4096, abs, sin/cos/tan/cot/sec/csc, asin/acos/atan/acot/asec/acsc, sinh/cosh/tanh/sech/csch/coth/asinh/acosh/atanh and nested exp/natural or real-base logarithms. Absolute, relative or mixed binary precision 1..1024 per field. Final width <= 2^-absolute OR <= 2^-relative times the minimum absolute value over the complete enclosure; mixed selects the maximum tolerance, relative-only zero requires an exact singleton. Closed simultaneous substitution ASTs bind free symbols before domain-sensitive folding, under shared expanded-node and combined-depth budgets. Unused values are not evaluated; dependent values and formal binders are unsupported. Experimental 3D bounds the original equations normalized L1 residual at exact binary rational candidate coordinates, independently replaying the numerical proof; a small residual is not a root existence or completeness proof. Remaining 5-second search time bounds the certification stage; unsupported/budget cases retain an explicitly uncertified numerical candidate. Absolute requests remain compatible; internal primitive guard precision up to 2048 under shared exact resources. Directed dyadic composition, independently checked leaf certificates, positive log arguments and positive base unequal to one; uncertain denominators and domains refine rather than divide through zero. Every original operand is admitted before folding. Productive sign comparisons preserve exact symbolic expressions and reuse a private 32-entry cache of frozen independently checked bounds, keyed by structural admitted source and precision; every hit checks current source/endpoints and shared resources. Public numerical requests and their verifier still replay the complete certificate tree. Each exponential endpoint must fit [-1024,1024]. Private sign cache keys canonicalize only the order of admitted sum/product operands; all operands, current admission/resources and domain-bearing factors remain present. Original ordered public certificates are independently replayed.",
+      "unsupported": [
+        "unbound free variables",
+        "floating literals",
+        "general noninteger real powers",
+        "complex branches",
+        "overlap as equality proof",
+        "resource exhaustion as a numerical answer",
+        "dependent substitution values",
+        "formal scoped binders",
+        "relative-only accuracy from a non-singleton enclosure crossing zero",
+        "numerical residual as a root existence or completeness proof"
+      ],
+      "domain": "Closed admitted real ASTs, optionally after simultaneous closed substitutions.",
+      "acceptance": {
+        "success": "Recompute source-bound rational enclosures satisfying the final absolute OR relative tolerance.",
+        "boundary": "Relative-only zero requires an exact singleton; undefined children survive zero folding.",
+        "rejection": "Forged certificates, unsupported nodes and exhausted precision return no certified value.",
+        "tests": [
+          "tests/modules/evaluacion-real.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "certified-logarithm-enclosure",
+      "facade": "core",
+      "apis": [
+        "encerrarLogaritmo",
+        "verificarEncierroLogaritmo"
+      ],
+      "adoption": "checked-worker-and-production-elementary-constant-sign-consumer",
+      "exactness": "rational-interval-enclosure-with-independent-finite-Horner-and-tail-checker",
+      "completeness": "absolute-width-at-most-2^-bits-if-completed",
+      "conditions": "Reduced positive real rational argument; precision 1..1024 absolute binary bits subject to shared exact resources. Reciprocal and dyadic reduction, positive atanh series and directed integer rounding. Finite Horner polynomial plus binary-power remainder verifies source-bound certificates. A bounded 32-entry immutable numeric-proof cache checks source, endpoints and current resources on every hit. Real constant comparison admits natural and positive-rational-base logarithms (base !=1); denominator overlap triggers refinement, never division through zero.",
+      "unsupported": [
+        "nonpositive real arguments",
+        "general elementary numerical ASTs",
+        "relative precision",
+        "complex branches",
+        "interval overlap as proof of equality",
+        "exhausted work as a numerical result"
+      ],
+      "domain": "Strictly positive admitted real rational inputs to natural logarithm.",
+      "acceptance": {
+        "success": "A replayable directed enclosure meets the final requested logarithm width.",
+        "boundary": "Values near one and rational range reductions preserve tiny nonzero signs.",
+        "rejection": "Nonpositive arguments and altered reduction or series data are rejected.",
+        "tests": [
+          "tests/modules/cotas-logaritmo.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "certified-exponential-enclosure",
+      "facade": "core",
+      "apis": [
+        "encerrarExponencial",
+        "verificarEncierroExponencial"
+      ],
+      "adoption": "checked-worker-and-production-elementary-constant-sign-consumer",
+      "exactness": "rational-interval-enclosure-with-independent-Horner-and-tail-checker",
+      "completeness": "absolute-width-at-most-2^-bits-if-completed",
+      "conditions": "Real rational argument in [-1024,1024], precision 1..1024 absolute binary bits, shared resource budgets. Positive Taylor series after dyadic reduction, directed squaring and reciprocal; finer-scale independent Horner certificate bound to the original argument. Constant sign fallback admits rational sums/products/reciprocals, pi, e, exp(rational) and e^rational under bounded AST/resources; overlapping intervals stay unknown.",
+      "unsupported": [
+        "general elementary numerical AST evaluation",
+        "relative precision requests",
+        "complex intervals",
+        "unsupported or exhausted work as a numerical result",
+        "complete transcendental equality deciding"
+      ],
+      "domain": "Admitted real rational exponential inputs under explicit resource limits.",
+      "acceptance": {
+        "success": "Independent replay proves the exponential enclosure and final width.",
+        "boundary": "Positive, negative, zero and large-magnitude inputs retain reciprocal and scaling obligations.",
+        "rejection": "Changed scaling, tail bounds or requested precision cannot pass verification.",
+        "tests": [
+          "tests/modules/cotas-exponencial.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "rational-definite-root-sums",
+      "facade": "core",
+      "apis": [
+        "integralDefinidaRaices",
+        "verificarIntegralDefinidaRaices",
+        "presentarIntegralDefinidaRaices",
+        "integralDefinidaRaicesTexto",
+        "integralDefinidaExactaTexto",
+        "primitivaIntegralDefinidaExactaTexto"
+      ],
+      "adoption": "checked-worker-and-production-definite-value-and-Barrow-panels-with-native-Windows-evidence",
+      "exactness": "Q-Hermite-with-algebraic-logarithmic-constants-and-exact-infinite-phases",
+      "completeness": "ordinary-definite-Q-rational-values-at-rational-or-signed-infinite-endpoints-if-completed",
+      "conditions": "Independent original-domain/convergence proof, complete real poles and removable holes, source-bound Hermite and residues; finite endpoint quotient identities; residue trace cancels separately at each infinity; nonreal principal Log approaches phase -pi at negative infinity; upper-half-plane phase contributes 2*pi*Im(sum residues); canonical denominator divisibility proves continuous extension across original removable holes; value weights may split/reorder and residues may differ modulo S; bounded checked LaTeX; scalar-first and root fallback share one session; panel preserves numerical quadrature provenance and can display an exact constant without a numerical projection; checked full-convergence/endpoint primitive presentation reaches Barrow with distinct root/endpoint variables, original written variable and exact directed limits",
+      "unsupported": [
+        "parameter coefficient fields",
+        "general algebraic or transcendental endpoints",
+        "numerical complex-root evaluation in the real curve oracle",
+        "scalar-AST root-sum parsing",
+        "native mobile and wider host lifecycle validation",
+        "indefinite-integral UI"
+      ],
+      "domain": "Rational integrands with admitted exact endpoints, original exclusions and ordinary convergence.",
+      "acceptance": {
+        "success": "Combine independently verified primitive endpoint limits into the exact declared root-sum value.",
+        "boundary": "Endpoint orientation, removable holes and infinite tails are checked separately.",
+        "rejection": "Divergence or changed endpoint contributions cannot be replaced by a finite exact value.",
+        "tests": [
+          "tests/modules/integral-definida-raices.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "rational-logarithmic-root-sums",
+      "facade": "core",
+      "apis": [
+        "integrarRacionalRaices",
+        "verificarPrimitivaRacionalRaices",
+        "presentarPrimitivaRacionalRaices"
+      ],
+      "adoption": "structured-core-result-checked-worker-and-production-definite-Barrow",
+      "exactness": "Q-Hermite-and-complete-implicit-algebraic-residue-logarithms",
+      "completeness": "complete-real-elementary-primitive-on-each-original-domain-component-if-completed",
+      "conditions": "Univariate Q rational expressions; Hermite N/S has monic square-free S; residues r=N*(S')^-1 modulo S; independent Hermite proof and identity r*S'-N=q*S; all real roots and upper-half-plane conjugate pairs included by the structured semantics; principal complex Log only for nonreal roots; original exclusions retained; alternative representatives modulo S accepted; shared degree/bit/operation/cell/cancellation/deadline limits; checked bounded LaTeX with original domain",
+      "unsupported": [
+        "parameter coefficient fields",
+        "numerical complex-root evaluation",
+        "root-sum parsing in scalar AST",
+        "general algebraic or transcendental endpoint evaluation",
+        "indefinite-integral UI"
+      ],
+      "domain": "Primitives of admitted real rational functions with algebraic residues.",
+      "acceptance": {
+        "success": "Hermite and logarithmic root-sum components satisfy the independent differential identity.",
+        "boundary": "Higher-degree irreducibles and original holes remain represented exactly.",
+        "rejection": "Changed residue, root polynomial or primitive component invalidates the certificate.",
+        "tests": [
+          "tests/modules/integral-racional-raices.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "polynomial-zero-set-reduction",
+      "facade": "core",
+      "apis": [
+        "reducirCerosPolinomicos",
+        "verificarReduccionCerosPolinomicos"
+      ],
+      "adoption": "checked-worker-and-experimental-3D-meshing",
+      "exactness": "rational-polynomial-zero-set-identities",
+      "completeness": "same-complex-and-real-zero-set-for-admitted-exposed-products-and-positive-powers",
+      "conditions": "Original total Q-polynomial admission before cancellation, 1..6 variables, at most twelve exposed factors; exact zero summands removed, multiple-term sums remain atoms; proportional factors deduplicated by monic coefficients; independent identities F=c*product(f_i^m_i) and G=product(f_i), c!=0, m_i positive integers; alternative valid witnesses accepted; generation/proof share all resources; 3D samples factors separately and checks original residual/domain under shared mesh budgets",
+      "unsupported": [
+        "full multivariate square-free or irreducible factorization",
+        "partial-domain expressions",
+        "complete tangent or subcell mesh recovery",
+        "native Obsidian 3D activation"
+      ],
+      "domain": "Real zero sets of admitted total rational polynomials.",
+      "acceptance": {
+        "success": "The reduced representation has the same real zero set under the declared theorem.",
+        "boundary": "Repeated factors and special zero/constant cases retain the correct zero-set semantics.",
+        "rejection": "Equality of zero sets is not inferred merely from equal ideals or sampled values.",
+        "tests": [
+          "tests/modules/ceros-polinomicos.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "zero-dimensional-ideal-radical",
+      "facade": "core",
+      "apis": [
+        "radicalizarIdealCeroDimensional",
+        "verificarRadicalIdealCeroDimensional",
+        "verificarCombinacionPolinomica"
+      ],
+      "adoption": "checked-worker-and-refined-3D-polynomial-systems",
+      "exactness": "ordinary-radical-over-Q-with-membership-and-squarefree-certificates",
+      "completeness": "ordinary-radical-of-the-admitted-zero-dimensional-ideal-if-completed",
+      "conditions": "Sparse total Q polynomials in 1..6 variables, up to 16 augmented generators; coordinate annihilators of degree at most 32 through exact normal-form dependence; verifier checks local membership identities, square-free factors and enlarged ideal without annihilator generation/factorization/elimination/isolation; original and radical ideals generally differ but preserve the complete complex and real zero sets",
+      "unsupported": [
+        "positive-dimensional radicalization",
+        "real-radical computation",
+        "higher annihilator degree",
+        "parameter coefficient fields"
+      ],
+      "domain": "Ordinary radicals of admitted zero-dimensional rational polynomial ideals.",
+      "acceptance": {
+        "success": "Verify inclusion witnesses and the declared radical-ideal relation.",
+        "boundary": "The unit ideal and multiplicities are distinguished from real-point existence.",
+        "rejection": "Positive-dimensional inputs or forged ideal combinations do not receive the radical certificate.",
+        "tests": [
+          "tests/modules/radical-ideal.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "refined-finite-polynomial-systems",
+      "facade": "core",
+      "apis": [
+        "resolverSistemaPolinomicoRefinado",
+        "verificarSistemaPolinomicoRefinado"
+      ],
+      "adoption": "checked-worker-and-experimental-3D-solver",
+      "exactness": "rational-ideal-certificates-and-real-algebraic-polynomial-coordinates",
+      "completeness": "all-real-points-if-a-checked-finite-shape-is-found; otherwise-exact-implicit-representation",
+      "conditions": "Preserves direct lex shapes and positive-dimensional implicit output; finite nonshape ideals lose multiplicities, then try an alternate coordinate and at most three rational separators; verifier checks zero-set preservation, full extended-ideal certificate, complete Sturm roots and original coordinate order; 3D exact polynomial jobs use bounded 1000000-operation/1000000-cell/1500-ms sessions",
+      "unsupported": [
+        "complete positive-dimensional decomposition",
+        "unbounded separating-coordinate search",
+        "more than six projection variables",
+        "complete tangent-surface meshing",
+        "native Obsidian 3D activation"
+      ],
+      "domain": "Admitted finite real solutions of rational polynomial systems.",
+      "acceptance": {
+        "success": "Refined coordinate projections and source equations certify the stated solutions and coverage.",
+        "boundary": "Implicit residual representations and finite explicit enumeration remain separate outcomes.",
+        "rejection": "Changed projections or unproved real feasibility cannot establish complete explicit solutions.",
+        "tests": [
+          "tests/modules/radical-ideal.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "exact-real-radical-equations",
+      "facade": "core",
+      "apis": [
+        "resolverEcuacionRadical",
+        "verificarEcuacionRadical"
+      ],
+      "adoption": "checked-worker-and-affine-radical-3D-systems",
+      "exactness": "rational-polynomial-algebraization-and-selected-real-algebraic-fields",
+      "completeness": "all-original-real-solutions-for-checked-finite-shape-or-unit-ideal; otherwise-explicit-conditional-algebraization",
+      "conditions": "One declared variable, Q arithmetic, integer powers, principal real roots of indices 2..8, at most five distinct root/inverse auxiliaries; every original denominator and nonpositive power retained before cancellation; finite nonshape algebraizations use separate ordinary-ideal radical and bounded coordinate/separator evidence while original algebraization remains intact; coordinate lookup follows verified projected-system order, also in affine composition; complete Groebner and Sturm certificates; verifier checks offered local identities, optional zero-set proof and raw original source in every candidate field without radicalization/factorization/elimination/isolation; branch masks cover all candidates",
+      "unsupported": [
+        "free symbolic parameters",
+        "general transcendental equations",
+        "positive-dimensional real projection",
+        "general nonshape zero-dimensional ideals",
+        "more than five root/inverse auxiliaries",
+        "indefinite-integral UI"
+      ],
+      "domain": "Admitted real radical equations with original radicand and denominator conditions.",
+      "acceptance": {
+        "success": "Validate algebraized candidates against the original real equation and its exclusions.",
+        "boundary": "Extraneous roots from powering and singular/empty parameter cases remain distinguishable.",
+        "rejection": "An algebraic candidate without original branch proof is not an accepted solution.",
+        "tests": [
+          "tests/modules/ecuacion-radical.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "affine-radical-systems",
+      "facade": "core",
+      "apis": [
+        "resolverSistemaRadicalAfin",
+        "verificarSistemaRadicalAfin"
+      ],
+      "adoption": "checked-worker-and-experimental-3D-solver",
+      "exactness": "rational-affine-family-and-real-algebraic-polynomial-coordinates",
+      "completeness": "all-original-real-solutions-when-the-affine-part-is-inconsistent-or-the-radical-projection-is-finite; otherwise-explicit-conditional-result",
+      "conditions": "n equations in n declared variables, n=2..6; n-1 total rational affine equations and exactly one free parameter if consistent; checked full row-transformation family; simultaneous raw substitution with fresh parameter and no unknown-symbol capture; shared generation/proof resources; 3D interval-refines coordinates and keeps exact residual separate from rounded projection residual at singular boundaries",
+      "unsupported": [
+        "more than one free affine parameter",
+        "general nonlinear multiradical systems",
+        "native Obsidian 3D activation",
+        "complete mesh recovery at tangencies"
+      ],
+      "domain": "Admitted real systems with affine radical structure and original restrictions.",
+      "acceptance": {
+        "success": "The declared system solution satisfies every original equation and radical condition.",
+        "boundary": "Degenerate affine factors preserve exceptional solution components.",
+        "rejection": "Squaring artifacts or incomplete elimination cannot be presented as complete original solutions.",
+        "tests": [
+          "tests/modules/ecuacion-radical.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "certified-rational-definite-values",
+      "facade": "core",
+      "apis": [
+        "integralDefinidaRacional",
+        "verificarIntegralDefinidaRacional",
+        "integralDefinidaRacionalTexto",
+        "primitivaIntegralDefinidaRacionalTexto"
+      ],
+      "adoption": "checked-worker-and-defined-integral-value-and-improper-Barrow-panels",
+      "exactness": "rational-square-roots-natural-logarithms-principal-atan-and-pi",
+      "completeness": "ordinary-values-for-the-admitted-rational-primitive-fragment-if-completed",
+      "conditions": "Independent ordinary-convergence certificate, primitive identity/domain on the reduced continuous extension, rational part plus constant-coefficient log/atan terms, one quadratic field per argument/coefficient, rational finite endpoints or signed infinities; logarithmic growth cancels separately at each infinite endpoint; checker uses quotient identities and independent rational-limit checks without integration/primitive decomposition/germ generation; source-text admission shares one 200000-operation/100000-cell/250-ms session through proof and text/LaTeX round trips; improper Barrow uses the certified primitive with domain-preserving structural round trips and independent oriented endpoint-limit notation",
+      "unsupported": [
+        "general higher-degree algebraic residues/root sums",
+        "parameter coefficient fields",
+        "algebraic endpoints",
+        "multiple independent radicals within one argument",
+        "general nonrational definite integration",
+        "principal-value integrals",
+        "arbitrary transcendental endpoint limits"
+      ],
+      "domain": "Ordinarily convergent rational integrals over admitted exact bounds.",
+      "acceptance": {
+        "success": "Independent primitive and endpoint checks establish the stated exact definite value.",
+        "boundary": "Reversed bounds, holes and endpoint singularities preserve orientation and convergence obligations.",
+        "rejection": "Changed values, excluded source points and divergent requests cannot pass the value checker.",
+        "tests": [
+          "tests/modules/integral-definida-racional.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "ordinary-rational-convergence",
+      "facade": "core",
+      "apis": [
+        "convergenciaRacional",
+        "verificarConvergenciaRacional",
+        "convergenciaRacionalTexto"
+      ],
+      "adoption": "checked-worker-and-defined-integral-panel",
+      "exactness": "rational-and-real-algebraic-roots",
+      "completeness": "ordinary-convergence-for-admitted-univariate-Q-rational-functions",
+      "conditions": "Exact reduced denominator poles, original removable holes, complete global Sturm root certificates, closed rational endpoints or signed infinities, explicit orientation and absolute tail criterion; no principal value; finite zero-length intervals require the original function defined at the point; text admission shares Hermite bounds and one generation/proof session",
+      "unsupported": [
+        "general nonrational convergence",
+        "algebraic endpoints",
+        "principal-value integrals",
+        "general infinite-tail value evaluation in the panel",
+        "capacity failure as divergence"
+      ],
+      "domain": "Real rational integrals with finite or infinite endpoints; ordinary improper convergence.",
+      "acceptance": {
+        "success": "Classify convergence from exact local orders and tail degrees.",
+        "boundary": "One-sided poles and removable holes are treated separately; principal value is not ordinary convergence.",
+        "rejection": "Changed local-order or endpoint evidence cannot establish convergence.",
+        "tests": [
+          "tests/modules/convergencia-racional.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "contextual-elementary-identities",
+      "facade": "core",
+      "apis": [
+        "buscarTransformacion",
+        "verificarCandidato",
+        "verificarTrayectoria"
+      ],
+      "adoption": "checked-worker-and-production-elementary-adapter",
+      "exactness": "real-theorem-instantiation-and-original-partial-domains",
+      "completeness": "nine-additional-bounded-rule-families; sixteen-total-search-rules",
+      "conditions": "Parity, nested absolute values and their squares, weighted Pythagorean and hyperbolic pairs, square logarithms with retained base and modulus, exp/log compositions, squared roots with sign proof and exact notable values; removal of all argument occurrences requires definedness; local witnesses are bounded and the whole substitution is checked; reciprocal inverse compositions require membership in the exact principal real range, with open endpoints and disjoint components preserved",
+      "unsupported": [
+        "general radical reduction",
+        "piecewise boundaries",
+        "complex log identities",
+        "general periodic folding outside principal inverse ranges"
+      ],
+      "domain": "Partial real functions under explicit consistent symbolic assumptions.",
+      "acceptance": {
+        "success": "Every accepted identity preserves values and original domains under its checked assumptions.",
+        "boundary": "Absolute values and rational powers retain sign-dependent cases.",
+        "rejection": "Missing assumptions, contradictory contexts and changed trajectory witnesses reject the rewrite.",
+        "tests": [
+          "tests/modules/identidades-elementales.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "principal-inverse-compositions",
+      "facade": "core",
+      "apis": [
+        "buscarTransformacion",
+        "verificarCandidato",
+        "verificarTrayectoria"
+      ],
+      "adoption": "checked-worker-and-bounded-production-elementary-adapter",
+      "exactness": "real-principal-range-theorems-with-exact-pi-endpoints",
+      "completeness": "eighteen-reciprocal-function-pairs-in-declared-real-ranges",
+      "conditions": "Rational affine difference conditions may use a+b*pi offsets. Every surviving alternative must lie in one admitted range component. Closed and open endpoints differ. acot uses the continuous (0,pi) branch. acosh(cosh(u)) returns abs(u) globally. Partial arguments retain their original holes.",
+      "unsupported": [
+        "global periodic folding",
+        "piecewise inverse outputs",
+        "general nonlinear range inference",
+        "complex inverse branches"
+      ],
+      "domain": "Real principal inverse compositions on their original domains and ranges.",
+      "acceptance": {
+        "success": "Verified compositions simplify only when the required principal-range theorem applies.",
+        "boundary": "Cuts, endpoints and periodic alternatives retain their original restrictions.",
+        "rejection": "An arbitrary inverse cancellation without range proof is rejected.",
+        "tests": [
+          "tests/modules/inversas-contextuales.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "certified-pi-enclosure",
+      "facade": "core",
+      "apis": [
+        "encerrarPi",
+        "verificarEncierroPi"
+      ],
+      "adoption": "kernel-and-real-context-constant-comparison",
+      "exactness": "directed-integer-summation-with-rational-independent-verifier",
+      "completeness": "absolute-binary-width-at-most-2^-bits-if-completed",
+      "conditions": "Precision 1..1024 bits under shared bit/operation/cell/deadline budgets. Machin identity and alternating remainder bounds; verifier uses exact rational sums rather than generator fixed-point arithmetic. No floating pi literal. Cache lifetime is one resource session.",
+      "unsupported": [
+        "general arbitrary-precision elementary evaluation",
+        "complex interval evaluation",
+        "resource exhaustion as a numerical result"
+      ],
+      "domain": "The real constant pi with requested rational enclosure width.",
+      "acceptance": {
+        "success": "Replay the pi witness and establish its final rational width.",
+        "boundary": "Tight budgets and increased requested precision retain explicit outcomes.",
+        "rejection": "Changed Machin/arctangent data or falsely narrowed intervals fail verification.",
+        "tests": [
+          "tests/modules/cotas-pi.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "production-elementary-simplification",
+      "facade": "core",
+      "apis": [
+        "simplificarElementalTexto"
+      ],
+      "adoption": "existing-simplification-panel",
+      "exactness": "rational-literals-and-certified-real-identities",
+      "completeness": "bounded-domain-valid-elementary-rewrites",
+      "conditions": "512 source characters, 96 AST nodes, depth 12 and 1024 literal bits; 24 ms shared admission/search/proof/format deadline; 96 candidates, 24 expansions and 48 states; formatter accepted only after exact structural re-reading; admitted interruption preserves the original; catalogue-driven exact LaTeX retains large written coefficients A proved absolute value with no further applicable elementary identity uses a directly checked theorem edge and declares provider reescritura-directa; remaining cases retain the search. The optional formatter is attempted only in the first half of the same deadline, reserving time for mandatory exact text/LaTeX round-trip checks.",
+      "unsupported": [
+        "external contextual assumptions in this text adapter",
+        "unrestricted synchronous search",
+        "unsupported function metadata",
+        "full historical simplifier retirement"
+      ],
+      "domain": "Bounded LMath real expressions and checked output proposals.",
+      "acceptance": {
+        "success": "The actual internal text and LaTeX denote the proved simplified expression.",
+        "boundary": "Sign conditions, poles and the shared 24-ms consumer deadline remain unchanged.",
+        "rejection": "Unsupported or interrupted proof conserves the expression; approximate format proposals cannot replace exact results.",
+        "tests": [
+          "tests/modules/elemental-productivo.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "explicit-expression-operations",
+      "facade": "core",
+      "apis": [
+        "operarExpresionExacta",
+        "verificarOperacionExpresion",
+        "presentarOperacionExpresion"
+      ],
+      "adoption": "checked-worker-and-production-polynomial-adapter",
+      "exactness": "rational-coefficients-and-structural-domain-guards",
+      "completeness": "canonical-total-polynomial-expansion-and-collection; reduced-univariate-rational-simplification-cancellation-factorization-and-partials-if-completed",
+      "conditions": "Total Q polynomials in 1..6 variables for expand/collect; univariate Q rational expressions for other operations; original exclusions are retained in conditioned AST; irreducible factors and independent partial-fraction identities checked; requested form and safe presentation checked separately",
+      "unsupported": [
+        "multivariate rational cancellation and factorization",
+        "symbolic coefficient fields",
+        "general contextual elementary simplification",
+        "branch and piecewise transformations"
+      ],
+      "domain": "Admitted exact polynomial/rational expressions with explicit operation and variables.",
+      "acceptance": {
+        "success": "Expand, collect or factor through the requested operation and verify reconstruction.",
+        "boundary": "The original domain and selected variables bind the result.",
+        "rejection": "A changed operation, coefficient or exclusion invalidates the proof.",
+        "tests": [
+          "tests/modules/operaciones-expresion.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "production-exact-polynomial-simplification",
+      "facade": "core",
+      "apis": [
+        "expandirPolinomioTexto"
+      ],
+      "adoption": "existing-simplification-panel-and-large-coefficient-latex",
+      "exactness": "written-decimal-and-integer-coefficients-retained-as-rationals",
+      "completeness": "bounded-total-Q-polynomials-only",
+      "conditions": "x,y,z,t; text up to 512 characters; degree 8, 1024 coefficient bits, 40000 operations, 24000 cumulative reserved cells and 16 ms shared deadline; compatibility formatter is checked by exact re-reading; resource failure preserves the original",
+      "unsupported": [
+        "partial-domain rational expressions",
+        "parameter symbols beyond four variables",
+        "nonpolynomial elementary functions",
+        "polynomials beyond the synchronous admission limits"
+      ],
+      "domain": "Admitted total rational polynomial expressions in the bounded text consumer.",
+      "acceptance": {
+        "success": "The displayed polynomial equals the original with all written rational coefficients preserved.",
+        "boundary": "Tiny coefficients and parameter-free admission retain their exact values and bounds.",
+        "rejection": "Nonpolynomial, non-total or exhausted inputs conserve their prior representation.",
+        "tests": [
+          "tests/modules/polinomio-productivo.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "prime-field-factorization",
+      "facade": "core",
+      "apis": [
+        "factorizarFinito",
+        "verificarFactorizacionFinita"
+      ],
+      "adoption": "checked-worker-and-rational-factorization",
+      "exactness": "canonical-residues-in-prime-field",
+      "completeness": "all-monic-irreducible-factors-and-multiplicities-if-completed",
+      "conditions": "Prime 2..251; bounded degree, operations and cells; positive-characteristic square-free decomposition includes iterated p-th roots; Berlekamp generation, independent Rabin irreducibility and exact reconstruction",
+      "unsupported": [
+        "larger primes",
+        "nonprime modulus",
+        "general finite extension fields"
+      ],
+      "domain": "Polynomials over an explicitly admitted prime field.",
+      "acceptance": {
+        "success": "Reconstruction and independent irreducibility checks certify the finite-field factorization.",
+        "boundary": "Inseparable powers and repeated factors retain their multiplicities.",
+        "rejection": "Composite characteristics or altered factors cannot establish irreducibility.",
+        "tests": [
+          "tests/modules/factorizacion-finita.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "hensel-lifting",
+      "facade": "core",
+      "apis": [
+        "levantarHensel",
+        "verificarHensel"
+      ],
+      "adoption": "checked-worker-and-rational-factorization",
+      "exactness": "integer-congruence-modulo-prime-power",
+      "completeness": "unique-monic-degree-preserving-lifts-of-pairwise-coprime-modular-factors",
+      "conditions": "Monic integer polynomial; good prime 2..251; exponent 1..1024 subject to bit/operation budget; canonical residues, degrees, modular correspondence and final product checked; lifting alone does not assert a factorization over Q",
+      "unsupported": [
+        "bad primes with repeated modular factors",
+        "direct nonmonic lifting",
+        "exponent beyond declared budget"
+      ],
+      "domain": "Admitted integer/rational polynomial data and coprime factors modulo a declared prime power.",
+      "acceptance": {
+        "success": "Lifted factors reconstruct the source modulo the requested prime power.",
+        "boundary": "Zero reductions and repeated/noncoprime factors obey admission restrictions.",
+        "rejection": "Changed modulus, factors or Bezout evidence is rejected.",
+        "tests": [
+          "tests/modules/hensel.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "linear-parameter-systems",
+      "facade": "core",
+      "apis": [
+        "resolverSistemaParametrico",
+        "verificarSistemaParametrico"
+      ],
+      "adoption": "checked-worker-and-kernel",
+      "exactness": "rational-function-generic-branch-and-real-algebraic-exceptions",
+      "completeness": "all-real-parameter-values-unique-full-affine-family-or-incompatible",
+      "conditions": "Dimensions 1..12, one real parameter and total rational polynomial coefficients; generic row transform and inverse checked as identities, all real critical roots isolated by Sturm and original systems specialized exactly; pivot exceptions survive cancellation",
+      "unsupported": [
+        "multiple symbolic parameters",
+        "original coefficient-domain holes",
+        "nonpolynomial parameter coefficients"
+      ],
+      "domain": "Admitted real linear systems with the declared symbolic parameter field.",
+      "acceptance": {
+        "success": "Verify every generic and exceptional parameter branch and its affine solution set.",
+        "boundary": "Parameter values that annul pivots are split before division.",
+        "rejection": "Missing exceptional branches or altered pivot certificates do not establish complete solutions.",
+        "tests": [
+          "tests/modules/sistema-parametrico.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "elementary-local-series",
+      "facade": "core",
+      "apis": [
+        "serieElemental",
+        "verificarSerieElemental"
+      ],
+      "adoption": "checked-worker-and-kernel",
+      "exactness": "rational-meromorphic-jets",
+      "completeness": "admitted-compositions-to-declared-remainder-order",
+      "conditions": "Rational centers; order 1..12; trigonometric, hyperbolic, exponential and inverse tangent germs at zero, natural logarithm and rational powers at one; original definedness retained; independent differential and initial identities",
+      "unsupported": [
+        "general nonrational coefficients",
+        "Puiseux series",
+        "essential singularities",
+        "general asymptotic series",
+        "explicit convergence radius"
+      ],
+      "domain": "Admitted real elementary germs at declared rational centers and finite orders.",
+      "acceptance": {
+        "success": "Verify the requested local coefficients and remainder order.",
+        "boundary": "Vanishing leading terms and original domain restrictions preserve the valid local side.",
+        "rejection": "Unsupported oscillation, false coefficients and invalid local-domain claims are rejected.",
+        "tests": [
+          "tests/modules/series-elementales.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "elementary-finite-limits",
+      "facade": "core",
+      "apis": [
+        "limiteElemental",
+        "verificarLimiteElemental"
+      ],
+      "adoption": "checked-worker-and-kernel",
+      "exactness": "rational-or-exact-infinity",
+      "completeness": "certified-admitted-meromorphic-germs-and-rational-fallback",
+      "conditions": "Finite rational centers and both lateral directions; dominant coefficient and pole parity; rational fallback also admits signed infinity",
+      "unsupported": [
+        "general elementary limits at infinity",
+        "oscillation",
+        "Puiseux endpoint limits",
+        "nonrational finite values"
+      ],
+      "domain": "Admitted real elementary finite-center limits with explicit direction.",
+      "acceptance": {
+        "success": "Derive the limit from verified local series/leading-order evidence.",
+        "boundary": "Cancellation and one-sided domain behavior preserve finite/infinite/nonexistent distinctions.",
+        "rejection": "An unsupported germ or changed leading term cannot authorize a limit.",
+        "tests": [
+          "tests/modules/series-elementales.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "selected-real-algebraic-field",
+      "facade": "core",
+      "apis": [
+        "operarCampoAlgebraico",
+        "verificarCampoAlgebraico"
+      ],
+      "adoption": "kernel-and-checked-algebraic-consumers",
+      "exactness": "polynomial-representatives-in-one-real-algebraic-generator",
+      "completeness": "sum-product-quotient-and-order-within-declared-budgets",
+      "conditions": "One isolated real root, rational polynomial operands; defining polynomial may be reducible; zero/order use exact root selection, inverses use a Bezout component containing that root",
+      "unsupported": [
+        "combining independent generators",
+        "canonical minimal power basis",
+        "complex generators"
+      ],
+      "domain": "Arithmetic in a single selected real extension Q(alpha).",
+      "acceptance": {
+        "success": "Exact operations and comparisons agree in the selected algebraic component.",
+        "boundary": "Reducible defining polynomials retain the selected root rather than assuming a field globally.",
+        "rejection": "Division by an element vanishing at the selected root or a changed root certificate is rejected.",
+        "tests": [
+          "tests/modules/lineal-campo-espectro.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "scalar-linear-parameter-cases",
+      "facade": "core",
+      "apis": [
+        "resolverLinealParametrica",
+        "verificarLinealParametrica"
+      ],
+      "adoption": "checked-worker-and-kernel",
+      "exactness": "rational-functions-and-real-algebraic-exceptions",
+      "completeness": "all-real-parameter-values-of-a(p)*x=b(p)",
+      "conditions": "One unknown, one distinct parameter, total rational polynomial coefficients; original pivot-zero exceptions persist after fraction cancellation",
+      "unsupported": [
+        "multiple-unknown parameter-dependent systems",
+        "nonpolynomial coefficient fields"
+      ],
+      "domain": "Scalar linear equations over admitted exact parameter coefficients.",
+      "acceptance": {
+        "success": "Return the solution with its nonzero-coefficient conditions or the declared degenerate case.",
+        "boundary": "Zero coefficients distinguish inconsistent equations from unrestricted solutions.",
+        "rejection": "Unchecked division by a possibly zero parameter cannot produce an unconditional solution.",
+        "tests": [
+          "tests/modules/campo-parametros.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "linear-real-algebraic-systems",
+      "facade": "core",
+      "apis": [
+        "resolverLinealAlgebraico",
+        "verificarLinealAlgebraico"
+      ],
+      "adoption": "checked-worker-and-kernel",
+      "exactness": "one-real-algebraic-generator",
+      "completeness": "unique-full-real-affine-family-or-incompatible",
+      "conditions": "Dimensions 1..12; coefficients represented at the same isolated real root; row transformation and inverse, RREF, original equations and free-coordinate basis are checked",
+      "unsupported": [
+        "multiple independent algebraic generators",
+        "dimensions above 12",
+        "general symbolic parameters"
+      ],
+      "domain": "Linear systems over the admitted selected real algebraic extension.",
+      "acceptance": {
+        "success": "Row identities certify unique, affine-family or incompatible results exactly.",
+        "boundary": "Singular algebraic pivots and free directions retain their exceptional cases.",
+        "rejection": "Altered row transformations or incompatible field roots invalidate the result.",
+        "tests": [
+          "tests/modules/lineal-campo-espectro.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "real-eigenvector-spaces",
+      "facade": "core",
+      "apis": [
+        "espacioPropioExacto",
+        "verificarEspacioPropio",
+        "espaciosPropiosRealesExactos",
+        "verificarEspaciosPropiosReales"
+      ],
+      "adoption": "checked-worker-and-kernel",
+      "exactness": "real-algebraic-polynomial-vectors",
+      "completeness": "all-real-eigenspaces-and-real-diagonalizability",
+      "conditions": "Square rational matrices of dimensions 1..12 subject to budgets; algebraic and geometric multiplicities remain distinct; entire kernel is certified",
+      "unsupported": [
+        "complex eigenspaces",
+        "Jordan chain construction",
+        "dimensions above 12"
+      ],
+      "domain": "Real eigenspaces of rational matrices at declared exact real algebraic eigenvalues.",
+      "acceptance": {
+        "success": "Basis vectors satisfy the eigenvector equation and span the declared nullspace.",
+        "boundary": "Repeated eigenvalues distinguish geometric dimension from algebraic multiplicity.",
+        "rejection": "Changed eigenvalues or incomplete/false bases cannot pass verification.",
+        "tests": [
+          "tests/modules/lineal-campo-espectro.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "first-order-linear-ODE",
+      "facade": "core",
+      "apis": [
+        "resolverEDOLineal",
+        "verificarEDOLineal",
+        "expresionEDOLineal"
+      ],
+      "adoption": "checked-worker-and-kernel",
+      "exactness": "rational-polynomial-and-exact-exponential",
+      "completeness": "all-real-solutions-or-unique-initial-solution-of-admitted-ODE",
+      "conditions": "a*y'+b*y=P(x), a!=0 rational constants and total rational polynomial forcing; global real axis, exact differential/initial identities",
+      "unsupported": [
+        "a=0 differential interpretation",
+        "variable coefficients",
+        "nonpolynomial forcing",
+        "higher-order ODE"
+      ],
+      "domain": "Admitted first-order constant-coefficient real linear ODEs with rational polynomial forcing.",
+      "acceptance": {
+        "success": "The proposed family satisfies the exact differential equation and optional initial condition.",
+        "boundary": "Zero forcing, zero exponential rate and initial data retain their declared solution families.",
+        "rejection": "A zero leading derivative coefficient or changed initial value is rejected.",
+        "tests": [
+          "tests/modules/edo-lineal.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "polynomial-discrete-sums",
+      "facade": "core",
+      "apis": [
+        "antidiferenciaPolinomica",
+        "verificarAntidiferenciaPolinomica",
+        "sumarPolinomioExacto",
+        "verificarSumaPolinomica"
+      ],
+      "adoption": "checked-worker-and-kernel",
+      "exactness": "rational",
+      "completeness": "total-rational-polynomials-on-inclusive-integer-interval",
+      "conditions": "Newton finite differences, independently checked telescoping identity, F(0)=0; output degree consumes shared budget; reversed intervals are empty",
+      "unsupported": [
+        "nonpolynomial sums",
+        "original-domain holes",
+        "general hypergeometric summation"
+      ],
+      "domain": "Total rational polynomial summands on inclusive integer intervals.",
+      "acceptance": {
+        "success": "Verify Delta F=f and telescoping without enumerating the interval.",
+        "boundary": "Negative, singleton, empty and enormous integer intervals preserve endpoint conventions.",
+        "rejection": "Original-domain holes, nonpolynomial inputs and changed antidifferences are rejected.",
+        "tests": [
+          "tests/modules/discretas-exactas.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "rational-linear-recurrences",
+      "facade": "core",
+      "apis": [
+        "resolverRecurrenciaRacional",
+        "verificarRecurrenciaRacional",
+        "terminoRecurrenciaRacional",
+        "verificarTerminoRecurrencia"
+      ],
+      "adoption": "checked-worker-and-kernel",
+      "exactness": "rational",
+      "completeness": "all-nonnegative-indices-of-admitted-constant-coefficient-homogeneous-recurrence",
+      "conditions": "Order 1..24 and complete initial data; reduced formal rational generating function; selected index below 2^128 subject to degree/bit/operation budget; Kitamasa checked by Bostan-Mori",
+      "unsupported": [
+        "variable coefficients",
+        "general forcing terms",
+        "negative indices",
+        "unbounded result bit size"
+      ],
+      "domain": "Homogeneous constant-rational-coefficient recurrences with full initial data and nonnegative indices.",
+      "acceptance": {
+        "success": "Verify the generating function and selected term by independent recurrence algorithms.",
+        "boundary": "Repeated roots, zero coefficients and large indices preserve exact arithmetic.",
+        "rejection": "Changed initial data, recurrence coefficients or insufficient budgets cannot produce a valid term.",
+        "tests": [
+          "tests/modules/discretas-exactas.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "legacy-simplification",
+      "facade": "legacy",
+      "apis": [
+        "simplificarExpr",
+        "simplificarEcuaciones"
+      ],
+      "adoption": "plugin",
+      "exactness": "mixed-historical",
+      "completeness": "heuristic",
+      "conditions": "Historical real-domain compatibility; not every simplification has a new certificate Historical candidates containing decimal or scientific literals additionally require the existing exact value/domain presentation verifier; unavailable or exhausted proofs retain the written source. This guards coefficient decimalization without certifying all historical rules.",
+      "unsupported": [
+        "general piecewise contextual simplification"
+      ],
+      "domain": "Historical LMath real-expression and equation notation.",
+      "acceptance": {
+        "success": "Preserve existing simplification results and formatting for the tested historical families.",
+        "boundary": "Exact native admissions retain holes, signs and written small coefficients.",
+        "rejection": "Unproved simplifications must not be promoted to a general certified normal form. Numerically close decimal replacements for rational coefficients cannot pass solely by sampling.",
+        "tests": [
+          "tests/modules/despeje.test.ts",
+          "tests/modules/compactacion.test.ts",
+          "tests/modules/corpus-multifamilia.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "legacy-equations",
+      "facade": "legacy",
+      "apis": [
+        "despejar",
+        "resolverSistema",
+        "resolverBloque"
+      ],
+      "adoption": "plugin",
+      "exactness": "mixed-historical",
+      "completeness": "provider-dependent",
+      "conditions": "Existing polynomial, inverse and numerical admission; source restrictions remain relevant. A block of three or more equations means their simultaneous intersection, not the union of pairwise crossings: an existing finite pair provides candidates and every original equation, sign alternative and domain restriction is checked. A complete empty pair proves incompatibility regardless of an unsupported extra equation. Pairwise overlaps of different curves do not prove a common component; without a finite seed or the narrow identical-total-affine-source overlap proof checked by the existing certified linear adapter the result stays unsupported. Total polynomials of degree at most two, at most sixteen sparse terms and coordinate fields of at most 256 bits reuse the own multivariate extractor and existing quadratic-field arithmetic. This proof and remaining certified real scalar evaluation share one capped 24-ms session; exact singleton zero proves membership, disjoint bounds refute it, overlap alone does neither. Residual-only checks are approximate; interrupted or unsupported exact admission cannot enable a fallback. Strict domain endpoints are excluded mathematically while drawing keeps its existing pixel convention. Numerical enumeration remains heuristic even inside its stated interval. Nonlinear equations in the quadratic-in-y^g route require the existing exact identity/domain checker to prove that the leading coefficient divided by itself is identically 1 before dividing. Failure, unsupported proof or exhaustion conservatively preserves the original implicit relation as partial. The separate degree-one-in-y admission, including verified Mobius equations, is unchanged; no general parameter-degenerate conditional root-set contract is claimed. Symbolic-only direct, affine-preimage and branch routes run before numerical scans; N-equation candidate selection checks all symbolic pairs first. The own affine adapter admits only verified complete finite rational-coordinate sets on the original global domain; unsupported coordinates retain the historical fallback. Exact coordinates are deduplicated by existing exact equality, never by floating tolerance. Membership may reuse independently replayed elementary preimages within the same 24-ms session. Budget/invalid/cancel interruptions remain optional structured metadata; they do not prove absence. Finite affine systems additionally transport a selected real algebraic generator with two rational-polynomial coordinate maps; numerical projections do not replace exact coordinates. Generation, replay and projection share a 24-ms/40000-operation session. Original-condition membership uses the existing selected-root field, reductions and original rational exclusions. General algebraic literals display an exact Root polynomial/half-open isolating interval; admitted binomial forms reuse existing radical materialization. Constant rational legacy coordinates are retained. The existing coordinate-enclosure kernel omits initial zero Horner products and uses exact signed affine endpoint images without changing precision; field zero tests are lazy when certified enclosures already prove nonzero. Unchecked candidates remain in an optional candidatos field, separate from confirmed puntos, with interruption reasons where available. Legacy points with unproved numerical coordinates remain marked approximate. Exact transport with source interval restrictions, unrelated algebraic generators, periodic families and transcendental coordinates retains compatibility routes.",
+      "unsupported": [
+        "general parameter-dependent pivots",
+        "general transcendental completeness"
+      ],
+      "domain": "Historical real equations and systems with provider-specific domains.",
+      "acceptance": {
+        "success": "Accepted branches satisfy the original equations under their displayed restrictions.",
+        "boundary": "Degenerate coefficients, parameter roots and infinite families retain provider-specific coverage.",
+        "rejection": "Numerical candidates or partial branches cannot be presented as universal complete transcendental solutions.",
+        "tests": [
+          "tests/modules/mate.test.ts",
+          "tests/modules/sistemas-conjuntos.test.ts",
+          "tests/system-conjuntos.test.cjs",
+          "tests/modules/despeje-bateria.test.ts",
+          "tests/modules/sintaxis-despeje-bordes.test.ts",
+          "tests/modules/despeje-radicales.test.ts",
+          "tests/modules/sistemas-simbolicos.test.ts",
+          "tests/system-symbolic-routing.test.cjs",
+          "tests/modules/transporte-sistemas.test.ts",
+          "tests/modules/tangente-exponencial.test.ts"
+        ]
+      },
+      "relatedCapabilities": [
+        "linear-parameter-systems",
+        "certified-bounded-real-roots",
+        "elementary-zero-set-preimages-and-compact-root-consumer"
+      ]
+    },
+    {
+      "id": "legacy-differentiation",
+      "facade": "legacy",
+      "apis": [
+        "derivarExpr",
+        "derivarEcuacion"
+      ],
+      "adoption": "plugin",
+      "exactness": "mixed-historical",
+      "completeness": "admitted-rules",
+      "conditions": "Historical adapter with admitted exact polynomial differentiation",
+      "unsupported": [
+        "full certified general derivative migration"
+      ],
+      "domain": "Historical real differentiation syntax with admitted native exact routes.",
+      "acceptance": {
+        "success": "Preserve existing derivatives and their original source/domain interpretation.",
+        "boundary": "Cusp and root endpoints retain their differentiability restrictions.",
+        "rejection": "Historical success alone does not establish a new general differential certificate.",
+        "tests": [
+          "tests/modules/calculo.test.ts",
+          "tests/modules/dominio-derivada.test.ts"
+        ]
+      },
+      "relatedCapabilities": [
+        "general-differential",
+        "implicit-differential"
+      ]
+    },
+    {
+      "id": "legacy-integration",
+      "facade": "legacy",
+      "apis": [
+        "integrarExpr"
+      ],
+      "adoption": "plugin",
+      "exactness": "mixed-historical",
+      "completeness": "admitted-rules",
+      "conditions": "Registry primitives, exact-ratio substitutions, admitted parts/trig powers and rational fallback; block input still requires both limits. The bounded legacy primitive cache retains obtained strings only: null conflates unsupported input and an exhausted exact guard, so a later request must be allowed its own unchanged budget. No same-request retry or stronger proof status is implied.",
+      "unsupported": [
+        "indefinite integral block UI",
+        "general elementary decision procedure",
+        "general convergence certification"
+      ],
+      "domain": "Historical real primitive proposals and definite-integral consumers.",
+      "acceptance": {
+        "success": "Preserve admitted primitive identities and the exact parameter integral regression with value 3.",
+        "boundary": "Both bounds remain required by the integral block; original poles retain convergence diagnostics.",
+        "rejection": "A primitive proposal without convergence proof cannot establish an ordinary definite integral. A failed first preparation must not permanently prevent a later independently verified primitive for the identical source.",
+        "tests": [
+          "tests/modules/calculo.test.ts",
+          "tests/modules/integral-parametros.test.ts",
+          "tests/integral-cache.test.cjs"
+        ]
+      }
+    },
+    {
+      "id": "legacy-domain",
+      "facade": "legacy",
+      "apis": [
+        "restriccionesDe",
+        "fueraDeDominio",
+        "mismaFuncion"
+      ],
+      "adoption": "plugin",
+      "exactness": "mixed-historical",
+      "completeness": "provider-dependent",
+      "conditions": "Original real graph conventions",
+      "unsupported": [
+        "general quantifier elimination"
+      ],
+      "domain": "Historical partial real functions and graph-compatible restrictions.",
+      "acceptance": {
+        "success": "Retain original restrictions when comparing or transforming functions.",
+        "boundary": "Cancellation, roots and logarithms preserve holes and branch-sensitive domains.",
+        "rejection": "Sample agreement cannot establish global function/domain equality.",
+        "tests": [
+          "tests/modules/dominio.test.ts",
+          "tests/modules/potencias-dominio.test.ts"
+        ]
+      },
+      "relatedCapabilities": [
+        "rational-relations"
+      ]
+    },
+    {
+      "id": "structural-normalization",
+      "facade": "core",
+      "apis": [
+        "normalizar",
+        "normalizarEstructural"
+      ],
+      "adoption": "kernel-and-adapters",
+      "exactness": "exact-on-declared-inputs",
+      "completeness": "declared-rewrites",
+      "conditions": "Own AST, rational real power and named log bases",
+      "unsupported": [
+        "all-context simplification normal form"
+      ],
+      "domain": "Own ASTs with exact and explicitly floating numeric atoms.",
+      "acceptance": {
+        "success": "Normalization is idempotent on admitted inputs and preserves exact partial-function meaning.",
+        "boundary": "Floating association and signed-zero atoms remain distinct where required.",
+        "rejection": "Undefined children, invalid arities and unexpected exceptions cannot be silently erased.",
+        "tests": [
+          "tests/modules/normal.test.ts",
+          "tests/modules/torre-numerica.test.ts"
+        ]
+      },
+      "relatedCapabilities": [
+        "symbolic-structure-and-equality",
+        "contextual-transformations"
+      ]
+    },
+    {
+      "id": "descending-exact-exponent-order",
+      "facade": "core",
+      "apis": [
+        "indicesExponentesDescendentes",
+        "normalizar",
+        "normalizarEstructural"
+      ],
+      "adoption": "kernel-contextual-normalizer-productive-text-and-LaTeX",
+      "exactness": "rational-and-certified-closed-real-exponent-comparison-without-rounding",
+      "completeness": "admitted-comparable-univariate-powers",
+      "conditions": "Shared bounded keys recognize rational powers, products, integer outer powers and simple roots. Closed exponents containing pi/e or admitted radicals use the certified real comparator; rational pairs use exact arithmetic. Simple scaled root radicands contribute only to coefficients. Keys permute original terms without rewriting roots or removing exclusions. One shared 24-ms session, 12000 operations, 8000 cells and 4096 bits; unresolved/overlapping comparisons discard the whole tentative permutation. Exact ties retain existing secondary criteria; LaTeX infers the unique free variable.",
+      "unsupported": [
+        "unresolved or overlapping closed exponent bounds",
+        "general free symbolic exponent comparison",
+        "identifying sqrt(x^2) with x",
+        "general multivariate monomial order",
+        "changing root representations through an ordering key"
+      ],
+      "domain": "Comparable univariate exact powers, including admitted closed real constant exponents.",
+      "acceptance": {
+        "success": "Order terms by mathematically justified descending exponents without rewriting source powers.",
+        "boundary": "Equal degrees retain secondary criteria; scaled roots contribute to coefficients only.",
+        "rejection": "Unknown or overlapping comparisons discard the tentative permutation rather than guess.",
+        "tests": [
+          "tests/modules/orden-exponentes.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "real-reciprocal-inverse-hyperbolics",
+      "facade": "core",
+      "apis": [
+        "encerrarExpresionReal",
+        "verificarEvaluacionReal",
+        "encerrarEnIntervaloReal",
+        "verificarEvaluacionIntervaloReal",
+        "derivarGeneral",
+        "verificarDerivadaGeneral"
+      ],
+      "adoption": "registry-native-and-alternative-evaluators-checked-worker-and-2D-sign-consumers",
+      "exactness": "directed-rational-final-width-and-independent-replay",
+      "completeness": "acoth-asech-acsch-on-declared-real-domain-if-completed",
+      "conditions": "acoth requires |x|>1; asech requires 0<x<=1; acsch requires x!=0. Source operands are checked before reciprocal composition and cancellation. Closed evaluation requests 1..1024 final absolute OR relative bits; range evaluation certifies the whole original interval. Stable binary64 shared helpers avoid reciprocal overflow for nonzero subnormal inputs. Derivatives retain open regularity, inverse compositions retain holes and principal ranges, internal primitive metadata remains separate from visual indefinite integrals.",
+      "unsupported": [
+        "complex admission for these functions",
+        "nonprincipal branches",
+        "interval zero overlap as equality",
+        "visual indefinite-integral UI"
+      ],
+      "domain": "Real acoth on abs(x)>1, asech on 0<x<=1, acsch on x!=0.",
+      "acceptance": {
+        "success": "Certified values, derivatives and real numerical helpers preserve each declared component.",
+        "boundary": "Signed zero, subnormals, nearby excluded endpoints and extreme finite inputs retain domains.",
+        "rejection": "Complex admission or reciprocal cancellation without original-domain proof is not inferred.",
+        "tests": [
+          "tests/modules/inversas-hiperbolicas-reciprocas.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "contextual-transformations",
+      "facade": "core",
+      "apis": [
+        "buscarTransformacion",
+        "verificarTrayectoria",
+        "prepararOperacion"
+      ],
+      "adoption": "opt-in",
+      "exactness": "exact-certified-fragment",
+      "completeness": "bounded-search",
+      "conditions": "Scoped assumptions, original partial real-function domain and explicit budgets",
+      "unsupported": [
+        "full piecewise/branch rule catalogue"
+      ],
+      "domain": "Own partial-real ASTs under explicit assumptions and bounded transformation search.",
+      "acceptance": {
+        "success": "Replay every accepted trajectory and its required contextual hypotheses.",
+        "boundary": "Consistent case splits and operation-specific preparation retain original restrictions.",
+        "rejection": "Contradictory assumptions, altered steps, cancellation and exhausted search cannot claim an unconditional identity.",
+        "tests": [
+          "tests/modules/transformaciones.test.ts",
+          "tests/modules/preparacion.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "exact-polynomial-rational",
+      "facade": "core",
+      "apis": [
+        "ejecutarProveedorExacto",
+        "verificarProveedorExacto"
+      ],
+      "adoption": "plugin-adapters-and-kernel",
+      "exactness": "rational-and-real-algebraic",
+      "completeness": "completed-admitted-fragment",
+      "conditions": "Q[t], explicit denominator exclusions, bounded degree/bit/cell/operation budgets; roots use Sturm",
+      "unsupported": [
+        "parameter coefficient fields",
+        "complex roots"
+      ],
+      "domain": "Univariate Q[t] and Q(t) with explicit original denominator exclusions.",
+      "acceptance": {
+        "success": "Polynomial, quotient, gcd and root results satisfy their exact independent identities.",
+        "boundary": "Zero polynomials, repeated roots and removable holes retain distinct semantics.",
+        "rejection": "Forged factors/roots, invalid division and exhausted resources fail explicitly.",
+        "tests": [
+          "tests/modules/proveedores-exactos.test.ts"
+        ]
+      },
+      "relatedCapabilities": [
+        "certified-polynomial-complex-roots",
+        "selected-real-algebraic-field"
+      ]
+    },
+    {
+      "id": "rational-factorization",
+      "facade": "core",
+      "apis": [
+        "factorizarRacional",
+        "verificarFactorizacionRacional"
+      ],
+      "adoption": "rational-integration-and-checked-worker",
+      "exactness": "rational",
+      "completeness": "irreducible-over-Q-if-completed",
+      "conditions": "Degree-preserving modular irreducibility, integer monicization, Berlekamp/Hensel and exhaustive recombination above a conservative coefficient bound; rational-root/Kronecker fallback if no admitted good prime exists; budget exhaustion never certifies a residual factor",
+      "unsupported": [
+        "parameter field factorization",
+        "lattice-based recombination",
+        "unbounded exponential subset enumeration"
+      ],
+      "domain": "Univariate rational polynomials within explicit resource limits.",
+      "acceptance": {
+        "success": "Factors reconstruct the polynomial with multiplicities and certified irreducibility over Q.",
+        "boundary": "Repeated factors, contents and unavailable good primes retain exact fallback admission.",
+        "rejection": "An unfactored residual after exhaustion is not certified irreducible.",
+        "tests": [
+          "tests/modules/factorizacion-racional.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "rational-primitives",
+      "facade": "core",
+      "apis": [
+        "integrarRacional",
+        "verificarPrimitivaRacional"
+      ],
+      "adoption": "plugin-integration-fallback-and-exact-Hermite-text-admission",
+      "exactness": "exact-elementary-AST",
+      "completeness": "linear/quadratic-factors-and-Hermite-with-rational-residues-on-higher-degree-irreducibles",
+      "conditions": "Local primitive on original real-domain components. All branches use independent value/domain checking without regeneration or factorization. Admitted proposed grammar: Q(x), positive rational constant square roots, natural logarithms and real atan; different additive constants are accepted. Source holes retained; conjugate norms of unreduced numerators plus exact Sturm counts prove no new real holes, with at most four radical conjugations. No registry derivative/domain callbacks.",
+      "unsupported": [
+        "higher-degree algebraic residues requiring root sums",
+        "global convergence conclusion",
+        "arbitrary elementary or nested-radical primitive verification"
+      ],
+      "domain": "Local real primitives of admitted rational functions with original exclusions.",
+      "acceptance": {
+        "success": "The independently checked derivative equals the original rational function on its domain.",
+        "boundary": "Different additive constants and positive rational radicals remain admissible without creating new holes.",
+        "rejection": "Changed logarithmic/radical branches or unproved domain extensions invalidate the primitive.",
+        "tests": [
+          "tests/modules/integral-racional.test.ts",
+          "tests/modules/primitiva-racional-independiente.test.ts"
+        ]
+      },
+      "relatedCapabilities": [
+        "rational-logarithmic-root-sums"
+      ]
+    },
+    {
+      "id": "rational-Hermite-reduction",
+      "facade": "core",
+      "apis": [
+        "reducirHermiteRacional",
+        "verificarReduccionHermiteRacional",
+        "integrarHermiteTexto",
+        "intervaloHermiteTextoValido"
+      ],
+      "adoption": "checked-worker-and-existing-definite-integral-panel",
+      "exactness": "Q-polynomial-primitive-plus-proper-rational-primitive-and-square-free-remainder",
+      "completeness": "Hermite-reduction-if-completed; pure-rational-or-admitted-logarithmic-primitive",
+      "conditions": "Square-free decomposition and Bezout generation; independent polynomial differential identity without Hermite, partial fractions or factorization. Original exclusions retained. Text admission: 512 chars, 96 nodes, depth 12, conservative numerator/denominator degrees <=24 and denominator bound >=3, reduced denominator with square-free degree >=3; shared 100000 ops, 60000 cells, 1024 bits, 250 ms cooperative deadline; independently re-read exact text and LaTeX. Barrow requires finite rational bounds and no original exclusion root on the closed interval via Sturm. Exhaustion conserves without legacy downgrade or cache insertion.",
+      "unsupported": [
+        "general algebraic-residue/root-sum presentation",
+        "nonrational Barrow bounds in this consumer",
+        "improper convergence classification",
+        "indefinite integral block UI"
+      ],
+      "domain": "Rational functions over Q and their original real-domain components.",
+      "acceptance": {
+        "success": "Verify the rational-derivative plus square-free-remainder identity independently.",
+        "boundary": "Repeated poles, proper parts and original exclusions survive reduction and text conversion.",
+        "rejection": "Changed rational parts, residues, bounds or exhausted sessions cannot authorize an exact result.",
+        "tests": [
+          "tests/modules/hermite-racional.test.ts"
+        ]
+      },
+      "relatedCapabilities": [
+        "rational-logarithmic-root-sums",
+        "ordinary-rational-convergence",
+        "rational-definite-root-sums"
+      ]
+    },
+    {
+      "id": "certified-calculus",
+      "facade": "core",
+      "apis": [
+        "calcularIntegral",
+        "verificarCalculo",
+        "verificarDerivadaReal"
+      ],
+      "adoption": "opt-in",
+      "exactness": "exact-certified-fragment",
+      "completeness": "declared-calculus-fragment",
+      "conditions": "Original real-domain hypotheses and endpoint conditions; narrower than historical runtime integration",
+      "unsupported": [
+        "full runtime integration migration",
+        "general improper integrals"
+      ],
+      "domain": "Declared real symbolic integration/differentiation fragment under explicit context.",
+      "acceptance": {
+        "success": "Verify the proposed calculus identity under the original sufficient hypotheses.",
+        "boundary": "Endpoint and local-domain requirements remain separate from historical runtime coverage.",
+        "rejection": "Missing hypotheses or a changed primitive cannot pass as certified calculus.",
+        "tests": [
+          "tests/modules/calculo-certificado.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "general-differential",
+      "facade": "core",
+      "apis": [
+        "derivarGeneral",
+        "gradienteGeneral",
+        "jacobianoGeneral",
+        "hessianoGeneral",
+        "verificarDerivadaGeneral",
+        "verificarGradienteGeneral",
+        "verificarJacobianoGeneral",
+        "verificarHessianoGeneral",
+        "verificarDominioDiferencialGeneral",
+        "presentarDiferencial",
+        "derivarElementalTexto",
+        "verificarCondicionesDesdeDefinicionDiferencial",
+        "verificarImplicacionCondicionesDiferenciales"
+      ],
+      "adoption": "checked-worker-3D-gradients-and-bounded-2D-scalar-consumer",
+      "exactness": "registry-generation-and-independent-forward-mode-theorem-verification",
+      "completeness": "registered-rules-with-sufficient-conditions",
+      "conditions": "Original definedness and sufficient open regularity; higher order 1..12. Independent forward-mode checker, rational algebra and acyclic polynomial square relations, with no catalogue derivative/domain callbacks. 2D exact LMath text admission: 512 characters, 96 nodes, depth 12; one session through generation/proof/proposed text and LaTeX/re-reading/guards, 100000 operations, 60000 cells, 1024 bits and a 250 ms soft deadline. Format proposals require exact proof; redundant guards require definedness implication. Typed conditions preserve successive derivatives. Rational odd-denominator powers retain negative branches; decimals retain the principal branch. Presentation retains sufficient visible conditions.",
+      "unsupported": [
+        "maximal differentiability domains",
+        "gamma derivative"
+      ],
+      "domain": "Admitted real registered functions with sufficient open regularity and derivative orders 1..12.",
+      "acceptance": {
+        "success": "Independent forward-mode identities verify derivatives, gradients, Jacobians and Hessians.",
+        "boundary": "Odd-denominator rational powers and written decimal powers retain distinct branches and successive conditions.",
+        "rejection": "Forged derivatives or insufficient regularity cannot be validated by registry generation callbacks alone.",
+        "tests": [
+          "tests/modules/diferencial-general.test.ts",
+          "tests/modules/diferencial-certificado.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "implicit-differential",
+      "facade": "core",
+      "apis": [
+        "derivarImplicitaGeneral",
+        "verificarDerivadaImplicitaGeneral",
+        "presentarDiferencial"
+      ],
+      "adoption": "checked-worker-and-kernel",
+      "exactness": "independently-checked-first-and-second-implicit-identities",
+      "completeness": "local-regular-branch",
+      "conditions": "F=0, F_y!=0 and admitted regular partial derivatives; order 1 or 2; F_x+F_y*y_prime=0 and the second local identity checked using independent partials, including original equation and F_y nonzero",
+      "unsupported": [
+        "singular branches"
+      ],
+      "domain": "Local real regular branches F=0 with F_y nonzero and admitted partial derivatives.",
+      "acceptance": {
+        "success": "Verify first and second implicit derivative identities against independent partials.",
+        "boundary": "A singular branch is distinct from a regular branch with a zero derivative.",
+        "rejection": "Missing F_y nonzero, changed equations or unsupported orders do not establish an implicit derivative.",
+        "tests": [
+          "tests/modules/multivariable-calculo.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "rational-limits",
+      "facade": "core",
+      "apis": [
+        "limiteRacional",
+        "verificarLimiteRacional"
+      ],
+      "adoption": "opt-in",
+      "exactness": "rational-or-exact-infinity",
+      "completeness": "rational-functions",
+      "conditions": "Rational finite centers or signed infinity, explicit direction and original domain",
+      "unsupported": [
+        "general elementary oscillation/asymptotic limits"
+      ],
+      "domain": "Real rational functions at rational finite centers or signed infinity, with declared direction.",
+      "acceptance": {
+        "success": "Exact leading-order identities establish the finite value, signed infinity or nonexistence.",
+        "boundary": "One-sided poles and removable holes retain local rather than global equality semantics.",
+        "rejection": "Changed leading orders or an unsupported direction cannot authorize the reported limit.",
+        "tests": [
+          "tests/modules/limites-series-racionales.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "rational-series",
+      "facade": "core",
+      "apis": [
+        "serieRacional",
+        "verificarSerieRacional"
+      ],
+      "adoption": "opt-in",
+      "exactness": "rational",
+      "completeness": "rational-Taylor-Laurent-to-declared-order",
+      "conditions": "Rational center, explicit remainder order 1..24, original exclusions",
+      "unsupported": [
+        "elementary/asymptotic series",
+        "explicit convergence radius"
+      ],
+      "domain": "Rational Taylor/Laurent germs at a rational center and declared finite order.",
+      "acceptance": {
+        "success": "Verify every coefficient and the exact remainder order.",
+        "boundary": "Negative starting orders, cancellations and source exclusions remain explicit.",
+        "rejection": "Changed coefficients, a false remainder order or unsupported input is rejected.",
+        "tests": [
+          "tests/modules/limites-series-racionales.test.ts"
+        ]
+      },
+      "relatedCapabilities": [
+        "elementary-local-series"
+      ]
+    },
+    {
+      "id": "linear-systems",
+      "facade": "core",
+      "apis": [
+        "resolverLinealExacto",
+        "verificarLinealExacto",
+        "extraerSistemaLineal",
+        "resolverLinealTexto"
+      ],
+      "adoption": "2D-system-consumer-3D-and-kernel",
+      "exactness": "rational",
+      "completeness": "unique-full-affine-family-or-incompatible",
+      "conditions": "Total affine rational equations and dimensions 1..24, independently checked row certificate; original-text 2D adapter uses a shared 10 ms budget, preserves fractions, rejects domain holes and graphical underflow",
+      "unsupported": [
+        "symbolic parameter pivots in this provider",
+        "domain holes in the 2D affine adapter"
+      ],
+      "domain": "Rational affine systems of admitted dimensions, with total-source requirements in the text adapter.",
+      "acceptance": {
+        "success": "Row certificates establish the unique solution, full affine family or inconsistency.",
+        "boundary": "Zero pivots, free variables and exact tiny coefficients retain their distinct cases.",
+        "rejection": "False row transformations, missing family directions and source holes in the total adapter are rejected.",
+        "tests": [
+          "tests/modules/lineal-general.test.ts",
+          "tests/modules/lineal-productiva.test.ts"
+        ]
+      },
+      "relatedCapabilities": [
+        "scalar-linear-parameter-cases",
+        "linear-parameter-systems",
+        "linear-real-algebraic-systems"
+      ]
+    },
+    {
+      "id": "rational-relations",
+      "facade": "core",
+      "apis": [
+        "resolverRelacionRacional",
+        "verificarRelacionRacional"
+      ],
+      "adoption": "checked-worker-and-kernel",
+      "exactness": "rational-and-real-algebraic-cuts",
+      "completeness": "entire-original-real-domain",
+      "conditions": "Six comparison operators, all critical roots and original excluded points",
+      "unsupported": [
+        "transcendental inequalities",
+        "multiple-variable inequality regions"
+      ],
+      "domain": "Univariate real rational equalities/inequalities over the complete original domain.",
+      "acceptance": {
+        "success": "Verify all sign cells and algebraic critical cuts for the requested comparison.",
+        "boundary": "Strictness, equality points and original denominator holes retain endpoint membership.",
+        "rejection": "Changed operators, omitted critical roots or removed exclusions invalidate the set.",
+        "tests": [
+          "tests/modules/relacion-racional.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "sparse-polynomial-elimination",
+      "facade": "core",
+      "apis": [
+        "extraerPolinomiosMultivariantes",
+        "calcularGroebner",
+        "verificarGroebner",
+        "reducirPorGroebner",
+        "cambiarOrdenGroebner"
+      ],
+      "adoption": "3D-direct-lex-elimination-and-checked-worker-all-three-orders-plus-FGLM",
+      "exactness": "rational",
+      "completeness": "equivalent-ideal-and-Groebner-criterion-if-completed",
+      "conditions": "Explicit global lex/grlex/grevlex order, 1..6 variables, 1..16 generators, at most 32 basis elements; original total polynomial domain; requested order binds verification and worker caching; FGLM admits a verified source and finite quotient dimension up to 32 or the unit ideal, and optional source-generation pipeline shares all resources",
+      "unsupported": [
+        "parameter fields",
+        "weighted/block/local monomial orders",
+        "positive-dimensional order conversion",
+        "quotient dimension above 32 in FGLM",
+        "general real existence from ideal dimension"
+      ],
+      "domain": "Sparse rational multivariate polynomials with explicit global monomial order.",
+      "acceptance": {
+        "success": "Verify generator identities and the Groebner criterion in the requested order.",
+        "boundary": "Unit ideals and zero-dimensional order changes retain their separate conditions.",
+        "rejection": "Wrong orders, forged combinations and unsupported FGLM dimensions are rejected.",
+        "tests": [
+          "tests/modules/groebner-exacto.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "polynomial-systems",
+      "facade": "core",
+      "apis": [
+        "resolverSistemaPolinomicoExacto",
+        "verificarSistemaPolinomicoExacto"
+      ],
+      "adoption": "3D-and-checked-worker",
+      "exactness": "rational-and-real-algebraic",
+      "completeness": "all-real-points-in-admitted-univariate-shape-or-exact-implicit-ideal",
+      "conditions": "x_i=P_i(t), q(t)=0, or explicit equivalent implicit basis; unit ideal proves inconsistency",
+      "unsupported": [
+        "explicit enumeration of every zero-dimensional shape",
+        "general transcendental systems"
+      ],
+      "domain": "Admitted rational polynomial systems with real algebraic solutions or equivalent implicit ideals.",
+      "acceptance": {
+        "success": "Verify the source equations and the claimed explicit shape or implicit ideal relation.",
+        "boundary": "Inconsistency, implicit representation and enumerated real points are distinct results.",
+        "rejection": "An implicit basis alone cannot be labelled a complete explicit real-point enumeration.",
+        "tests": [
+          "tests/modules/sistema-polinomico.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "exact-matrices",
+      "facade": "core",
+      "apis": [
+        "analizarMatrizExacta",
+        "verificarMatrizExacta",
+        "potenciaMatrizExacta"
+      ],
+      "adoption": "checked-worker-and-kernel",
+      "exactness": "rational",
+      "completeness": "completed-admitted-matrix-operations",
+      "conditions": "Dimensions 1..24 subject to budgets; determinant, inverse/rank/nullspace, characteristic polynomial, symmetric inertia; integer powers -4096..4096",
+      "unsupported": [
+        "parameter fields",
+        "negative powers of singular matrices"
+      ],
+      "domain": "Rational matrices of admitted dimensions; square/symmetric operations have explicit shape requirements.",
+      "acceptance": {
+        "success": "Verify rank, inverse, determinant, characteristic polynomial, inertia and powers by their independent identities.",
+        "boundary": "Singular matrices, repeated eigenvalues and negative powers retain their exact cases.",
+        "rejection": "Changed characteristic polynomials, inverse entries or invalid shapes are rejected.",
+        "tests": [
+          "tests/modules/matrices-exactas.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "real-spectrum",
+      "facade": "core",
+      "apis": [
+        "espectroRealMatrizExacta",
+        "verificarEspectroRealMatriz"
+      ],
+      "adoption": "kernel-and-real-eigenspace-worker",
+      "exactness": "real-algebraic",
+      "completeness": "all-real-eigenvalues-with-algebraic-multiplicity",
+      "conditions": "Square rational matrix; nonreal multiplicity count remains separate",
+      "unsupported": [
+        "general complex spectrum"
+      ],
+      "domain": "Real eigenvalues of square rational matrices, including algebraic multiplicities.",
+      "acceptance": {
+        "success": "Certify all real eigenvalues and their multiplicities.",
+        "boundary": "Nonreal multiplicity remains separate; nilpotent and repeated eigenvalues retain exact counts.",
+        "rejection": "An incomplete or changed real spectrum cannot be accepted as complete.",
+        "tests": [
+          "tests/modules/matrices-exactas.test.ts"
+        ]
+      },
+      "relatedCapabilities": [
+        "certified-polynomial-complex-roots"
+      ]
+    },
+    {
+      "id": "quadratic-optimization",
+      "facade": "core",
+      "apis": [
+        "analizarCuadraticaExacta",
+        "verificarCuadraticaExacta"
+      ],
+      "adoption": "checked-worker-and-kernel",
+      "exactness": "rational",
+      "completeness": "global-classification-and-complete-stationary-affine-set",
+      "conditions": "Total rational polynomial of degree <=2; Hessian inertia checked independently",
+      "unsupported": [
+        "nonquadratic global optimization",
+        "general constraints"
+      ],
+      "domain": "Total multivariate rational polynomials of degree at most two.",
+      "acceptance": {
+        "success": "Verify the global quadratic classification and full stationary affine set using exact Hessian inertia.",
+        "boundary": "Flat directions, constant functions and no-stationary cases remain distinct.",
+        "rejection": "Nonquadratic inputs, changed classifications and false objective values are rejected.",
+        "tests": [
+          "tests/modules/multivariable-calculo.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "algebraic-refinement",
+      "facade": "core",
+      "apis": [
+        "encerrarCoordenadasAlgebraicas"
+      ],
+      "adoption": "3D-and-kernel",
+      "exactness": "rational-interval-enclosure",
+      "completeness": "declared-absolute-width-if-completed",
+      "conditions": "Isolated real algebraic root and polynomial coordinates; 1..128 decimal digits subject to budget",
+      "unsupported": [
+        "general arbitrary-precision elementary functions",
+        "complex intervals"
+      ],
+      "domain": "Isolated real algebraic roots with admitted polynomial coordinate maps.",
+      "acceptance": {
+        "success": "Certified rational coordinate intervals meet the declared absolute width.",
+        "boundary": "Rational roots and shared algebraic coordinates preserve the selected root identity.",
+        "rejection": "Changed isolation intervals or an unsupported precision request do not establish refinement.",
+        "tests": [
+          "tests/modules/sistema-polinomico.test.ts"
+        ]
+      },
+      "relatedCapabilities": [
+        "certified-real-expression-enclosure",
+        "certified-complex-expression-enclosure"
+      ]
+    },
+    {
+      "id": "exact-presentation",
+      "facade": "core",
+      "apis": [
+        "expresionExactaTexto",
+        "expresionExactaLatex",
+        "presentarCalculo",
+        "presentarDiferencial"
+      ],
+      "adoption": "3D-and-certified-consumers",
+      "exactness": "no-numerical-approximation",
+      "completeness": "admitted-bounded-output-forms",
+      "conditions": "Unsupported identifier/branch forms rejected; exact text keeps only unambiguous scalar names; registered fixed/variable-arity scalar functions, exact scalar/matrix/implicit differential presentation with sufficient conditions and original-domain proof; this API has not yet migrated the general 2D panel Algebraic literals can serialize their defining polynomial and selected half-open interval as Root, without running a solver or asserting that arbitrary offered literals are certified. Root validity belongs to the owning verified consumer; the serializer caps polynomial size, coefficients, bounds, nodes and output length. Text Root notation is display output and is not claimed to round-trip through the scalar input grammar.",
+      "unsupported": [
+        "all-set expression serialization"
+      ],
+      "domain": "Bounded admitted own scalar, calculus and differential output forms.",
+      "acceptance": {
+        "success": "Actual emitted text and LaTeX preserve the exact checked mathematical value and sufficient conditions.",
+        "boundary": "Implicit products, long rational digits and tiny nonzero values remain unambiguous.",
+        "rejection": "Unsupported names/branches or a formatting proposal losing domain information are rejected.",
+        "tests": [
+          "tests/modules/texto-exacto.test.ts",
+          "tests/modules/presentacion-certificada.test.ts",
+          "tests/modules/diferencial-presentacion.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "own-rational-constant-reader",
+      "facade": "core",
+      "apis": [
+        "leerRacionalConstante",
+        "evaluarConstanteRacionalTexto"
+      ],
+      "adoption": "vector-exact-coordinates-and-elementary-endpoint-poles",
+      "exactness": "written-rational-digits-and-exact-perfect-root-reconstruction",
+      "completeness": "bounded-real-rational-constant-grammar",
+      "conditions": "Own reader/AST; all operands visited before zero folding. Shared legacy exact scalar primitives, principal decimal versus written fractional powers. 512 chars, 512 nodes, depth 48, 4096 bits, 40000 ops and 24 ms. Typed cancellation/budget/invalid/unsupported results; compatibility wrapper returns null. Selected facade executes without MathJS.",
+      "unsupported": [
+        "transcendental constant recognition",
+        "irrational cancellation",
+        "unbounded literals or root indices",
+        "complete independence of vector presentation or pole analysis"
+      ],
+      "domain": "Bounded real rational constant grammar with exact written digits.",
+      "acceptance": {
+        "success": "Evaluate exact written fractions, decimals and perfect roots without MathJS.",
+        "boundary": "Nested fractions and written fractional versus decimal powers retain their domains.",
+        "rejection": "Undefined operands, invalid input, cancellation and exhausted budgets never become an approximate exact value.",
+        "tests": [
+          "tests/cas-independencia.test.cjs"
+        ]
+      }
+    },
+    {
+      "id": "own-fast-real-compiler",
+      "facade": "core",
+      "apis": [
+        "leerProgramaNumerico",
+        "compilarRealRapido",
+        "compilarProgramaReal",
+        "compilarProgramaRealDiagnosticado",
+        "leerProgramaNumericoAcotado"
+      ],
+      "adoption": "existing-scalar-field-parametric-and-polar-compilation-admission",
+      "exactness": "binary64-numerical-evaluation-with-exact-static-rational-power-domain-metadata",
+      "completeness": "admitted-normalized-scalar-syntax-only",
+      "conditions": "Same lexer/parser with original-operation annotations, own operational IR and the existing closure emitter. Retains written association/division/signed zero; prepares once, no exact algebra per sample. At most two variables. Closed nonrational exponents and general syntax retain a temporary MathJS parser adapter into the same emitter plus reference validation. General evaluation, geometric seeds, note normalization and other consumers still depend on MathJS. Optional perfil=finito rejects nonfinite intermediate inputs/results using the same emitter; default perfil=trazado retains its IEEE signal contract. The explicit real-function consumer opts into perfil=dominio: finite composed values cannot hide written numerical division, power or guarded-trig poles, while nonfinite tracing signals and compensable overflow remain available. This profile reuses the same emitter and bounded preparation cache, without exact work per sample. Compatibility-only consumer masks reuse prepared original restrictions with strict boundaries, without EPS exclusion bands. None of these numerical guards is a complete real-domain certificate. Finite rejection can mean overflow and is not a real-domain proof. Closed rational powers retain the existing exact static metadata, which may differ from historical binary64 computed exponents; the constant consumer admits only written literal/fraction exponents. Diagnostic preparation reuses the same emitter and records numerical guards, indeterminacy and range events. Compensated overflow may return a binary64 approximation plus warnings, not a domain or correct-rounding certificate. Numerical guard rejection is not erased by an outer reciprocal/power; admitted failure never retries MathJS. Typed bounded reading reuses the same parser and returns operation states, with shared resources and unchanged 24-ms/4096-bit/2048-node/64-depth ceilings (48 nested groups). Lexical admission now consumes the same deadline and counters. The nullable reader is the compatibility projection; requested budgets are validated before capping.",
+      "unsupported": [
+        "complete plugin MathJS retirement",
+        "general assignment/matrix grammar in the own reader",
+        "unrestricted closed irrational exponent proof",
+        "certified arbitrary-precision sample values",
+        "mobile performance claims",
+        "classifying finite-profile NaN as domain failure versus numerical overflow"
+      ],
+      "domain": "Admitted normalized real scalar grammar with at most two ordered variables and binary64 samples.",
+      "acceptance": {
+        "success": "Compile once into own numerical IR/closures; samples preserve written association and direct division.",
+        "boundary": "Signed zero, poles, fractional-power branches and live variable values match the declared tracing contract. The opt-in finite profile propagates nonfinite intermediate rejection even through reciprocals and static powers; it conservatively rejects some defined real expressions with overflowing intermediates. Diagnostic execution distinguishes numerical guard rejection, unresolved range and indeterminacy; observations remain request-local and compensated overflow stays approximate.",
+        "rejection": "Unsupported grammar, cyclic IR or nonrational exponent proofs outside admission retain explicit fallback rather than native success. Unknown profiles return null; finite-profile NaN cannot authorize a domain theorem or a fallback decision. Bounded reading distinguishes invalid input, unsupported notation, cancellation and resource exhaustion; neither a shared session nor a larger valid request raises its caps.",
+        "tests": [
+          "tests/modules/dominio-presentacion.test.ts",
+          "tests/cas-independencia.test.cjs",
+          "tests/cas-finite-evaluation.test.cjs",
+          "tests/cas-numerical-diagnostics.test.cjs",
+          "tests/cas-native-constants.test.cjs",
+          "tests/cas-bounded-numeric-reader.test.cjs"
+        ]
+      },
+      "relatedCapabilities": [
+        "legacy-general-numerical-evaluation",
+        "certified-real-expression-enclosure"
+      ]
+    },
+    {
+      "id": "numeric-value-foundation",
+      "facade": "core",
+      "apis": [
+        "desdeTexto",
+        "desdeCalculo",
+        "numRacional",
+        "numEntero",
+        "numFlotante",
+        "numAlgebraico",
+        "aproximar"
+      ],
+      "adoption": "kernel-and-exact-consumers",
+      "exactness": "canonical-rational-and-selected-real-algebraic-values-with-explicit-floating-contamination",
+      "completeness": "declared-numeric-types-and-bounded-operations",
+      "conditions": "Reuses math/racional, nucleo/numero and real algebraic arithmetic. Written decimal strings remain rational; values originating in binary64 remain explicitly floating. Approximation is explicit; exact exhaustion never silently creates a float.",
+      "unsupported": [
+        "implicit recovery of written decimal provenance from a calculated float",
+        "unbounded exact operations",
+        "general approximate multiprecision number type"
+      ],
+      "domain": "Rational and selected real algebraic numbers, plus explicitly tagged IEEE-754 binary64 values.",
+      "acceptance": {
+        "success": "Canonical rational values satisfy exact arithmetic properties and written decimals retain every digit.",
+        "boundary": "Huge ratios, subnormals, signed zero and values beyond safe integer range retain explicit conversion rules.",
+        "rejection": "Invalid denominators, unsafe integer constructors and excessive literals are rejected before misleading exact values are created.",
+        "tests": [
+          "tests/modules/torre-numerica.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "real-algebraic-arithmetic",
+      "facade": "core",
+      "apis": [
+        "bienFormado",
+        "desdeRacional",
+        "compararA",
+        "igualesA",
+        "negadoA",
+        "productoA",
+        "sumaA",
+        "raicesAlgebraicas",
+        "signoA"
+      ],
+      "adoption": "kernel-and-exact-algebraic-consumers",
+      "exactness": "selected-isolated-real-algebraic-root",
+      "completeness": "admitted-bounded-real-algebraic-operations",
+      "conditions": "Reuses rational defining polynomials, exact Sturm isolation, resultants and rational descent. Identity refers to the selected root, not to a particular polynomial encoding; resource limits remain explicit.",
+      "unsupported": [
+        "general complex algebraic number field",
+        "unbounded degree growth",
+        "forcing every algebraic number into radicals"
+      ],
+      "domain": "Real algebraic numbers represented by a rational polynomial and a valid isolating interval.",
+      "acceptance": {
+        "success": "Exact arithmetic, equality and order agree for equivalent isolated roots and reduce rational results back to Q.",
+        "boundary": "Reducible polynomials, nearby roots and semiopen isolation endpoints preserve the selected root.",
+        "rejection": "Invalid isolation and exhausted separation never prove equality or silently approximate an exact request.",
+        "tests": [
+          "tests/modules/algebraico.test.ts",
+          "tests/modules/torre-numerica.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "own-symbolic-reading",
+      "facade": "core",
+      "apis": [
+        "leerEntradaSimbolica"
+      ],
+      "adoption": "own-symbolic-and-certified-text-consumers",
+      "exactness": "written-exact-literals-with-explicit-notation-profile-and-source-provenance",
+      "completeness": "bounded-admitted-LMath-and-mathematical-expression-syntax",
+        "conditions": "Existing lexer/parser and notation profiles; product adjacency, right-associated powers, explicit function arity and logarithm bases. LMath bare numerical direct-trig arguments may mean degrees; the mathematical profile uses radians/natural logarithm conventions. Returns null for rejected syntax; invalid profile throws. Does not claim the entire historical grammar. Escaped visible braces and large delimiter variants group expressions; Unicode whitespace preserves token positions. Fraction arguments may be balanced groups or single unbraced integer digits, so \\frac123 means (1/2)*3. Unicode floor/ceiling aliases use the existing function AST and require matching closing delimiters in explicit profiles, including their LaTeX forms. Unicode square/cube/fourth radicals admit written parenthesized radicands and simple unpowered atoms. Powers, products, functions, scientific or edge-decimal literals and Unicode fraction radicands require parentheses to avoid changing historical shorthand interpretation. This is scalar notation coverage, not a full TeX implementation or support for arbitrary Unicode.",
+      "unsupported": [
+        "general MathJS assignment/matrix grammar",
+        "full concrete-syntax-tree roundtrip",
+        "unbounded text or nesting"
+      ],
+      "domain": "Scalar expression syntax under the explicit lmath or matematico profile; mathematical domains are retained in the AST rather than inferred from successful parsing.",
+      "acceptance": {
+        "success": "Own reading preserves precedence, exact decimal digits, implicit products and declared notation profiles.",
+        "boundary": "Written rational versus decimal powers, logarithm bases and bare trigonometric arguments retain profile-dependent meaning.",
+        "rejection": "Malformed groups, invalid arities, unsupported syntax and excessive nesting produce the declared rejection without invented ASTs.",
+        "tests": [
+            "tests/modules/unicode-lectura.test.ts",
+          "tests/modules/dominio-presentacion.test.ts",
+          "tests/modules/sintaxis-despeje-bordes.test.ts",
+          "tests/modules/lector.test.ts",
+          "tests/modules/procedencia.test.ts",
+          "tests/modules/texto-exacto.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "symbolic-structure-and-equality",
+      "facade": "core",
+      "apis": [
+        "literal",
+        "simbolo",
+        "constante",
+        "potencia",
+        "producto",
+        "suma",
+        "rama",
+        "condicionado",
+        "familia",
+        "iguales",
+        "comparar",
+        "simbolosDe"
+      ],
+      "adoption": "kernel",
+      "exactness": "structural-values-with-explicit-exact-or-floating-atoms",
+      "completeness": "declared-own-expression-constructors-and-structural-comparison",
+      "conditions": "Own n-ary scalar AST with pi/e/tau/phi, conditions, correlated alternatives and indexed families. Structural hashes are filters, never proofs of mathematical equality. Exact construction and floating association have distinct rules; structural equality is not general functional equivalence.",
+      "unsupported": [
+        "general symbolic equality decision",
+        "implicit complex interpretation of every symbol i",
+        "arbitrary tensor expression semantics"
+      ],
+      "domain": "Own scalar ASTs and explicit conditions/families; structural operations do not assert total real definedness.",
+      "acceptance": {
+        "success": "Construction, traversal, equality and order obey their structural invariants for every declared node family.",
+        "boundary": "Equivalent algebraic atoms and signed-zero/NaN floating atoms retain the documented equality and order conventions.",
+        "rejection": "Hash collisions alone never establish equality; construction does not justify cancelling domain-bearing operands.",
+        "tests": [
+          "tests/modules/nucleo.test.ts",
+          "tests/modules/torre-numerica.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "scoped-terms-and-problems",
+      "facade": "core",
+      "apis": [
+        "terminoEscalar",
+        "componerTerminos",
+        "ligarTermino",
+        "validarAmbito",
+        "variablesLibres",
+        "sustituirLibres",
+        "equivalentesAlfa",
+        "verificarRelacion",
+        "parametrosDelProblema",
+        "especializarProblema"
+      ],
+      "adoption": "opt-in-kernel-contracts",
+      "exactness": "capture-avoiding-formal-terms-and-checked-relations",
+      "completeness": "bounded-formal-scope-and-admitted-relation-verification",
+      "conditions": "Existing TerminoSimbolico wraps scalar ASTs with bound definite-integral/sum/limit terms. Limits/endpoints belong to the exterior scope. Equality of expressions, equality of solution problems and local punctured relations are separate certificate kinds; formal representation does not evaluate the bound operation.",
+      "unsupported": [
+        "general execution of every formal binder",
+        "general equivalence decision for arbitrary solution problems",
+        "general quantified logic"
+      ],
+      "domain": "Formal scalar terms with lexical bindings and explicitly real solution predicates/restrictions.",
+      "acceptance": {
+        "success": "Simultaneous substitution avoids capture and preserves free variables and alpha equivalence.",
+        "boundary": "Nested shadowing, exterior endpoints and punctured local neighborhoods keep their distinct scopes.",
+        "rejection": "Forged relation kinds, removed restrictions, contradictory contexts and invalid/cyclic terms are rejected.",
+        "tests": [
+          "tests/modules/ambitos-problemas.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "compound-product-quotient-presentation",
+      "facade": "core",
+      "apis": [
+        "presentarProductoCocientesTexto"
+      ],
+      "adoption": "existing-graph-and-definite-integral-presentation",
+      "exactness": "independently-proved-real-partial-function-identity-and-exact-output",
+      "completeness": "bounded-multiplicative-and-Laurent-envelope-only",
+      "conditions": "Reuses the own reader and exact writers; function arguments remain opaque. Laurent denominator clearing and integer monomial combination require independent value and both-domain implications. Positive-base constant root-of-power theorem; shared cap 2048 chars, 256 nodes, depth 48, 1024 bits, 40000 operations, 24000 cells, 24 ms. Does not run per sample or claim integration.",
+      "unsupported": [
+        "general transcendental simplification",
+        "removal of source holes without proof",
+        "general antiderivative of the compound integrand"
+      ],
+      "domain": "Admitted real products/quotients with original roots, logarithms and exclusions.",
+      "acceptance": {
+        "success": "The supplied integrand produces the proved x^7 numerator and clean implicit multiplication including 6 pi^pi.",
+        "boundary": "Variable radicals and logarithm arguments keep their grouping; the original integral on [-1,1] remains outside the real domain.",
+        "rejection": "New or removed holes, altered exact tokens and exhausted proof sessions cannot authorize a replacement display.",
+        "tests": [
+          "tests/modules/fracciones-anidadas.test.ts",
+          "tests/modules/valor-barrow-texto.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "legacy-general-numerical-evaluation",
+      "facade": "legacy",
+      "apis": [
+        "compilarExpresion",
+        "compilarFuncion",
+        "compilarCampo",
+        "evaluarConstante"
+      ],
+      "adoption": "existing-general-plugin-evaluation",
+      "exactness": "binary64-and-historical-MathJS-result-types-with-own-real-overrides",
+      "completeness": "historical-syntax-and-provider-dependent-native-admission",
+      "conditions": "Own compiled scalar/field admission precedes compatibility fallback; general compilation/evaluation still uses MathJS. Live ordered scopes, guarded real powers/trigonometry, real nth roots and compatibility step rounding. Consumers must distinguish real numbers from possible complex/general results. Preparation cache is not a sampled-value cache. evaluarConstante uses own diagnostic preparation for admitted normalized constants; only preparation no-soportado retains compatibility. Written exponent/domain fixes are intentional and separately tested. Typed reading/admission preserves invalid, cancelled and exhausted preparation as final failure without a MathJS retry. Existing exact exponent providers still conservatively use no-soportado for some undefined/nonrational operands; no domain proof follows. This wrapper module still imports MathJS and is not independently distributable.",
+      "unsupported": [
+        "whole-evaluator-MathJS-independence",
+        "certified general numerical values",
+        "universal real-domain proof from finite evaluations"
+      ],
+      "domain": "Historical general scope evaluation, with stricter real-only wrappers used by graph consumers.",
+      "acceptance": {
+        "success": "Compiled public functions read current values in the declared variable order without contaminating subsequent calls.",
+        "boundary": "Assignments, mutable results, modulo zero, powers, root indices and complex intermediates retain historical tested behavior.",
+        "rejection": "A non-real intermediate does not become a real graph value through an outer absolute value or reciprocal. The admitted constant route rejects source numerical guards even when an outer operation would hide them, without retrying MathJS. Exhausted or invalid native preparation never retries compatibility, including a timeout or excessive exact written exponent metadata.",
+        "tests": [
+          "tests/modules/evaluador.test.ts",
+          "tests/cas-independencia.test.cjs",
+          "tests/cas-native-constants.test.cjs"
+        ]
+      }
+    },
+    {
+      "id": "adaptive-numerical-quadrature",
+      "facade": "module",
+      "module": "src/engine/analysis/cuadratura.ts",
+      "apis": [
+        "cuadraturaAdaptativa"
+      ],
+      "adoption": "existing-definite-integral-numerical-consumer",
+      "exactness": "binary64-adaptive-estimate-with-estimated-error-not-certified-enclosure",
+      "completeness": "admitted-finite-interval-estimation-if-requested-tolerance-attained",
+      "conditions": "Existing callback-based adaptive Simpson refinement, worst-error queue and compensated sums. Explicit absolute/relative tolerances, oracle counts, nodes, depth, clock and cancellation. This module is outside CAS/api today; P0 records that fact without moving or exporting runtime code.",
+      "unsupported": [
+        "proof of ordinary improper convergence",
+        "certified enclosure from estimated error",
+        "arbitrary-precision quadrature"
+      ],
+      "domain": "A supplied real numerical callback over an admitted finite oriented interval.",
+      "acceptance": {
+        "success": "Polynomial and elementary reference integrals meet the declared adaptive-estimate tolerance and preserve orientation.",
+        "boundary": "Oscillation, large finite values and roundoff limits retain the error-estimate provenance.",
+        "rejection": "Exhausted budgets, cancellation, unattained precision and invalid oracles return explicit failures rather than convergence or divergence proofs.",
+        "tests": [
+          "tests/modules/cuadratura.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "checked-elementary-infinite-tails",
+      "facade": "core",
+      "apis": [
+        "integralColaElementalTexto",
+        "verificarIntegralColaElementalTexto"
+      ],
+      "adoption": "production-scalar-definite-integral-host-and-direct-area-consumer",
+      "exactness": "exact-family-convergence-or-divergence-with-separate-optional-binary64-projection",
+      "completeness": "one-written-infinite-tail-in-the-explicit-admitted-family-only",
+      "conditions": "Real ordinary improper integral with exactly one signed-infinite token and one rational finite endpoint. Nonzero rational multiples of exp/sin/cos of nonconstant total rational-affine arguments; reciprocal sqrt(x) or x^(-1/2) only on a strictly positive finite endpoint and positive-infinite tail. Reuse catalogue primitives, exact fraction extraction, power integration and independent primitive replay. Exponential primitives are anchored before assigning a zero decreasing-tail limit. exp(0) is reduced through the registered exact value and independently checked singleton real evaluation. Periodic nonconstant primitives have no ordinary limit; opposite divergent tails are never cancelled. Generation, verification, own text/LaTeX and optional native projection share the unchanged 24-ms cap and caller cancellation. Input and own-text witnesses are bounded to 512 characters. Projection underflow/overflow may leave an exact value without a curve-area number; zero machine projection never replaces a nonzero exact value. No MathJS is emitted or required by these public entry points.",
+      "unsupported": [
+        "general asymptotic limits or improper integration",
+        "two infinite endpoints in this provider",
+        "nonaffine arguments, variable multipliers and original argument exclusions",
+        "irrational finite bounds or affine coefficients",
+        "other algebraic powers and restricted real branches",
+        "principal-value or Abel interpretations",
+        "certified final rounding of the optional binary64 projection"
+      ],
+      "domain": "Admitted real partial functions on one half-line; original definedness and positive-root conditions are checked before applying a family theorem.",
+      "acceptance": {
+        "success": "Decreasing exponential tails return exact own text/LaTeX and verified primitive witnesses; growing exponentials, affine sin/cos and admitted reciprocal-root tails return ordinary divergence before quadrature.",
+        "boundary": "Reversed orientation, negative tails, exact decimal coefficients, exp(0), tiny nonzero results and absent numeric projections retain their mathematical meaning and presentation provenance.",
+        "rejection": "Changed values, primitives, rules, sources, endpoints, malformed bounded-text witnesses, original holes, cancellation and exhausted or invalid budgets cannot become successful unverified results.",
+        "tests": [
+          "tests/modules/colas-elementales.test.ts",
+          "tests/cas-host.test.cjs",
+          "tests/cas-independencia.test.cjs"
+        ]
+      }
+    },
+    {
+      "id": "2d-vector-analysis",
+      "facade": "module",
+      "module": "src/vector/analisisVector.ts",
+      "apis": [
+        "analizarDibujo"
+      ],
+      "adoption": "existing-2d-vector-information-panel",
+      "exactness": "exact-rational-measures-when-provenance-is-available-with-separate-binary64-geometry",
+      "completeness": "properties-of-the-supplied-finite-2d-drawing",
+      "conditions": "Reuses existing rational coordinates, dot products, determinant, lengths and point pairs. Exact dot/determinant decide perpendicular/parallel relations when both rational sources exist; unproven external coordinates retain historical relative numerical tolerance. Scaled finite components stabilize unit vectors and angle atan2 without multiplying original magnitudes. Exact zero projections survive intermediate overflow. Finite midpoint sums retain their ordinary rounding, including subnormals; overflowing sums use half-sums. Numeric magnitudes, products and nonzero near-cancellation may remain out of binary64 range; exact text is separate. No 3D operations are added; explicit linear combinations have their own separate consumer contract. Rational point differences and all rational scalar projections reuse the existing correctly rounded racionales.aNumero before binary64 subtraction/product cancellation. Internal approximate provenance prevents inference of rational exactness from rounded integer coordinates; the new optional flags preserve unmarked external-drawing compatibility. Existing decimal difference typography is retained only when rereading its digits gives the exact rational difference. Whole vector block parsing/presentation still retains MathJS compatibility dependencies.",
+      "unsupported": [
+        "arbitrary-precision numerical vector geometry",
+        "certified rational reconstruction of approximate coordinates",
+        "universal exact radical presentation",
+        "3D vector operations in this module"
+      ],
+      "domain": "Finite binary64 2D components with optional exact written rational provenance; a zero vector has no direction or angle.",
+      "acceptance": {
+        "success": "Compute established length, direction, angle, dot/determinant, areas, distances and midpoint properties with their declared provenance.",
+        "boundary": "Near but nonzero exact dot/determinant do not become equality labels. Very small, large and subnormal finite vectors retain their defined direction/unit vector; representable midpoints do not overflow.",
+        "rejection": "Zero vectors do not invent directions/relations; approximate source coordinates never acquire rational provenance by numerical closeness. Out-of-range scalar projections are not finite mathematical certificates.",
+        "tests": [
+          "tests/modules/vector.test.ts",
+          "tests/modules/corpus-multifamilia.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "2d-vector-linear-combinations",
+      "facade": "module",
+      "module": "src/vector/operacionesVector.ts",
+      "apis": ["resolverOperacionesVectoriales"],
+      "adoption": "vector-block-explicitly-written-named-and-unnamed-combinations",
+      "exactness": "exact-rational-coefficients-and-own-component-ASTs-with-separate-finite-binary64-projection",
+      "completeness": "bounded-sums-differences-and-rational-scalar-multiples-of-declared-real-2d-vectors",
+      "conditions": "Reuses the own scalar parser/AST, exact rational constant evaluator, identity/domain verifier, exact text/LaTeX writers and finite native compiler. References are typed, support forward declarations, and reject cycles or ambiguous names; point/field declarations are not coerced to vectors. Duplicate written declarations retain their existing cards, but references to their ambiguous name are not resolved. Rational components fold before binary64 conversion. A rounded zero is exact only with the existing exact identity/domain proof; nonzero rational underflow does not become a zero vector. Symbolic or unprojectable components keep their expression without an invented arrow. New-route caps: 128 processed lines, 2048 source characters per query, 32 reference levels, 512 nodes per component, 24000 operations/cells, at most 4096 bits and one shared 24-ms session; caller/parent limits can only reduce these. Existing pair declarations and AB displacement behavior retain their historical evaluation/formatting paths. The new resolver emits no MathJS/Obsidian, but the entire vector block is not independent of MathJS.",
+      "unsupported": ["irrational or free-parameter scalar coefficients", "vector products, vector powers or vector division", "automatic point/field coercion", "general exact algebraic geometry deductions", "3D"],
+      "domain": "Declared real 2D vector components under the explicit LMath scalar notation profile; original scalar domains are retained, not removed by zero folding.",
+      "acceptance": {
+        "success": "Resolve requested linear combinations, retaining exact components, readable vector LaTeX, matching arrow/label roles and existing information-panel provenance.",
+        "boundary": "Forward references, cancellation, long decimals, values beyond binary64 integer precision, subnormals and exact zero checks retain their mathematical distinctions.",
+        "rejection": "Cycles, ambiguous names, incompatible operand types, exhausted budgets or cancellation preserve the original line without invented coordinates or UI error messages.",
+        "tests": ["tests/modules/vector-operaciones.test.ts", "tests/modules/vector.test.ts", "tests/vector-operaciones-independencia.test.cjs"]
+      },
+      "relatedCapabilities": ["2d-vector-analysis", "own-symbolic-reading", "own-fast-real-compiler"]
+    },
+    {
+      "id": "2d-vector-rational-projections",
+      "facade": "module",
+      "module": "src/vector/operacionesVector.ts",
+      "apis": [
+        "resolverOperacionesVectoriales"
+      ],
+      "adoption": "vector-block-explicit-whole-query-proj-and-perp-calls",
+      "exactness": "checked-rational-input-components-and-exact-rational-results-with-separate-optional-binary64-projection",
+      "completeness": "bounded-real-2d-projection-and-orthogonal-remainder-for-admitted-rational-vectors",
+      "conditions": "Whole queries proj(u,v) and perp(u,v), including named assignments, exact vector sums/scales in each argument and nested whole calls. operatorname{proj}/operatorname{perp} aliases and existing vec references are admitted. Reuses the own scalar parser/AST, shared pair splitter, rational constant proofs and dot product extracted from existing geometry, with the same caller-shared 24-ms session and V1 structural/arithmetic caps. Both input vectors must have verified rational components; no coordinates are reconstructed from binary64. The receiver must be exactly nonzero; both calls are undefined for the zero receiver, while zero source onto a nonzero receiver is valid. proj is (u dot v)/(v dot v) times v; perp is u-proj(u,v), not a quarter-turn operation. Rational components are folded before finite drawing projection; exact nonzero underflow has no invented zero arrow. Existing cards/selector/arrow roles are reused. No scalar catalogue/parser admission is widened. No MathJS/Obsidian is emitted by the resolver; legacy block evaluation/presentation still need MathJS.",
+      "unsupported": [
+        "irrational, complex, free-parameter or approximate input components in this provider",
+        "mixed inline projection arithmetic such as proj(u,v)+u: assign a name first",
+        "general subscript projection LaTeX as input",
+        "general algebraic basis coordinates (the separate rational basis provider covers the proven rational fragment)",
+        "automatic point/field coercion",
+        "3D"
+      ],
+      "domain": "Euclidean real 2D rational vectors with exact original component-definedness retained and nonzero target direction; ordinary orthogonal projection, not complex/Hermitian geometry.",
+      "acceptance": {
+        "success": "Return exact parallel/perpendicular components, display formal proj notation and preserve reconstruction, perpendicularity, parallelism, idempotence and invariance under nonzero rational scaling of the receiver.",
+        "boundary": "Exact long decimals, large integers, norms outside binary64 range, null source, reversed receiver and absent numerical projection preserve their distinctions.",
+        "rejection": "Zero receiver reports fuera-de-dominio; unsupported components/types, malformed calls, cycles, ambiguous references, cancellation and exhausted budgets retain the original query without false coordinates or overlay messages.",
+        "tests": [
+          "tests/modules/vector-proyecciones.test.ts",
+          "tests/vector-operaciones-independencia.test.cjs",
+          "tests/vector-panel.test.cjs"
+        ]
+      },
+      "relatedCapabilities": [
+        "2d-vector-linear-combinations",
+        "2d-vector-analysis",
+        "own-symbolic-reading",
+        "own-fast-real-compiler"
+      ]
+    },
+    {
+      "id": "2d-vector-rational-basis-coordinates",
+      "facade": "module",
+      "module": "src/vector/operacionesVector.ts",
+      "apis": [
+        "resolverOperacionesVectoriales"
+      ],
+      "adoption": "vector-block-explicit-whole-query-coords-with-ordered-basis",
+      "exactness": "verified-rational-coefficients-with-linear-certificate-and-explicit-relative-frame",
+      "completeness": "bounded-unique-coordinates-in-an-independent-ordered-rational-2d-basis",
+      "conditions": "Whole queries coords(u,(v,w)), named or unnamed, including operatorname{coords}, vec references and admitted vector combinations/projections in each argument. Basis vectors are ordered columns. Reuses the own scalar reader, rational proofs/arithmetic, existing resolverLinealExacto AND verificarLinealExacto through CAS/api.ts, shared pair splitter, writers and the unchanged caller-shared 24-ms/V1 resource ceilings. A result requires a verified rank-two unique solution. Every dependent basis is rejected, including compatible families, zero source and incompatible systems; no particular member is promoted to unique coordinates. Coordinates have a separate consumer entry type retaining source, ordered basis and witness; they are formatted as a relative-coordinate column, selectable in the existing menu, never drawn or coerced into Cartesian vectors. Rational exactness comes from the verified solver, including coefficients beyond the constant text adapter length. The resolver emits no MathJS/Obsidian; historical block declarations/free-line presentation still need MathJS.",
+      "unsupported": [
+        "irrational, complex, free-parameter or approximate components in this rational provider",
+        "automatic point/field coercion",
+        "arithmetic on relative coordinates or implicit frame conversion",
+        "general bracket/subscript input syntax",
+        "mixed inline coords arithmetic",
+        "3D"
+      ],
+      "domain": "Real 2D vectors with proven rational, originally defined components and an ordered linearly independent rational basis.",
+      "acceptance": {
+        "success": "Return exact coefficients whose ordered linear reconstruction equals the source; retain and verify the existing linear witness, distinguish coordinate frame in actual LaTeX and reuse the selector without drawing coefficients as world arrows.",
+        "boundary": "Swapped/scaled/nonorthogonal bases, zero source, near-parallel rational bases, long decimals, integers beyond binary64 and exact coefficients outside finite projection retain their distinctions. Verify 64 planted independent BigInt cases and their reconstruction/reversed basis.",
+        "rejection": "Dependent bases record base-dependiente, changed witnesses verificacion-fallida; unsupported or undefined input, types, ambiguity/cycles, cancellation and budgets preserve the original query. Verification failure caused by cancellation/exhaustion keeps its resource status. Provider bugs escape. No overlay messages or invented coordinates.",
+        "tests": [
+          "tests/modules/vector-bases.test.ts",
+          "tests/vector-operaciones-independencia.test.cjs",
+          "tests/vector-bases-independencia.test.cjs",
+          "tests/vector-panel.test.cjs"
+        ]
+      },
+      "relatedCapabilities": [
+        "linear-systems",
+        "2d-vector-linear-combinations",
+        "2d-vector-rational-projections"
+      ]
+    },
+    {
+      "id": "elementary-zero-set-preimages-and-compact-root-consumer",
+      "facade": "core",
+      "apis": [
+        "reducirCerosElementales",
+        "verificarCerosElementales",
+        "resolverRaicesTexto",
+        "presentarRaicesReales",
+        "resolverParejaAfinTexto",
+        "verificarParejaAfinTexto",
+        "resolverParejaAfinAlgebraicaTexto",
+        "verificarParejaAfinAlgebraicaTexto",
+        "proyectarPuntoAlgebraico",
+        "comprobarPuntoAlgebraico",
+        "mismosPuntosAlgebraicos",
+        "expresionesPuntoAlgebraico"
+      ],
+      "adoption": "actual-graph-notable-points-worker-and-compact-popover-and-finite-affine-system-pairs",
+      "exactness": "checked-zero-set-equivalence-with-reused-rational-periodic-and-interval-root-certificates",
+      "completeness": "only-the-proved-global-rational-set-or-periodic-infinitude-otherwise-the-original-bounded-or-partial-search",
+      "conditions": "Reuses the own reader, strict constant arithmetic, rational-set solver/verifier, existing real root providers and exact algebraic writer. Up to eight checked preimage steps: one defined rational affine combination of log with valid e or positive rational base not one, sqrt/cbrt/abs, exp, or whole zero-target tan/cot/sec/csc with a total nonconstant rational-affine argument. Rational targets only; nonrational targets retain existing general admission/failure. Logarithmic and exponential inversions use principal real domains. A total rational polynomial in one identical elementary atom may reduce to that atom only when the existing independent rational-set checker proves its sole real zero is exactly zero; interval overlap alone is insufficient. Original argument holes remain in transformed equations. These are zero-set equivalences, not function identities; multiplicities are cleared after reduction. Generation/replay/search/presentation share the unchanged caller budget (default root job 200000 operations/250 ms); existing 24-ms elementary consumers are unchanged. The host reuses correlated two-axis sign expansion with one resource session across branches and a maximum of 256 transported roots. Verified global rational sets retain exact forms and exclusions, including roots outside [-10,10]; periodic proofs retain infinitude. Interval-only roots and numerical candidates stay approximate and never establish global absence. The popup preserves candidates on partial/failing/pending jobs without operational sentences, stale replies or certificate enumeration. New fields are optional and shape-validated at transport. Natural e^u and potenciaReal(e,u) reuse the exp rule while retaining the original atom in replay. Affine system substitution reuses total linear extraction and capture-safe own-AST substitution. A complete rational zero-set certificate and every selected rational coordinate are checked before adoption. Existing binomial exact roots are proposals before bounded rational reconstruction (degree <=16, reconstruction coefficients <=128 bits); each proposal must exactly annihilate its polynomial inside the selected isolating interval. Existing rational reconstruction accepts optional shared exact arithmetic and the already implemented resource-aware algebraic refiner; old one-argument callers retain their behavior and 400-step ceiling. Internal reconstruction/refinement cannot reset the session or ignore cancellation. The adapter caps 2048 source characters, 512 nodes, depth 48, 2048 bits, 40000 operations, 24000 cells, degree 16 and 24 ms shared by generation and replay. Continuous sets, untransportable coordinates and interrupted proofs are not silently truncated. The affine adapter retains compatibility routing for substitutions outside the existing formal scalar grammar, including explicit nthRoot; indexed roots already implemented elsewhere are not declared absent. A replayed real exponential-tangent rule admits A*(exp(u)-1-u+D), where A is a nonzero rational, u a total nonconstant rational-affine expression and D a nonnegative rational proved from exact multivariate coefficients. Strict convexity proves an empty zero set for D>0 and the sole preimage u=0 for D=0. D<0, wrong slopes, partial arguments and variable factors are rejected by this rule. This is a bounded trusted analytic theorem plus exact syntactic/arithmetic replay, not a numerical inequality test or a general global-inequality engine. A second transport mode of the SAME affine provider preserves every selected real algebraic root and both coordinate maps; the prior rational-only API never truncates a nonrational set.",
+      "unsupported": [
+        "general transcendental completeness or arbitrary preimage trees",
+        "irrational targets in the rational preimage reduction",
+        "zero multiplication or unknown cancellation as domain erasure",
+        "multiplicity preservation across general zero-set reduction",
+        "a midpoint or overlapping interval as exact equality",
+        "sampled absence as global absence",
+        "native visual/mobile validation from Node doubles"
+      ],
+      "domain": "Real partial functions under the existing LMath notation and original exclusions; log bases positive and different from one, principal roots and correlated sign branches.",
+      "acceptance": {
+        "success": "Recover compact exact roots for pm(log(x,e)), radical/absolute-value examples, rational global sets and periodic families; verify every elementary reduction before reusing the existing root provider. Preserve ln(x)+10 near-origin roots, x-20 outside-window roots and independent affine reference values.",
+        "boundary": "Zero functions with holes are not total identities. Preserve tiny rationals, large written integers, separate branches, partial candidates and finite-root order when checked rational ordering keys are available. Preserve internal enclosures and resource outcomes.",
+        "rejection": "Changed sources/rules/reduced expressions/auxiliary root sets fail independent replay. Unsupported families, budgets, cancellation and caller bugs retain their structured outcomes without being promoted to certified roots. Malformed optional transport data is rejected.",
+        "tests": [
+          "tests/modules/resumen-raices.test.ts",
+          "tests/modules/raices-reales-certificadas.test.ts",
+          "tests/graph-raices-independencia.test.cjs",
+          "tests/graph-resumen.test.cjs",
+          "tests/cas-host.test.cjs",
+          "tests/modules/pareja-afin.test.ts",
+          "tests/system-simbolico-independencia.test.cjs",
+          "tests/modules/transporte-sistemas.test.ts",
+          "tests/modules/tangente-exponencial.test.ts",
+          "tests/system-algebraico-independencia.test.cjs"
+        ]
+      },
+      "relatedCapabilities": [
+        "certified-bounded-real-roots",
+        "own-symbolic-reading"
+      ]
+    }
+  ],
+  "specification": {
+    "version": 1,
+    "guide": "docs/development/math-capabilities-specification.md",
+    "status": "current-contracts-not-a-new-mathematical-validation-run"
+  }
+}

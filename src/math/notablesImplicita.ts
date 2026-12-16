@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// math · Los puntos notables de una curva IMPLÍCITA, deducidos de su ecuación
-// ─────────────────────────────────────────────
+// Los puntos notables de una curva IMPLÍCITA, deducidos de su ecuación
 //
 // El ⓘ de una curva no explícita (`x² + y² = 25`) leía sus puntos notables del TRAZADO y
 // recortados a la vista: eran los vértices de la polilínea que hubiera dibujado el motor, con
@@ -25,12 +23,13 @@
 // devuelve el estado que le dio el motor (`noResoluble`, `parcial`, `aproximado`) y es el panel
 // quien decide cómo se dice. Una lista vacía de un sistema sin resolver no es «no hay».
 
-import { derivative, parse } from "mathjs";
+import { parse } from "mathjs";
+import { derivativeAcotado } from "../algebra/expr/simplifyAcotado";
 
 import { resolverBloque, type ResultadoBloque } from "./resolverSistema";
-import { normalizarEntrada } from "../parser";
-import { insertarProductoImplicito } from "../core/parsing/productoImplicito";
-import { separarRestriccion } from "../core/parsing/restriccionDominio";
+import { normalizarEntrada } from "../algebra/parser";
+import { insertarProductoImplicito } from "../engine/parsing/productoImplicito";
+import { separarRestriccion } from "../engine/parsing/restriccionDominio";
 
 /**
  * Los tres grupos, cada uno con el estado con el que salió del motor. `vertices` es `null`
@@ -60,7 +59,7 @@ function cuerpoF(ecuacion: string): string | null {
 /** La derivada parcial de `F` respecto de `variable`, o `null` si no se puede derivar. */
 function parcial(F: string, variable: "x" | "y"): string | null {
   try {
-    return derivative(parse(F), variable).toString();
+    return derivativeAcotado(parse(F), variable).toString();
   } catch {
     return null;   // mathjs no sabe derivar esto: se dirá que no se sabe, no otra cosa
   }

@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// puente · La frontera con mathjs, y el ÚNICO sitio donde viven los centinelas
-// ─────────────────────────────────────────────
+// La frontera con mathjs, y el ÚNICO sitio donde viven los centinelas
 //
 // Traduce entre el AST de mathjs (`Nodo`) y `Expresion`. Mientras dure la transición, el motor
 // histórico sigue haciendo su trabajo debajo y el núcleo nuevo entra y sale por aquí.
@@ -16,12 +14,13 @@
 // El día que el trazador consuma `Expresion` directamente, se borra la mitad de este archivo y no
 // hay nada más que tocar en todo el proyecto. Esa es la diferencia entre una deuda contenida y
 // una deuda repartida, y es exactamente lo que se acordó al autorizar que los centinelas
-// sobrevivieran «solo como formato de compatibilidad hacia core/».
+// sobrevivieran «solo como formato de compatibilidad hacia engine/».
 //
 // ── Las dos direcciones NO son simétricas, y hay que decirlo ─────────────────────────────
 //
-//   deMathjs(aMathjs(e)) ≡ e     EXACTA y estructural. Es la que importa y la que se exige en la
-//                                suite: lo que sale del núcleo y vuelve, vuelve idéntico.
+//   deMathjs(aMathjs(e)) ≡ e     Solo en el subconjunto de compatibilidad probado.
+//                                La heurística no conserva procedencia en general.
+//                                Para transporte con garantía usar procedencia.ts.
 //
 //   aMathjs(deMathjs(n)) ≡ n     SEMÁNTICA, no estructural, y no puede ser otra cosa: el árbol
 //                                de mathjs es binario y con paréntesis, el nuestro es n-ario y
@@ -37,7 +36,7 @@
 
 import {
   type Nodo, constNodo, funcNodo, opNodo, simboloNodo,
-} from "../../expr/nodo";
+} from "../../algebra/expr/nodo";
 import {
   type Condicion, type Expresion, type NombreConstante,
   aplicacion, condicionado, constante, entero, familia, literal, opuesto, potencia,
@@ -139,9 +138,14 @@ function racionalDeCociente(a: Nodo, b: Nodo): Expresion | null {
   return literal({ clase: "racional", valor: rac(BigInt(na), BigInt(nb)) });
 }
 
-function operadorAExpresion(n: Nodo): Expresion | null {
+function operadorAExpresion(n: Nodo, conservador = false): Expresion | null {
   const args = n.args ?? [];
-  const hijos = args.map(deMathjs);
+  if (conservador) {
+    const esperada: Record<string, string> = { "+": args.length === 1 ? "unaryPlus" : "add",
+      "-": args.length === 1 ? "unaryMinus" : "subtract", "*": "multiply", "/": "divide", "^": "pow" };
+    if ((n.fn as unknown) !== esperada[n.op] || (args.length !== 2 && !(["+", "-"].includes(n.op) && args.length === 1))) return null;
+  }
+  const hijos = args.map(n => deMathjsInterno(n, conservador));
   if (hijos.some((h) => h === null)) return null;
   const es = hijos as Expresion[];
 
@@ -155,12 +159,12 @@ function operadorAExpresion(n: Nodo): Expresion | null {
       return producto(es);
     case "/": {
       if (es.length !== 2) return null;
-      const exacto = racionalDeCociente(args[0], args[1]);
+      const exacto = conservador ? null : racionalDeCociente(args[0], args[1]);
       if (exacto !== null) return exacto;
       return producto([es[0], potencia(es[1], entero(-1))]);
     }
     case "^":
-      return es.length === 2 ? potencia(es[0], es[1]) : null;
+      return es.length === 2 ? (conservador ? aplicacion("potenciaReal", es) : potencia(es[0], es[1])) : null;
     default:
       // Comparaciones, módulo, factorial postfijo…: el núcleo no los modela todavía, y decirlo
       // es mejor que traducirlos a algo parecido.
@@ -168,7 +172,8 @@ function operadorAExpresion(n: Nodo): Expresion | null {
   }
 }
 
-function funcionAExpresion(n: Nodo): Expresion | null {
+function funcionAExpresion(n: Nodo, conservador = false): Expresion | null {
+  if (conservador && n.fn?.type !== "SymbolNode") return null;
   const nombre = n.fn?.name ?? "";
   const args = n.args ?? [];
 
@@ -176,7 +181,7 @@ function funcionAExpresion(n: Nodo): Expresion | null {
   const marcaRama = CENTINELAS_RAMA[nombre];
   if (marcaRama !== undefined) {
     if (args.length !== 1) return null;
-    const u = deMathjs(args[0]);
+    const u = deMathjsInterno(args[0], conservador);
     if (u === null) return null;
     const positiva = u, negativa = opuesto(u);
     return rama(
@@ -188,7 +193,7 @@ function funcionAExpresion(n: Nodo): Expresion | null {
   if (nombre === CENTINELA_DOMINIO) {
     // `dom(cuerpo, R)` significa «cuerpo, donde R ≥ 0».
     if (args.length !== 2) return null;
-    const cuerpo = deMathjs(args[0]), guarda = deMathjs(args[1]);
+    const cuerpo = deMathjsInterno(args[0], conservador), guarda = deMathjsInterno(args[1], conservador);
     if (cuerpo === null || guarda === null) return null;
     return condicionado(cuerpo, { tipo: "noNegativo", expr: guarda });
   }
@@ -198,13 +203,13 @@ function funcionAExpresion(n: Nodo): Expresion | null {
     if (args.length !== 2) return null;
     const param = desParen(args[0]);
     if (param.type !== "SymbolNode") return null;
-    const paso = deMathjs(args[1]);
+    const paso = deMathjsInterno(args[1], conservador);
     if (paso === null) return null;
     return familia(param.name, conjunto, paso);
   }
 
   // ── Funciones de verdad, las del catálogo ──
-  const hijos = args.map(deMathjs);
+  const hijos = args.map(n => deMathjsInterno(n, conservador));
   if (hijos.some((h) => h === null)) return null;
   const es = hijos as Expresion[];
 
@@ -214,7 +219,8 @@ function funcionAExpresion(n: Nodo): Expresion | null {
   if (nombre === "log10" && es.length === 1) return aplicacion("log", [es[0], entero(10)]);
   if (nombre === "log2" && es.length === 1) return aplicacion("log", [es[0], entero(2)]);
   // `pow(a,b)` es una potencia, no una aplicación: en el núcleo hay un constructor para eso.
-  if (nombre === "pow") return es.length === 2 ? potencia(es[0], es[1]) : null;
+  if (nombre === "pow") return es.length === 2 ? (conservador ? aplicacion("potenciaReal", es) : potencia(es[0], es[1])) : null;
+  if (nombre === "potenciaReal" && conservador) return es.length === 2 ? aplicacion(nombre, es) : null;
 
   const ficha = fichaDe(nombre);
   if (ficha === null) return null;
@@ -227,19 +233,34 @@ function funcionAExpresion(n: Nodo): Expresion | null {
  *
  * `null` no es un fallo: es la frontera de lo representable, dicha en voz alta. Quien llama se
  * queda con el camino de siempre, y por eso esta etapa no puede romper nada.
+ * @deprecated Compatibilidad heredada con heurística numérica; no es una entrada
+ * de confianza para certificados. Usar deMathjsConProcedencia o leerEntradaSimbolica.
  */
 export function deMathjs(n: Nodo): Expresion | null {
+  return deMathjsInterno(n, false);
+}
+
+/** Sin procedencia, incluso 1 o 0.5 son resultados aproximados posibles. No
+ * elevar cifras ni divisiones de enteros desconocidos a una prueba exacta. */
+export function importarMathjsSinProcedencia(n: Nodo): Expresion | null {
+  return deMathjsInterno(n, true);
+}
+
+function deMathjsInterno(n: Nodo, conservador: boolean): Expresion | null {
   switch (n.type) {
     case "ConstantNode":
-      return typeof n.value === "number" ? literal(numeroDeConstante(n.value)) : null;
+      return typeof n.value === "number" ? literal(conservador ? numFlotante(n.value) : numeroDeConstante(n.value)) : null;
     case "SymbolNode":
+      if (conservador && (n.name === "Infinity" || n.name === "NaN"))
+        return literal(numFlotante(n.name === "Infinity" ? Infinity : NaN));
+      if (conservador && n.name === "i") return null; // unidad compleja del lenguaje mathjs
       return esConstanteConNombre(n.name) ? constante(n.name) : simbolo(n.name);
     case "ParenthesisNode":
-      return deMathjs(n.content);
+      return deMathjsInterno(n.content, conservador);
     case "OperatorNode":
-      return operadorAExpresion(n);
+      return operadorAExpresion(n, conservador);
     case "FunctionNode":
-      return funcionAExpresion(n);
+      return funcionAExpresion(n, conservador);
     default:
       return null;
   }
@@ -355,7 +376,7 @@ function protegerBase(base: Expresion, nodo: Nodo): Nodo {
   const seguro =
     base.clase === "simbolo" ||
     base.clase === "constante" ||
-    (base.clase === "literal" && signoN(base.numero) >= 0 && esEnteroN(base.numero));
+    (base.clase === "literal" && esEnteroN(base.numero) && signoN(base.numero) >= 0);
   return seguro ? nodo : (new ParenthesisNode(nodo as never) as unknown as Nodo);
 }
 

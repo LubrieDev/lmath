@@ -1,13 +1,11 @@
-// ─────────────────────────────────────────────
-// mate · Polinomios de UNA variable sobre ℚ (PURO)
-// ─────────────────────────────────────────────
+// Polinomios de UNA variable sobre ℚ (PURO)
 //
 // Un polinomio es un array de coeficientes racionales EXACTOS, del término independiente hacia
 // arriba: `[−2, 0, 1]` es x²−2. Sobre esa representación se construye lo único que este motor
 // necesita de verdad: **contar y localizar las raíces reales sin equivocarse nunca**.
 //
 // ── Por qué Sturm y no «buscar cambios de signo» ──────────────────────────────────────────
-// Muestrear y mirar dónde cambia el signo es rápido, es lo que hace `analisis.ts` para el panel
+// Muestrear y mirar dónde cambia el signo es rápido, es lo que hace `solver/analisis.ts` para el panel
 // de una f(x) cualquiera, y tiene un fallo que aquí no es aceptable: **no sabe lo que no ha
 // visto**. Dos raíces más juntas que el paso de muestreo se pierden las dos (el signo entra y
 // sale entre dos muestras), y una raíz doble no cambia el signo en absoluto, así que es
@@ -237,7 +235,7 @@ export function raicesEnIntervalo(p: Polinomio, a: Racional, b: Racional): numbe
  * Cota de Cauchy: TODA raíz real (y compleja) cumple |x| < 1 + max|aᵢ/aₙ|.
  *
  * Es lo que hace que este motor no dependa de ninguna ventana. El buscador de raíces por
- * muestreo tiene que elegir un rango —`analisis.ts` usa [−10, 10], y una raíz en x=12 sencillamente
+ * muestreo tiene que elegir un rango —`solver/analisis.ts` usa [−10, 10], y una raíz en x=12 sencillamente
  * no existe para él—; aquí el rango lo dicta el POLINOMIO. Fuera de esta cota está demostrado
  * que no hay nada, así que buscar dentro de ella es buscar en todo ℝ.
  */
@@ -265,9 +263,9 @@ export interface RaizReal {
   readonly exacto: Racional | null;
 }
 
-/** Cuántas bisecciones se hacen antes de dar por aislada una raíz. 200 bisecciones estrechan el
- *  intervalo por 2⁻²⁰⁰, muchísimo más de lo que un `double` distingue: el tope solo existe para
- *  que una patología no cuelgue la nota. */
+/** Cuántas bisecciones se hacen antes de dar por aislada una raíz: estrechan el intervalo mucho
+ *  más de lo que un `double` distingue, y el tope solo existe para que una patología no cuelgue
+ *  la nota. */
 const MAX_BISECCIONES = 200;
 
 /**
@@ -394,11 +392,16 @@ function refinar(
   p: Polinomio, a0: Racional, b0: Racional
 ): { valor: number; a: Racional; b: Racional } {
   let a = a0, b = b0;
+  // El intervalo es SEMIABIERTO, (a, b]: `b` puede ser la raíz, `a` no. Si `b` es raíz exacta
+  // no hay nada que estrechar.
+  const sb = signo(evaluar(p, b));
+  if (sb === 0) return { valor: aNumero(b), a: b, b };
+  // `a` puede ser OTRA raíz —la bisección de aislamiento parte justo por los puntos medios, y
+  // uno de ellos puede caer en una raíz racional (0 en x³−3x)—. Devolverla aquí perdía la raíz
+  // de verdad del intervalo y duplicaba la vecina. Como `p` es libre de cuadrados, la única
+  // raíz de (a, b] es simple: a su izquierda el signo es el contrario que en `b`.
   const sa = signo(evaluar(p, a));
-  // Un extremo que ya es raíz exacta: no hay nada que estrechar.
-  if (sa === 0) return { valor: aNumero(a), a, b: a };
-  if (signo(evaluar(p, b)) === 0) return { valor: aNumero(b), a: b, b };
-  let signoA = sa;
+  let signoA = sa === 0 ? -sb : sa;
   for (let i = 0; i < MAX_BISECCIONES; i++) {
     const m = cociente(suma(a, b), rac(2n));
     const sm = signo(evaluar(p, m));

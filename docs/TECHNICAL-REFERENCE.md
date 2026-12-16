@@ -1,6 +1,6 @@
 # LMath — Internal Technical Reference
 
-**Technical guide for version 2.0.0.**
+**Technical guide for version 2.1.0.**
 
 This document describes the source tree **as it stands at one version**, and it is expected to
 go out of date: the plugin keeps growing, and a reference that claimed to be permanent would
@@ -9,20 +9,30 @@ change the code, change the section that describes it in the same pull request �
 only thing that keeps this file worth reading. Sections carry the paths they describe precisely
 so that a stale paragraph can be checked against the file it names.
 
-Reverse-engineered from the source tree. Every statement in this document is backed by code;
-file paths are given per section. Where something cannot be confirmed from the code, it is
-stated explicitly. This is a reference manual for the internals, not onboarding material — for
-how to build, test and contribute, see `CONTRIBUTING.md`.
+Reverse-engineered from the source tree, with implementation paths given per section.
+Historical measurements describe their recorded environment; numerical guards and supported
+fragments retain their stated limits. This is a reference manual for the internals — for
+how to build, test and contribute, see the [documentation index](README.md) and
+[CONTRIBUTING.md](../CONTRIBUTING.md). Focused [module guides](README.md#module-references)
+provide entry points into the sections below.
 
 **Coverage note.** §4.2b (domain restriction), §4.2c (declared parameters) and §18 (the math
 engine) described unpublished code through several drafts; **all three shipped in 1.4.0**, together
 with the sections they touch (§4.2, §4.4, §5.1, §5.2, §5.3, §5.6, §9.4, §10.2, §14, §15.1, §16.3).
 
-There is exactly **one** "in the tree but not in a release" caveat left, and it is large: **§19,
-the symbolic core (`src/CAS/`)**. That code is built, tested and deliberately kept out of the
-production path — it does not appear in `main.js`. Everything else in this document describes code
-that runs when you open a note. §19 says so again in its own heading, so a paragraph read out of
-context cannot mislead.
+**CAS migration boundary.** The replacement reader and structural normalizer in
+§19 are tested but are not the general production pipeline. The bounded polynomial
+derivative branch does use the exact reader, providers, verifier and writer; see
+the [CAS guide](modules/cas.md). Selected `CAS/api` helpers,
+including exact vector-constant handling, do run in production and contribute to
+`main.js`. A directory name alone does not establish runtime ownership.
+
+The 2.1.0 stabilization adds [exact/readable algebra and grouping](modules/algebra.md),
+parameterized calculus,
+[formula layout and lifecycle](development/ui-and-styles.md), fourteen interface languages,
+adaptive axis units and parenthesized graph headers. These focused guides carry
+the current policies and regression entry points; historical measurements below
+remain labeled with the version and environment that produced them.
 
 The v1.4.0 pass added §14 for the new `_vector` block — including §14.4 for what its ⓘ panel
 deduces — and §15.0 for the reorganised host layer, and updated the sections it touches (§1, §2,
@@ -30,10 +40,16 @@ deduces — and §15.0 for the reorganised host layer, and updated the sections 
 published blocks: the settings that now rebuild a block on the spot (§15.2), the redrawn `_trig`
 slider (§13.5), and the shared view toggle generalised to lists of formulas (§15.1). The v1.3.2
 pass had done the same for `_trig` (§13,
-§15.2, §15.3, §17). The engine-internals sections (§4–§12) were last revised for v1.2.4 and
-have not been re-audited since; they describe machinery neither `_trig` nor `_vector`
+§15.2, §15.3, §17). The engine-internals sections (§4–§12) originated in the v1.2.4 review
+and receive scoped corrections for later changes; they describe machinery neither `_trig` nor `_vector`
 uses — **except** where §18 corrects them: the numbers the panel shows for a system's solutions,
 and the `f(x)` of the crosshair on an explicit curve, no longer come from the traced geometry.
+The v2.0.2 pass updated the sections the BUG-001 fix touches (§4.2c, §4.4, §5.3, §15.4b, §18.2,
+§18.2b, §19.6): the domain reader folds constant arithmetic and reads a zero exponent (§18.2b),
+a new classifier veils a constant whose domain broke at a point (§4.4), the veil is recomputed on
+every slider move (§4.2c), both evaluation paths answer `0^0 = NaN` and honest infinities at the
+exact poles of the six direct trigonometric functions (§5.3), and the LaTeX scrollbar has a token
+of its own (§15.4b).
 
 **A correction, stated where it belongs.** Two things this document previously described as
 features of the geometry-reading design were defects, and §18 says so plainly: deriving a
@@ -46,6 +62,21 @@ Naming note: the codebase is written with Spanish identifiers and comments. This
 uses the actual identifiers (`Escena`, `ProveedorGeometria`, `despejar`…) so that text and
 code can be cross-referenced directly.
 
+## Contents
+
+| Area | Sections |
+|---|---|
+| Startup and input | [1. Overview](#1-system-overview), [2. Registration](#2-entry-point-and-block-registration--maints), [3. Block execution](#3-per-block-execution-pipeline), [4. Extraction and classification](#4-structural-extraction-and-classification) |
+| Current expression pipeline | [5. Symbolic layer](#5-the-symbolic-layer-ring-2), [6. Numerical oracles](#6-oracles--the-mathjs-boundary) |
+| Geometry and drawing | [7. Composition](#7-composition-root-srcengineappcomposicionts), [8. Providers and tracing](#8-geometry-production), [9. Scene and rendering](#9-scene-and-rendering), [10. Interaction](#10-interaction) |
+| Block subsystems | [11. Derivatives](#11-the-derivative-subsystem-_derivate), [12. Integrals](#12-the-definite-integral-subsystem-_integral), [13. Trig](#13-the-trigonometric-circle-subsystem-_trig-srctrig), [14. Vectors](#14-the-vector-notation-subsystem-_vector-srcvector) |
+| Host and contribution | [15. Presentation](#15-host-presentation-layer), [16. Tools and tests](#16-development-tooling-and-tests), [17. Invariants](#17-cross-cutting-invariants) |
+| Equation-based and replacement mathematics | [18. Math engine](#18-the-math-engine-srcmath), [19. Symbolic core](#19-the-symbolic-core--srccas--built-and-migrating-into-production) |
+
+For a shorter first read, use [runtime flows](development/runtime-flows.md) and
+the [module guides](README.md#module-references). Dated statements below describe
+their recorded release; present behavior is explicitly identified where it differs.
+
 ---
 
 ## 1. System overview
@@ -54,46 +85,52 @@ The plugin registers six Markdown code-block languages in Obsidian — `_graph`,
 `_system`, `_derivate`, `_integral`, `_trig`, `_vector` — and renders each
 block as a two-pane widget: a panel on the left and a Canvas-2D plane on the right.
 
-The first four are **graphing** blocks: a KaTeX formula panel and a plot with camera, zoom,
+The first four are **graphing** blocks: a MathJax formula panel and a plot with camera, zoom,
 pan and crosshair. `_trig` (added in 1.3.2, §13) and `_vector` (added in 1.4.0, §14)
-share the frame — container, panel box, column/floating split, palette, lifecycle — and
-**nothing else**: neither has a `Camara`, an `Escena`, a `ProveedorGeometria` or a tracer,
-because neither has a curve to sample. `_trig`'s left pane is a control surface rather than
+share the frame — container, panel box, column/floating split, palette, lifecycle.
+`_vector` also reuses `Camara` and the plane overlay. Neither uses `Escena`, a
+`ProveedorGeometria` or a tracer: their drawings are analytic. `_trig`'s left pane is a control surface rather than
 a formula showcase; `_vector`'s is a *list* of cards, one per line, and its plane is always
 present — dimmed with a reason when no line has numbers to draw (§14.5). When reading §4–§12,
 assume neither is involved.
 
 Internally the code is organized in **rings** (the term appears in
-`src/core/contracts/index.ts`), enforced purely by import discipline:
+`src/engine/contracts/index.ts`). Some boundaries are enforced by the
+[boundary suite](../tests/modules/frontera.test.ts); others rely on import discipline:
 
 | Ring | Content | mathjs? | Obsidian/DOM? |
 |---|---|---|---|
-| 0 | `src/core/contracts/*` — types only, zero logic, zero deps | no | no |
-| 1 | Numeric geometry: `src/core/{tracing,discovery,analysis,scene,rendering,interaction}`; plus `src/trig/{modeloTrig,exactosTrig,interaccionTrig,renderTrig}.ts` (§13); plus `src/vector/{renderVector,analisisVector}.ts` (§14) | no | Canvas 2D only (rendering/interaction) |
-| 1b | Math engine: `src/math/*` (§18) — exact rational arithmetic, real roots, elimination, systems. Depends on Ring 2 only to *read* an equation (`extraer.ts`); the arithmetic itself imports nothing | only in `extraer.ts` | no |
-| 2 | Symbolic/parsing layer: `src/parser.ts`, `src/evaluador.ts`, `src/core/parsing/*`, `src/core/fields/*`, `src/{latex,simplificar,despejar,despejeInverso,condiciones,derivar,integral,integrar,formatoExpr,analisis,degeneradas,constantes}.ts`; plus `src/trig/bloqueTrig.ts`, which compiles the written angle, and `src/vector/{bloqueVector,latexVector}.ts` (§14) | yes (quarantined) | no |
-| 3 | Host: `main.ts`, `src/host-obsidian/*`, `src/engines/obs-graph/GraphEngine.ts` | indirectly | yes |
+| 0 | `src/engine/contracts/*` — types only, zero logic, zero deps | no | no |
+| 1 | Numerical tracing/discovery and geometry analysis; scene/rendering/interaction; pure trig/vector models and drawing | Numerical algorithms do not parse mathjs nodes; selected symbolic planning helpers in `engine/analysis` use mathjs or delegate to `solver/` | Canvas and DOM in rendering/interaction adapters |
+| 1b | Math engine: `src/math/*` (§18) — exact rational arithmetic, real roots, elimination, systems. Selected readers, domain/branch analysis and implicit notable-point analysis use mathjs; rational/polynomial arithmetic stays separate | `extraer.ts`, `dominio.ts`, `ramas.ts`, `resolverSistema.ts`, `notablesImplicita.ts` | no |
+| 2 | Symbolic/parsing layer: `src/algebra/*`, `src/solver/*`, `src/engine/parsing/*`, `src/engine/fields/*`; plus `src/trig/bloqueTrig.ts`, which compiles the written angle, and `src/vector/{bloqueVector,latexVector}.ts` (§14) | yes (quarantined) | no |
+| 3 | Host: `main.ts`, `src/host/*` | indirectly | yes |
 
 Two hard quarantines follow from this:
 
-- **mathjs quarantine** — the geometry engine never touches mathjs. Expressions are compiled
+- **mathjs boundary** — numerical tracing and discovery do not interpret mathjs trees. Expressions are compiled
   into numeric *oracles* (`FuncionReal`, `CampoEscalar`, `Parametrizacion`) in
-  `src/core/fields/*`, and everything below consumes only those interfaces
-  (`src/core/contracts/oraculos.ts`).
-- **Obsidian quarantine** — only `main.ts`, `src/host-obsidian/*` and the legacy
-  `GraphEngine` import the `obsidian` package. The engine is framework-agnostic and fully
-  testable in Node (`tests/motor.test.ts`, `tests/zoom.test.ts` run with esbuild + node,
-  no DOM).
+  `src/engine/fields/*`, and everything below consumes only those interfaces
+  (`src/engine/contracts/oraculos.ts`).
+  `engine/analysis/potenciaNula.ts` and `cerosTrigAfines.ts` inspect expressions
+  for provider planning, and `analisisDerivada.ts` delegates to `solver/analisis.ts`.
+  The entire `engine/analysis` folder is therefore not a mathjs-free ring.
+- **Obsidian quarantine** — only `main.ts` and `src/host/*` import the
+  `obsidian` package. Numerical engine paths are framework-agnostic and tested in
+  Node (`tests/motor.test.ts`, `tests/zoom.test.ts` run with esbuild + node).
+  Browser rendering and event adapters still require DOM/canvas validation.
 
-There are **two rendering engines** for `_graph`:
+The four graphing blocks use `src/engine/` through
+`src/host/MotorExperimental.ts`. `_trig` and `_vector` use the same host adapter but
+have their own drawing paths; `_vector` also reuses the camera. The inactive
+`GraphEngine` and its WebGL helpers have been retired from the production tree and
+the entry point. The historical sampler remains in `tests/referencia/` for parity
+checks (§15.5).
 
-- The **new engine** (`src/core/` + host adapter `src/host-obsidian/MotorExperimental.ts`),
-  active for the four graphing blocks. `_trig` and `_vector` use the same host adapter
-  but not the engine.
-- The **legacy `GraphEngine`** (`src/engines/obs-graph/GraphEngine.ts`, WebGL-based), kept
-  intact as a fallback behind the compile-time flag `MOTOR_EXPERIMENTAL = true` in
-  `main.ts`. Only `_graph` can fall back; the comment in `main.ts` records that the
-  old `SystemEngine` (marching-squares) was removed with no way back.
+The [source map](SOURCE-MAP.md) describes the directory boundaries. `algebra/`
+and `solver/` contain the current symbolic implementation behind `CAS/api-legado`;
+the reorganization preserves the existing shared dependencies on `engine/parsing/`
+and does not activate the replacement reader or normalizer.
 
 ---
 
@@ -101,45 +138,63 @@ There are **two rendering engines** for `_graph`:
 
 `LMathPlugin.onload()` performs, in order:
 
-1. `cargarAjustes()` — loads persisted preferences via `loadData()`, copying **only** keys
+1. Registers the unload hook first: it sets `descargado` and closes the CAS host if one exists.
+2. `cargarAjustes()` — loads persisted preferences via `loadData()`, copying **only** keys
    that exist in `AJUSTES_POR_DEFECTO` and with matching types. This whitelist-merge exists
    because a retired setting (`simplificarAuto`) persisted forever under a naive spread
    merge; fossil keys found on disk trigger an immediate re-save with the filtered object
    (`cargarAjustes` in `main.ts`). It also calls `fijarIdioma()` before any UI text is produced, so the
    load notice and settings tab already appear in the stored language.
-2. Registers the settings tab (`PestanaAjustesLMath`, §15.2).
-3. `registrarFuenteLora(this)` without `await` — non-blocking font registration (§15.4).
-4. Creates one `MotorExperimental` per block type and registers the six
-   `registerMarkdownCodeBlockProcessor` callbacks. A **single string discriminant** selects
-   the mode; until 1.3.2 this was three positional booleans, which a fifth block would have
-   turned into `(false, false, ajustes, false, true)`:
+3. Registers the settings tab (`PestanaAjustesLMath`, §15.2) and the `css-change` listener that
+   invalidates the cached plot palette.
+4. Registers the six `registerMarkdownCodeBlockProcessor` callbacks and the reading-view
+   Markdown postprocessor for `_graph(...)` headers (`procesarCabecerasGraph`, §4.2d). Each
+   callback only forwards to `procesar(modo, …)`.
 
-   | Block | Construction | Meaning |
-   |---|---|---|
-   | `_graph` | `new MotorExperimental(this, "graph", ajustes)` | one curve |
-   | `_system` | `new MotorExperimental(this, "system", ajustes)` | N equations, N colors |
-   | `_derivate` | `new MotorExperimental(this, "derivate", ajustes)` | plot f′(x) |
-   | `_integral` | `new MotorExperimental(this, "integral", ajustes)` | plot integrand + shade ∫ₐᵇ |
-   | `_trig` | `new MotorExperimental(this, "trig", ajustes)` | unit circle, own renderer (§13) |
-   | `_vector` | `new MotorExperimental(this, "vector", ajustes)` | vector notation, one card per line, own renderer (§14) |
+**The engine is loaded on first use, not in `onload()`.** `main.ts` imports
+`MotorExperimental` and `InstanciaCASHost` with `import()` inside `cargarMotores()`, which
+the first block to render calls; the promise is memoized, so concurrent blocks share one load.
+Obsidian distributes a single `main.js`, so esbuild does not emit separate chunks: the engine
+subtree (mathjs, the symbolic path, renderers, block UI) stays in the same file, wrapped so that
+its module bodies are evaluated only when that `import()` runs. A vault with no LMath block open
+therefore never instantiates mathjs. When the load resolves, `cargarMotores()` creates the CAS
+host, starts `registrarFuenteLora(this)` without `await` (non-blocking font registration, §15.4)
+and builds one `MotorExperimental` per block type. A **single string discriminant** selects
+the mode; until 1.3.2 this was three positional booleans, which a fifth block would have
+turned into `(false, false, ajustes, false, true)`:
 
-   `ajustes` is a **live getter** (`() => this.ajustes`), not a snapshot, so a settings change
-   reaches every block without reloading the plugin. Since 1.4.0 it does not even wait for a
-   re-render: the tab notifies, and each mounted block tears itself down and remounts (§15.2).
-There is no step 5: the dev-console global that used to be installed here was removed in
-1.1.8 (§16.2).
+| Block | Construction | Meaning |
+|---|---|---|
+| `_graph` | `new MotorExperimental(this, "graph", ajustes)` | one curve |
+| `_system` | `new MotorExperimental(this, "system", ajustes)` | N equations, N colors |
+| `_derivate` | `new MotorExperimental(this, "derivate", ajustes)` | plot f′(x) |
+| `_integral` | `new MotorExperimental(this, "integral", ajustes)` | plot integrand + shade ∫ₐᵇ |
+| `_trig` | `new MotorExperimental(this, "trig", ajustes)` | unit circle, own renderer (§13) |
+| `_vector` | `new MotorExperimental(this, "vector", ajustes)` | vector notation, one card per line, own renderer (§14) |
+
+`ajustes` is a **live getter** (`() => this.ajustes`), not a snapshot, so a settings change
+reaches every block without reloading the plugin. Since 1.4.0 it does not even wait for a
+re-render: the tab notifies, and each mounted block tears itself down and remounts (§15.2).
+
+Unloading during that first load is handled at both ends: if `descargado` is already set when
+the import resolves, the CAS host is created closed, so a late session request fails instead of
+starting an orphan worker; and `procesar` returns without rendering when the plugin was unloaded
+while it awaited the engine.
+
+The dev-console global that used to be installed here was removed in 1.1.8 (§16.2).
 
 ---
 
 ## 3. Per-block execution pipeline
 
 `MotorExperimental.process(source, el, ctx)`
-(`src/host-obsidian/MotorExperimental.ts`) is the orchestration point. The complete flow
+(`src/host/MotorExperimental.ts`) is the orchestration point. The complete flow
 for a block render:
 
 `_trig` and `_vector` leave this flow **before it starts**: `process` dispatches to
 `procesarTrig` (§13) / `procesarVector` (§14) as its first act, so none of the stages below run
-for them — no equation split, no `ObjetoMatematico`, no composition root, no camera.
+for them — no equation split, no `ObjetoMatematico` and no curve composition root.
+`procesarVector` wires its own camera around the analytic drawing (§14.5).
 
 ```
 source (raw block text)
@@ -147,6 +202,8 @@ source (raw block text)
   ├─ modo === "trig"   → procesarTrig(source, el, ctx)   and return  (§13)
   ├─ modo === "vector" → procesarVector(source, el, ctx) and return  (§14)
   │
+  ├─ separarLimitesVista(source)              _graph view directive (§4.2d)
+  ├─ separarParametros(source)                declared parameters (§4.2c)
   ├─ dividirEcuaciones(source)                 structural split (§4.1)
   │     └─ visibles = all (system) | first (others)
   │        (a trailing {a ≤ x ≤ b} rides along inside each equation and is split off
@@ -158,7 +215,7 @@ source (raw block text)
   │     otherwise    : graficadas = visibles
   │
   ├─ LEFT PANEL  montarPanelLatex / montarPanelDerivada / montarPanelIntegral (§15.1)
-  │     └─ transformation pipeline → bloqueALatex → MarkdownRenderer.render ($$…$$, KaTeX)
+  │     └─ transformation pipeline → bloqueALatex → MarkdownRenderer.render ($$…$$, MathJax)
   │
   └─ RIGHT PANE (canvas)
         crearMotor / crearMotorSistema (composition root, §7)
@@ -209,13 +266,13 @@ cleanup there (`limpieza.register(...)` calls throughout `process`).
 
 ## 4. Structural extraction and classification
 
-A design principle repeated in `derivar.ts`, `integral.ts`, and `dividirEcuaciones.ts`:
+A design principle repeated in `solver/derivar.ts`, `solver/integral.ts`, and `dividirEcuaciones.ts`:
 **block structure is classified and extracted before anything reaches the algebraic
 parser**. Structural tokens (`d`, `dx`, `\int`, the `y` of an implicit relation, the
 `x(t)=` header of a parametric component) would otherwise be normalized into garbage
 symbols (`d*x`, `i*n*t`) that evaluate to NaN silently, or worse, get differentiated.
 
-### 4.1 Block → equations: `src/core/parsing/dividirEcuaciones.ts`
+### 4.1 Block → equations: `src/engine/parsing/dividirEcuaciones.ts`
 
 - Unwraps LaTeX environments generically (`\begin{cases}`, nested `\begin{aligned}`,
   `array` with column specs) from the outside in — precisely the format the plugin's own
@@ -233,7 +290,7 @@ symbols (`d*x`, `i*n*t`) that evaluate to NaN silently, or worse, get differenti
 This is deliberately the single choke point through which the graph, the panel, and the
 tracer all pass, so the three views can never disagree about what the block contains.
 
-### 4.2 Equation → `ObjetoMatematico`: `src/core/parsing/construirObjeto.ts`
+### 4.2 Equation → `ObjetoMatematico`: `src/engine/parsing/construirObjeto.ts`
 
 Classification order (order matters). Step 0 is the **domain restriction** (§4.2b): the trailing
 `{…}` group is split off before anything reads the equation, and applied to the object once it is
@@ -256,9 +313,9 @@ author wrote, and the panel needs it.
      the curve's real period (§4.5);
    - otherwise → **implicit** with `F(x,y) = (lhs)−(rhs)`.
 4. **Bare expression** — implicit `expr = 0` if it contains a free `y`
-   (`contieneYLibre`, `parser.ts`), else explicit `y = expr`.
+   (`contieneYLibre`, `algebra/parser.ts`), else explicit `y = expr`.
 
-The constructors compile the oracles immediately via `src/core/fields/*` (§6.2). The
+The constructors compile the oracles immediately via `src/engine/fields/*` (§6.2). The
 contract types `ObjetoRelacion` (inequalities) and `ObjetoSistema` exist in
 `contracts/modelo.ts` but **have no producer or provider**: `construirObjeto` never emits
 them and `crearProveedor` does not handle them. Systems are realized instead as N
@@ -268,7 +325,7 @@ contract surface only. (`restringirCampo` (§4.2b) forwards `gradiente` when it 
 restriction stays correct the day something starts emitting it; nothing produces one today, so that
 branch is dead code by design.)
 
-### 4.2b Domain restriction: `src/core/parsing/restriccionDominio.ts`
+### 4.2b Domain restriction: `src/engine/parsing/restriccionDominio.ts`
 
 The syntax of issue #1, and Desmos's: the interval goes in **braces at the end** of the
 expression — `\sin x {0 \leq x \leq 2\pi}`. `separarRestriccion` splits an equation into what is
@@ -358,7 +415,7 @@ Two consequences elsewhere, both about not lying:
 there the veto still veils the block (`admiteRestriccion` in `clasificarBloque`). The panel writes
 the interval as a tail, `,\quad 0 \le x \le 2\pi`, composed from the **pieces as written** (§5.6).
 
-### 4.2c Declared parameters: `src/core/parsing/parametros.ts`
+### 4.2c Declared parameters: `src/engine/parsing/parametros.ts`
 
 The second half of issue #1. `separarParametros(source)` splits a block into its parameters and
 what is drawn; `sustituirParametros(expr, params, valores)` puts the current values in.
@@ -380,7 +437,13 @@ in scope would push every parameterised `f(x)` onto the mathjs path — 2.3× to
 one case that recompiles most. Substituted, the engine still sees a one-variable function. The
 value is wrapped in parentheses: without them `A = -2` breaks `x^A`, and `A\sin x` stops being a
 product of two factors. Names are matched with lookarounds so `A` cannot bite inside `\Alpha` or
-`BA`, and are replaced longest-first.
+`BA`, and are replaced longest-first. The parentheses are not cosmetically neutral, though, and
+2.0.2 learned to read them: `A = 0` turns `Ax^{A-1}` into `x^{(0)-1}`, whose exponent is a
+*binary* minus of two constants, and a domain reader that only folded unary minus and division
+saw no negative power there — so the fidelity guardian (§18.2b) accepted the collapse
+`0·x^{(0)-1} → 0` and the block drew the line `y=0` through a point where the expression does not
+exist. The reader folds constant arithmetic now, which is what makes the two BUG-001 blocks
+classifiable at all (§4.4).
 
 **Greek names are atoms** (`GRIEGAS` in §5.2). Without that, `alpha` splits into `a*l*p*h*a` and
 the panel typesets `al{p}h{a}`. The short ones (`xi`, `mu`, `nu`, `chi`, `eta`, `rho`, `psi`) are
@@ -389,15 +452,22 @@ already evaluated to NaN — the change moves what is *typeset*, not what is dra
 fingerprint bank (§16.1) confirms it. Being an atom is **not** being supported: `\alpha` is still
 outside `COMANDOS_SOPORTADOS`, so writing it undeclared still veils the block.
 
-**In the host** (`process`): `escrito` (names) feeds the panel and the symbolic derivative;
-`paraMotor()` (substituted) feeds `crearMotor`/`crearMotorSistema` and the command veto. A live
+**In the host** (`process`): `escrito` (names) feeds graph/system formula labels;
+`paraMotor()` (substituted) feeds `crearMotor`/`crearMotorSistema`, the command veto,
+and calculus extraction before differentiation or integration. Calculus panels use
+the expression for the current values. A live
 `Map` holds the current values, so re-running `paraMotor` is all it takes for the plane to agree
 with the slider. Moving a slider **replaces `escena`** and leaves the camera alone — that is the
 point, since rebuilding the block (what a settings change does) would reset the view on every
 tick — then calls `programarRedibujo` + `programarFinal`, so the drag runs at interactive quality
 and refines 150 ms after release: the two-pass contract that already governs panning (§8.1), not a
 new one. Auto-framing is **not** repeated, or the view would chase the curve and nothing would
-appear to move.
+appear to move. Since 2.0.2 the same drag also **recomputes the veil** (§4.4): the classification
+is a closure over the live values, so a slider can carry the formula into a broken form
+(`tan(A)` reaching `A = 90`) or out of one, and the label follows in the same stroke instead of
+describing what was true when the block mounted. Under the veil the scene is rebuilt **empty** —
+a veiled function does not draw, and the one a BUG-001 value produces would be exactly the lying
+line the veil exists to deny.
 
 `recorridoDe(valor)` gives the slider its range: −10..10, stretched to contain a declared value
 outside it, with a step of range/1000. There is no syntax for the range yet, deliberately.
@@ -416,22 +486,80 @@ sliders carry state (where each handle sits) and rebuilding would reset it on ev
 which the handle diameter and its margin are derived, and an optional `decimales` — which also
 fixed an `aria-valuenow` that rounded to integers.
 
-Scope: `_graph` and `_system` only (`admiteParametros`). In `_derivate` the written
-function is classified *before* being derived, so a free `A` would veil the block first; in
-`_integral` the value of the integral would come out of an expression still holding the name.
-And a parameterised block shows the **geometric** ⓘ rather than the analytic one (§4.4): the
-analytic summary is built once, so it would describe the previous curve, while the geometric one
-reads the cached geometry and is recomputed on every final pass.
+**Current scope:** `_graph`, `_system`, `_derivate` and `_integral`. The host
+substitutes current values before extracting/classifying a derivative's original
+function or reading an integral's integrand and limits. Moving a slider recomputes
+the calculus result and its panel/diagnostic as well as replacing the scene.
+Already substituted derivative/integrand strings are not substituted a second
+time: a declared constant name must not reinterpret another parameter's value.
+Integral declarations may occur after the differential; the notation determines
+which names are reserved (§12.1). These paths supersede the original graph/system-only scope.
 
-### 4.3 Double sign `±`/`∓`: `parser.ts` + `src/core/parsing/dobleSigno.ts`
+Information panels use current-source accessors. System solutions and supported
+implicit notable points are computed from equations (§18), rather than inferred
+from visible branches. Parameterized explicit graphs retain their separate
+geometry-summary behavior; calculus information follows current parameter values.
+General quadrature, formula rendering and final tracing are deferred during
+integral slider interaction.
+
+### 4.2d Initial view: `src/engine/parsing/limitesVista.ts`
+
+`_graph(x1,x2:y1,y2)` supplies view limits in the Markdown fence header. The same header
+is read for every block with a plane (`MODOS_CON_CABECERA`: `_graph`, `_system`, `_derivate`,
+`_integral`), and its contents are a `;`-separated list: at most one range, one axis unit
+(`numbers`, `pi`, `both`, `auto`) and one of `lock`/`free`, in any order. Unknown or repeated
+options report the typed error `opcion`. `separarLimitesVista` returns them as `opciones`
+(`unidad`, `bloqueo`, each `null` when absent so the global setting applies).
+`host/cabeceraGraph.ts` reads it using `ctx.getSectionInfo`, handling backtick and
+tilde fences, list/quote prefixes and multiple graphs in the same section. Reading
+view retains parentheses in the code language, so `main.ts` also registers the
+module's postprocessor for those fences and routes each to its own block's motor; ordinary
+fences keep their existing route. Because the language class stops at the first space, the
+postprocessor recovers a header such as `_graph(-4,4:-3,2; pi)` from the section text (the
+first unused header of that block type that starts with the truncated class).
+`MotorExperimental` refreshes on header-only editor changes because Live Preview
+can reuse a widget with unchanged language and body. Listeners and scheduled frames
+are released with the render child. Without section information, reading view falls
+back to the language token (which cannot recover whitespace-separated arguments);
+Live Preview can only read body directives. No other file or active editor is guessed.
+
+`separarLimitesVista(source, cabecera)` accepts either the header or the legacy
+standalone `dom: xmin,xmax:ymin,ymax` body line, never both. It removes legacy
+directives before parameter/equation splitting. The bounds never enter mathematical
+compilation, the LaTeX panel or the analytic summary. It returns the cleaned source,
+optional `LimitesVista` (`domX`/`domY`), and a typed validation error.
+The host translates errors through `textos.limitesVista` using the classification veil.
+The original body and section context are retained for settings reloads.
+
+All four bounds must be finite numeric literals (scientific notation is accepted).
+Header endpoints are sorted per axis, so `3,-2` means `[-2,3]`, not a reversed axis;
+legacy `dom:` retains its strictly increasing requirement. Equal endpoints, overflowing
+spans/centres and centres indistinguishable from an endpoint are rejected. Expressions
+and parameter names are not evaluated. Other block modes retain their existing parsing.
+
+The host calls `Camara.fijarLimitesBase` before the first resize/render and skips automatic
+framing. The camera copies both ranges as its base: in numeric mode, home returns to those exact bounds,
+including off-centre ranges. With `bloquearLimites` (setting `bloquearLimites`, on by default,
+or the header's `lock`/`free`) every camera mutator — drag, pinch, wheel, ± animation, home
+animation, keyboard pan, rail follow and resize — ends in `acotarALimites`, which first shrinks
+the view around its centre by one common factor if it exceeds the (effective) base and then
+shifts it inside. Zooming in and panning inside remain free; without written limits the lock
+has no effect.
+In numeric-axis mode, resize preserves the current explored ranges and updates only
+pixel dimensions and DPR, allowing independent axis scales. In π and Both modes, the camera
+instead expands the initial rectangle to include all written bounds at a 1:1 scale;
+resize and home preserve that metric. These are view bounds: mathematical domain
+restrictions and parameter substitution keep their existing semantics.
+
+### 4.3 Double sign `±`/`∓`: `algebra/parser.ts` + `src/engine/parsing/dobleSigno.ts`
 
 `y = ±√(4−x²)` is a *family* of two functions. The pipeline handles it in three pieces:
 
 1. `normalizarEntrada` rewrites `\pm u`/`±u` into the unary sentinel `pm(u)` (and `∓` into
    `mp(u)`), delimiting the operand by the precedence of `+` (`convertirDobleSigno`,
-   `parser.ts`). The same sentinels are emitted by the even-power branch of the solver
+   `algebra/parser.ts`). The same sentinels are emitted by the even-power branch of the solver
    (§5.4).
-2. The sentinels are **evaluable**: `FUNCIONES_SIGNO` in `constantes.ts` gives them the
+2. The sentinels are **evaluable**: `FUNCIONES_SIGNO` in `algebra/constantes.ts` gives them the
    principal branch (`pm(u)=+u`, `mp(u)=−u`), so single-valued consumers (degeneracy
    classification, crosshair, integral value) don't collapse to NaN.
 3. The composition root expands them into the two real equations
@@ -442,12 +570,35 @@ reads the cached geometry and is recomputed on every final pass.
 
 ### 4.4 Degenerate functions and the veil
 
-`clasificarDegenerada` (`src/degeneradas.ts`) samples a compiled f over a wide range
+`clasificarDegenerada` (`src/algebra/degeneradas.ts`) samples a compiled f over a wide range
 (−1000…1000, 501 samples) plus a fine central strip, counting real / infinite / complex
 results. If **no** sample is real, the function is unplottable and classified:
 some ±∞ → *Indefinida*; some complex → *No definida en ℝ*; only NaN → *Indeterminada*.
 
-`clasificarBloque` (`host-obsidian/analysis/clasificacion.ts`) layers block-level labels
+Sampling answers "does it exist *anywhere*", and since 2.0.2 a second question follows it:
+`degeneradaPorSingularidad` (`src/algebra/degeneradas.ts`) asks whether the function is **one constant
+over a domain that broke at isolated points**. That is the family the sampler cannot see —
+`0·x^{-1}` is zero at every sample and still does not exist at the origin — and it is exactly
+what a slider produces when its value breaks the formula (BUG-001: `Ax^{A-1}` with `A=0`,
+`Ax^{A}` with `A=0`). The classifier reads the domain conditions and their provenance
+(§18.2b), keeps the breakpoints where a condition is actually violated, and then applies two
+filters that protect everything that was always drawable:
+
+- **A pole is not a veil.** Each broken point is probed at ±1e-3/±1e-6/±1e-9: if any probe
+  escapes past 1e8, the point is an asymptote and there is a curve to draw (`1/x`, `5/(x-5)`,
+  `tan x`). One pole anywhere vetoes the veil for the whole expression.
+- **A removable hole in a non-constant function is not a veil either.** `(x²−1)/(x−1)` breaks
+  at `x=1` with a *bounded* probe, but it equals `x+1` there — the drawn line minus a point is
+  the honest picture, so only if every finite sample agrees to a relative 1e-9 does the
+  expression count as constant.
+
+What survives both filters is veiled, and the label comes from the *provenance* of the broken
+condition, not from any number: an annihilated quotient or a negative power → *Indefinida*
+(`0x^{-1}`), a zero power → *Indeterminada* (`0·x^0`, and `y = 0^0` itself, which the sampler
+already catches since `0^0` evaluates NaN — §5.3). `degeneradaDeEcuacion`
+(`host/analysis/clasificacion.ts`) chains the two questions, sampler first.
+
+`clasificarBloque` (`host/analysis/clasificacion.ts`) layers block-level labels
 on top, in priority order. The two restriction labels come **first**, and in that order, because
 each is more specific than what follows and would otherwise be masked by a truer-sounding but
 less useful message:
@@ -465,9 +616,11 @@ less useful message:
 
 Steps 1 and 2 only run where restrictions mean something (`admiteRestriccion`). A non-null result
 renders the **veil**: a dark overlay with a formal label floating over a still-interactive plot.
-Core labels are produced in canonical Spanish and translated at the host boundary (§15.3).
+Since 2.0.2 the veil is **live** — the classification is a closure over the sliders' current
+values, re-run on every drag (§4.2c), and the scene under it is empty. Core labels are produced
+in canonical Spanish and translated at the host boundary (§15.3).
 
-### 4.5 Polar period: `src/core/parsing/periodoPolar.ts`
+### 4.5 Polar period: `src/engine/parsing/periodoPolar.ts`
 
 The parametric tracer walks the whole parameter domain, so a polar curve is complete only
 if the domain covers a full period. For r built from circular trig with θ-affine arguments,
@@ -480,10 +633,15 @@ and capped at `MULT_MAX = 60`; anything unverifiable falls back to `[0, 2π]`. E
 
 ## 5. The symbolic layer (Ring 2)
 
-### 5.1 Input normalization: `src/parser.ts`
+### 5.1 Input normalization: `src/algebra/parser.ts`
 
 `normalizarEntrada(raw)` converts LaTeX/Unicode input to mathjs syntax through an ordered
-sequence of passes. The order is load-bearing; the main stages:
+sequence of passes. The order is load-bearing.
+
+The normalized string is cached by exact raw input in a bounded LRU (§5.7).
+Cache hits skip these passes; misses run the same ordered normalization.
+
+The main stages:
 
 1. Unicode: `π→pi`, `θ→theta`, Unicode radicals `√ ∛ ∜` (wrapping the following *factor*,
    including an attached exponent, so `√x²` becomes `sqrt(x^2)` = |x|), `· × ÷`, vulgar
@@ -496,14 +654,21 @@ sequence of passes. The order is load-bearing; the main stages:
 4. `\left/\right` removal; floor/ceil pairs → `floor()/ceil()`; absolute-value bars →
    `abs()` via a stack-based scanner (bars are ambiguous — no regex; a bar *closes* iff
    an `abs(` is open and the previous significant char ends an operand).
+   Right after `\left/\right` go, a command glued to a letter gets a space in front of it
+   (`a\sin(x)` → `a \sin(x)`). Every later pass that converts a command would otherwise fuse
+   it with the letter: `a\sin(x)` became `asin(x)`, the arcsine, and `x\ln(x)` a `xlogNat`
+   nothing recognises. It runs after the delimiters so `x\left(t\right)` stays the component
+   `x(t)` and `\sin\left(30\right)` keeps its degree reading; after a digit it is not needed.
 5. Inverse trig normalization (`arcsin`, `sin⁻¹`, `sin^{-1}` → `asin`), **before** the
    function-power rule so `^{-1}` isn't read as a power.
 6. Function powers `\tan^{2}(x)` → `(tan(x))^{2}` (`convertirPotenciaFuncion`), resolving
    the ambiguity against `tan(x^2)`; argument must be grouped in `()` or `{}` (the latter
-   is what KaTeX/MathLive editors emit).
+   is what MathJax/MathLive editors emit).
 7. Fractions `\frac{..}{..}` → `(..)/(..)` with balanced-brace recursion; fractional
-   exponents `x^{m/n}` → `nthRoot(x^m, n)` (real root for negative bases where defined,
-   and it renders back as a radical); `^{…}` → `^(…)` recursively.
+   exponents `x^{m/n}` reduce the signed fraction before conversion to a real root
+   or its reciprocal. A bare `x^\frac{m}{n}` retains the whole exponent. ASCII
+   rational powers use the same real domain in both compilers; decimals are not
+   inferred to be fractions. Other `^{…}` groups become `^(…)` recursively.
 8. Logarithms — every spelling normalises to the single internal form `log(u, base)`:
    `\log_{b}{u}` → `log(u, b)`, a **base-less** `log(u)` → `log(u, 10)` (decimal, as taught
    and as on a calculator), and `\ln`/bare `ln` → `log(u, e)`. Writing the base is what makes
@@ -533,7 +698,7 @@ sequence of passes. The order is load-bearing; the main stages:
     are untouched (`normalizarTrigonometria`).
 
 Everything the residual sweep would silently destroy is guarded by
-`comandosNoSoportados(raw)` (`parser.ts`): a **whitelist** (`COMANDOS_SOPORTADOS`) of
+`comandosNoSoportados(raw)` (`algebra/parser.ts`): a **whitelist** (`COMANDOS_SOPORTADOS`) of
 commands the pipeline actually resolves. Any other `\cmd` in the raw source makes the host
 show the "Unsupported symbol" veil instead of a silently empty plot (and, in
 `_derivate`, instead of a *false* derivative of letter soup). `\\` is neutralized first
@@ -546,7 +711,7 @@ where `y \le x` was veiled and `y ≤ x` came out blank. Two exemptions: `->` an
 neutralized first (in `_vector` the `>` is an arrowhead, §14.1), and a **valid domain
 restriction never reaches here**, because the host strips it before asking (§4.2b).
 
-### 5.2 Implicit multiplication: `src/core/parsing/productoImplicito.ts`
+### 5.2 Implicit multiplication: `src/engine/parsing/productoImplicito.ts`
 
 `insertarProductoImplicito` runs on the *normalized* string and inserts the `*` users omit
 (`3xy → 3*x*y`, `x(x+1) → x*(x+1)`, `xsin(x) → x*sin(x)`), while preserving: known function
@@ -558,10 +723,12 @@ used everywhere: the compiled form is always
 engine all share the same two-step normalization, which is why they can never disagree
 about what an expression means.
 
-### 5.3 Evaluation: `src/evaluador.ts` + `src/constantes.ts`
+### 5.3 Evaluation: `src/algebra/evaluador.ts` + `src/algebra/constantes.ts`
 
-`compilarExpresion` parses+compiles once and returns a closure that evaluates against a
-scope, injecting three shims on every call:
+`compilarExpresion` parses and rewrites once, compiles the tree, prepares injected
+bindings, and returns a closure that evaluates against a fresh copy of the supplied
+scope. Scalar trees copy only the bindings referenced by the rewritten AST; other
+nodes and unknown functions keep the full injected scope. The shared definitions include:
 
 - `FUNCIONES_INVERSAS_EXTRA` — `acsc/asec/acot` (mathjs lacks them). `acot` uses the
   continuous convention `π/2 − atan(x)` (range (0, π)) rather than `atan(1/x)`.
@@ -569,9 +736,47 @@ scope, injecting three shims on every call:
   typed-function dispatch, preserving the epsilon correction (values within 1e-12 relative
   of an integer round to it).
 - `FUNCIONES_SIGNO` — the `pm/mp` principal branch (§4.3).
+- `FUNCIONES_TRIG_GUARDADAS` — the six direct trigonometric functions with **honest poles**
+  (below).
 
-Any evaluation error returns NaN. This evaluator is shared by both engines and every
-symbolic module, so all of them recognize exactly the same function set.
+Before compiling, the AST is rewritten once (`reescribirNodos`): literal rational
+powers become `powr(base, numerator, denominator)` and other `a ^ b` nodes become
+`powg(a, b)`. Every unary `tan/sec/csc/cot/sin/cos(u)` becomes its `*G` twin. The rewrite exists
+because two operations lie in floating point exactly where their value does not exist, and both
+lies drew curves:
+
+- **`0^0`** — mathjs's `pow` returns 1; the motor's `potenciaReal`
+  (`algebra/compilador.ts`, shared by both paths) returns NaN. This is what makes `y = 0^0`
+  classify *Indeterminada* and `Ax^{A}` with `A=0` lose its fake value at the origin (§4.4).
+- **A trigonometric pole** — `Math.tan(π/2)` is not infinity but the residue `1.633e16`, and
+  `1/Math.sin(π)` is `8.2e15`; `tan(A)` with `A=90` drew that residue as a line off-screen. The
+  guarded functions return `+Infinity` at the pole and the **exact zero** at the zero (`sin(π)`,
+  `cos(π/2)` — so `1/cos(π/2)` is a division by zero, not by `6.1e-17`). Detection reads the
+  *argument* with a deliberately narrow window, 1e-12 turns of π: the float of an exact pole
+  (`90·π/180`, `π/2`, `3π/2`…) sits ~1e-16 from it, while `localizarPolos` probes at ±1e-9
+  expecting *finite* huge values — a wider window ate those probes and the zoom-out regression
+  suite caught it. Legitimate near-misses (`tan(89.99)` ≈ 5729) are untouched.
+
+The native compiler (`algebra/compilador.ts`) consumes the same tables by original name, so the
+differential validation that gates the fast path compares guarded against guarded and still
+passes. With honest poles, everything downstream classifies for free: the degeneracy sampler
+counts `±∞` → *Indefinida* (§4.4), the tracer breaks the segment as an asymptote, and
+`evaluarConstante` answers `null` — a pole is not a number, so `A = tan(90)` declares nothing.
+
+Rewriting visits children before replacing their parent, preserving the same guards in
+`sin(u^0)` and `tan(u)^2`. Absolute value also has a real-only guard: `abs(sqrt(-1))`
+returns NaN, so an intermediate complex result cannot become a plotted real value through
+its modulus. The fast compiler follows the same rule. Its remainder keeps mathjs's
+`a mod 0 = a` convention, and `nthRoot` defaults to index 2 and rejects index 0.
+
+`log` also uses a real guard: its argument must be positive and its base finite,
+positive and different from one. Invalid bases remain NaN through composition,
+including `1/log(x,0)`. Literal rational powers use the reduced numerator and
+denominator from `algebra/potenciaRacional.ts` to preserve negative real branches.
+
+Evaluation errors return NaN; parsing/compilation errors can still throw before a
+closure is returned. This evaluator serves the current plotting and legacy
+symbolic consumers; the certified CAS has its own bounded supported fragment.
 
 `evaluarConstante(expr)` is the shortcut for the places where an expression is not a curve but a
 **value**: the endpoint of an interval (§4.2b), the angle of an `_trig`, the component of a
@@ -584,21 +789,22 @@ the same six lines until this function existed.
 
 ### 5.4 Transformations: simplify / solve-for-y / derivative
 
-These three modules share a common architecture: they transform user text into a
-**re-parseable mathjs string** (what the engine plots), derive LaTeX only through the
-shared typographic pipeline (§5.6), and guard every algebraic rewrite with a **numeric
-equivalence check** so a formal simplification can never change the plotted function.
+The legacy paths transform user text into a **re-parseable mathjs string** (what
+the engine plots), use the shared typographic pipeline (§5.6), and apply numeric
+value/domain checks to candidate rewrites. These checks reject known mismatches;
+finite sampling is not a proof over the whole domain. The admitted polynomial
+derivative branch instead requires independent symbolic verification and writes
+its verified coefficient vector (§11).
 
-**`src/formatoExpr.ts`** is the shared algebra toolkit:
+**`src/algebra/formato.ts`** is the shared algebra toolkit:
 
 - Term/factor flattening (`terminos`, `factores`) with two serialization orders:
   `renderTerminos` (positives first) and `renderCanonico` (variables before constants for
   polynomials; falls back to positives-first when transcendental functions appear). Both
   are format-idempotent, which is what makes "this transformation changed nothing"
   detectable and makes Simplify-after-Solve a no-op.
-- **The `rationalize` quarantine**: `rationalize` (mathjs) is the only operation in the
-  project capable of freezing Obsidian's main thread — its cost is superexponential in the
-  number of monomials produced by naive expansion (measured table in the file header:
+- **The `rationalize` quarantine**: mathjs rationalization has historically blocked
+  Obsidian's main thread on large expansions (measured table in the file header:
   `(x+y)^4` = 1.4 s; `(x²+y²−1)³` never terminates). `costeExpansion` computes that monomial
   count in O(tree), and `rationalizeSeguro` refuses anything above `LIMITE_EXPANSION = 16`.
   It is the *only* call site of `rationalize` in the project. The guard is deterministic
@@ -613,7 +819,7 @@ equivalence check** so a formal simplification can never change the plotted func
   (`d/dx 3^x` = `ln 3·3^x`, not `1.0986…·3^x`) and moves log factors to the end of products
   to avoid LaTeX gluing.
 
-**`src/simplificar.ts`** — `simplificarExpr` = `rationalizeSeguro` for polynomials, else
+**`src/algebra/simplificar.ts`** — `simplificarExpr` = `rationalizeSeguro` for polynomials, else
 `simplify` with extra whole-ℝ rules. Logarithms: `log(e^n)→n` and `log(e)→1`, each in **both**
 spellings — the one-argument form mathjs itself produces internally, and the explicit
 `log(u, e)` the plugin's own modules emit, which is required now that a base-less `log` reads
@@ -627,7 +833,7 @@ fraction (depth ≥ 2), flatter candidates (the user's original form, the combin
 form) compete by (depth, length) and only a numerically equivalent winner is adopted.
 Parametric component declarations are simplified body-only (`x(t) = <simplified>`).
 
-**`src/despejar.ts`** — solve-for-y. Additive strategy: everything to
+**`src/solver/despejar.ts`** — solve-for-y. Additive strategy: everything to
 `D = lhs − rhs`, terms without `y` move to the other side. Strategies in order for a single
 y-term: pure linear (`c·y`), integer power `y^n` (odd → `nthRoot`; even → `pm(√·)`),
 n-th root of y (invert by raising to n), `abs(y)^e` (two ± branches; handles `1/|y|` in both
@@ -644,7 +850,7 @@ means "solved as far as possible, honestly".
 
 Four further strategies are **rewrites of the equation** rather than inversions of one
 layer, and each re-enters the solver on the result (`despejarAnidado`, depth-capped; every
-rewrite strictly reduces the tree, so the recursion terminates on its own):
+rewrite may re-enter an earlier strategy; structural progress is not guaranteed):
 
 - **Structural inversion** (`despejePorInversion` + `pelarCapa`) peels the outermost
   operation and applies its exact inverse to the other side, recursing into the child that
@@ -667,6 +873,10 @@ rewrite strictly reduces the tree, so the recursion terminates on its own):
   `A=B ⟺ A²=B²` **and** `B≥0` — so every step records its guard, and the guards are
   rewritten in terms of `x` by substituting back what later steps determined.
 
+The shared depth cap in `despejarAnidado` bounds this recursion across strategies.
+Exhaustion preserves a partial result, and the counter is released after failure
+or success. Do not replace the cap with an assumption that each rewrite decreases size.
+
 Because the last three can gain solutions the original never had (a cleared denominator is
 defined where the original is `0/0`; squaring adds a branch), their results are validated
 **branch by branch** (`solucionValida` over `expandirDobleSigno`, so what is checked is
@@ -674,9 +884,12 @@ exactly what the engine will draw) against the equation *as it was before the re
 branch emptied by its own domain guard is not a failure; a branch that contradicts the
 equation drops the whole solution back to partial. This is also why a removable hole
 (`\frac{y^2-4}{y+2}=x`, missing its point at `x=-4`) is left unsolved rather than stated
-more loosely than it is true: the `dom` sentinel expresses `≥ 0` and has no way to say `≠`.
+more loosely than it is true: these solver strategies cannot preserve every exclusion
+through their generated `c(x) ≥ 0` guards. This is a limit of those strategies, not
+of every sentinel use: compatibility differentiation uses `dom(d, 0/u)` to preserve
+recognized `u ≠ 0` restrictions (§11).
 
-**`src/condiciones.ts`** — the condition simplifier. Guards are emitted one at a time (one
+**`src/solver/condiciones.ts`** — the condition simplifier. Guards are emitted one at a time (one
 per restricted-range layer, one per squaring step) but they are a *system* of inequalities
 over the same `x`. `simplificarCondiciones` resolves each `c(x) ≥ 0` by its **sign table**
 — the zeros of numerator and denominator split the line into constant-sign runs, so
@@ -692,9 +905,9 @@ roots deflate them. Everything else returns `null` and the caller keeps the guar
 the failure mode is "I don't simplify", never "I simplify wrongly". It is **presentation
 only** — the engine keeps evaluating the original `dom` guards, so nothing plotted changes.
 
-**`src/derivar.ts`** — described in §11.
+**`src/solver/derivar.ts`** — described in §11.
 
-### 5.5 Numeric analysis of f(x): `src/analisis.ts`
+### 5.5 Numeric analysis of f(x): `src/solver/analisis.ts`
 
 The classic analysis used by the ⓘ summary of explicit curves (host-side) and by the
 legacy engine: a fixed-range scan (x ∈ [−10, 10], 1000 steps) producing:
@@ -713,13 +926,12 @@ legacy engine: a fixed-range scan (x ∈ [−10, 10], 1000 steps) producing:
   `tieneTrigonometria` is a lexical test for direct trig *calls* (lookbehind excludes
   `asin`/`sinh`; accepts digits before, for implicit products like `2sin(x)`). A trig
   function with ≥3 events oscillates ⇒ "infinitely many"; >20 events ⇒ "too many".
-  `construirPuntosNotables` merges coincident markers within a world-space tolerance.
 
 Note the parallel system: the *new* engine computes notable points **from geometry**
-(§8.5), not from this module; `analisis.ts` remains the analytic path for explicit
+(§8.5), not from this module; `solver/analisis.ts` remains the analytic path for explicit
 `_graph` summaries (`montarBotonInfo`) and the legacy engine.
 
-### 5.6 LaTeX presentation: `src/latex.ts`
+### 5.6 LaTeX presentation: `src/algebra/latex.ts`
 
 One pipeline for everything the panel shows:
 `normalizarEntrada → insertarProductoImplicito → parse → ordenarPolinomioDescendente →
@@ -756,42 +968,68 @@ toTex(OPCIONES_TEX) → limpiarTex`.
   (same detection criterion as `construirObjeto`, so panel and plot always agree), bare
   expressions with free `y` as `expr = 0`, everything else as `f(x)=…`. Empty input
   renders the `\text{[...]}` placeholder (mathjs's `parse("")` yields the node
-  `undefined`, which KaTeX would typeset as italic letters).
+  `undefined`, which MathJax would typeset as italic letters).
+
+---
+
+### 5.7 Native compilation and bounded preparation reuse
+
+`algebra/compilador.ts` parses the normalized expression and builds a tree of
+numerical closures, with at most two bound variables (`MAX_VARIABLES = 2`).
+It does not emit JavaScript source or invoke `new Function`. Supported numeric
+operators and functions use the engine's real-power, logarithm, root, remainder
+and trigonometric conventions. Unsupported nodes or symbols decline to mathjs.
+Before accepting a native closure, `compilarNativo` compares it with the guarded
+mathjs evaluator at fixed probe points. This is a compatibility guard, not a proof
+over the entire domain; mathematical regressions must also cover unsampled points.
+
+`algebra/evaluador.ts` reuses only successfully validated native closures. Function
+and field caches are separate, keyed by the complete expression and ordered
+variable names. Public wrappers remain distinct and read current arguments;
+general mathjs closures, mutable return values and numerical outputs are not cached.
+`algebra/parser.ts` separately caches immutable normalization results by raw text.
+Each `CacheAcotada` retains at most 128 entries and skips keys longer than 4096
+UTF-16 code units. These limits bound retained entry count/input length, not exact
+heap bytes. See [performance](development/performance.md) for measured workloads.
 
 ---
 
 ## 6. Oracles — the mathjs boundary
 
-### 6.1 Contracts: `src/core/contracts/oraculos.ts`
+### 6.1 Contracts: `src/engine/contracts/oraculos.ts`
 
 - `FuncionReal.eval(x)` — non-finite return means "outside the real domain".
 - `CampoEscalar.eval(x,y)` — same convention; optional `gradiente` is declared but no
   implementation provides it (consumers use finite differences).
 - `Parametrizacion.eval(t)` + `dominio` + optional `periodica`.
 
-### 6.2 Implementations: `src/core/fields/*.ts`
+### 6.2 Implementations: `src/engine/fields/*.ts`
 
-Thin adapters over `compilarFuncion`/`compilarExpresion` that coerce any non-number
+Thin adapters over `compilarFuncion`/`compilarCampo` that coerce any non-number
 (mathjs Complex, errors) to NaN. `crearParametrizacionPolar` performs the polar→Cartesian
 conversion `(r cos θ, r sin θ)` — this is why polars need no dedicated provider or tracer.
 A non-compilable expression yields a constant-NaN oracle (empty plot) instead of throwing.
 
 ---
 
-## 7. Composition root: `src/core/app/composicion.ts`
+## 7. Composition root: `src/engine/app/composicion.ts`
 
-The only module that knows concrete implementations. `crearProveedor(objeto)` is the
+The composition root knows the concrete provider implementations. `crearProveedor(objeto)` is the
 dispatcher; the implicit branch encodes the engine's strategy ladder:
 
 ```
 implicita:
+  0a. recognized affine repeated sine/cosine zeros → ProveedorCerosTrigAfines (bounded clipped line family)
+  0b. supported positive polynomial power = 0      → select provider for equivalent base equation
   1. tienePolos(F) && despejarRamas(F)          → ProveedorImplicitoSeparable        (y = f(x) branches)
   2. same on the transposed field F(y,x)        → ProveedorImplicitoSeparable(transpuesta)
   3. separarTrigY(F)                            → ProveedorImplicitoPeriodico        (y = T⁻¹(g(x)) + k·P)
   4. same transposed                            → ProveedorImplicitoPeriodico(transpuesta)
   5. ramasMonomioY(F) (1/|y|, 1/y, 1/y², |y|)   → ProveedorImplicitoSeparable
   6. same transposed                            → ProveedorImplicitoSeparable(transpuesta)
-    7. fallback                                   → ProveedorImplicitoRasterizado (generic discovery + continuation wrapped with pixel marching squares)
+  7. single-valued despejeExplicito(source)       → ProveedorExplicito (retains domain guards)
+  8. validated axis periods                     → ProveedorImplicitoTeselado (generic continuation when zoomed in)
+  9. fallback                                   → ProveedorImplicitoRasterizado (generic discovery + continuation wrapped with pixel marching squares)
 parametrica | polar                             → ProveedorParametrico
 explicita                                       → ProveedorExplicito
 ```
@@ -803,9 +1041,9 @@ grid discovery loses thin/asymptote-hugging/periodic families when zooming out).
 conics stay on continuation, which handles vertical tangents that ±√ branches cannot.
 
 For very dense implicit fields, the final fallback is now a viewport-aware rasterizer:
-`src/core/providers/ProveedorImplicitoRasterizado.ts` probes the field frequency and,
+`src/engine/providers/ProveedorImplicitoRasterizado.ts` probes the field frequency and,
 when the curve is too oscillatory for continuation, produces `Rama`s from pixel-level
-marching squares in `src/core/tracing/raster/marchingSquares.ts`.
+marching squares in `src/engine/tracing/raster/marchingSquares.ts`.
 `ProveedorConCache( ProveedorSinPuntosEje?( ProveedorUnion?( base ) ) )` — the axis-point
 filter only in `_system`, the union only for double-sign families.
 
@@ -829,8 +1067,9 @@ of the implicit provider only (comment block in `proveedor.ts`).
 
 `Geometria` = `{ramas, singularidades, puntosNotables, asintotas}`
 (`contracts/geometria.ts`). A `Rama` is a connected polyline in world coordinates stored as
-an interleaved `Float64Array` plus: `cerrada` (closed loop), `calidad` (all current tracers
-emit `"best-effort"`; `"exacta"` is reserved for a future certified mode), and optional
+an interleaved `Float64Array` plus: `cerrada` (closed loop), `calidad` (numerical tracers
+emit `"best-effort"`; `ProveedorCerosTrigAfines` emits `"exacta"` for recognized analytic
+zero lines clipped to the viewport using floating-point coordinates), and optional
 `parametro` — intrinsic-parameter samples aligned 1:1 with vertices. **`parametro` is the
 key interaction contract**: it is x for explicit-like branches, absent for
 parametric/polar/continuation branches, and its presence is what enables the per-x
@@ -842,11 +1081,11 @@ style screen deviation), `pasoMaxPx`, and `pasada`. `Escena.actualizar` fixes it
 numerically; the explicit tracer and continuation encode their thresholds as internal
 pixel constants (`SALTO_PX_MAX = 8`, `PASO_PX_FINAL = 2.5`, …).
 
-### 8.2 Tracers: `src/core/tracing/`
+### 8.2 Tracers: `src/engine/tracing/`
 
-**`TrazadorExplicitoAdaptativo`** (`explicit/`) — the _graph sampler *extracted* behind
-the contract, behaviorally identical to the shared legacy sampler (§15.5; the test suite
-enforces parity). Uniform coarse sampling (1000–2000 samples interactive, 2000–8000 final,
+**`TrazadorExplicitoAdaptativo`** (`explicit/`) — the _graph sampler extracted behind
+the contract, with historical sampler comparisons (§15.5) and additional pole/domain
+regressions for subsequent fixes. Uniform coarse sampling (1000–2000 samples interactive, 2000–8000 final,
 density tied to pixels: `⌊width·20⌋` and `⌊width·50⌋` clamped to those ranges) + recursive
 refinement of any interval whose screen jump exceeds 8 px (skipping intervals entirely
 off-screen on the same side), with depth 12 (interactive) / 18 (final). Key mechanisms:
@@ -876,8 +1115,14 @@ off-screen on the same side), with depth 12 (interactive) / 18 (final). Key mech
   the singularity. Detected poles force refinement and branch cuts. The strict `<`/`>` in
   the local-max test matters: step-function plateaus previously triggered hundreds of
   ternary searches per frame (~1 s/frame).
-- **Pole vs overflow**: an Infinity that never returns to finite toward the domain border
-  is numeric overflow (x^1000), not a pole (`esOverflowPersistente`).
+- **Pole vs overflow**: persistent numerical infinity toward the domain border can
+  indicate overflow (`x^1000`). An all-NaN scan alone is insufficient: a restricted
+  real domain can produce the same scan. Observed infinity at a finite-domain border
+  is retained as pole evidence even when a slowly diverging finite tail fails the
+  growth heuristic. The tracer also probes a zero crossing inside intervals, so
+  `0.01*x^(-0.0218)` keeps its near-vertical branch at x=0. This is the slider state
+  `A=0.01`, `B=-2.18` of `Ax^{AB}`; [tracing regressions](../tests/modules/trazado.test.ts)
+  cover the branch, sign, overflow and domain-hole distinctions.
 - **Pole emission**: finite endpoints are emitted *raw* (never clipped — the crosshair and
   rail read true y values; visual clipping belongs to the renderer), then a synthetic
   vertex at `yTop/yBot` = one view-height beyond the border makes the stroke climb the
@@ -926,7 +1171,7 @@ infinity nor fragment into micro-branches. Domain-hole borders are bisected (24 
 A single un-cut branch whose endpoints coincide on screen is marked `cerrada`. Emits no
 `parametro` (t ≠ x would corrupt per-x readers).
 
-### 8.3 Providers: `src/core/providers/`
+### 8.3 Providers: `src/engine/providers/`
 
 - **`ProveedorExplicito`** — direct to the explicit tracer; extras (notable points,
   asymptotes) only on the final pass. `salida:"x"` components are traced in a transposed
@@ -965,7 +1210,7 @@ A single un-cut branch whose endpoints coincide on screen is marked `cerrada`. E
 - **`ProveedorUnion`** — compositor for the ± family (§4.3): concatenates geometries under
   one `objetoId`.
 
-### 8.4 Discovery: `src/core/discovery/sampled/DescubrimientoMuestreado.ts`
+### 8.4 Discovery: `src/engine/discovery/sampled/DescubrimientoMuestreado.ts`
 
 Grid sampling of F over the viewport (coarser grid on the interactive pass), emitting a
 seed on every cell edge with a sign change. `cruceReal` filters pole jumps (+∞→−∞ across a
@@ -990,10 +1235,12 @@ Singularity classification is not implemented — `singularidades` is always `[]
 continuation tracer ignores its `_singularidades` parameter (it detects trouble locally
 instead).
 
-### 8.5 Geometry-based analysis: `src/core/analysis/`
+### 8.5 Geometry-based analysis: `src/engine/analysis/`
 
-All interaction and reporting in the new engine reads the traced `Rama`, never the
-formula ("the analysis reads the geometry" — stated in several headers):
+The following geometry readers inspect traced `Rama` objects. They supply
+interaction and visual markers; equation-based panels and eligible explicit
+readouts use the separate mathematical paths in §18. Symbolic provider-planning
+helpers also live in this folder (§1), so its directory name is not an import guarantee:
 
 - **`puntosNotablesDeRama.ts`** — roots (sign change interpolation; isolated exact zeros
   vs plateaus, with duplicate-sample echo skipping so the circle's tangent touch at (±3,0)
@@ -1019,7 +1266,7 @@ formula ("the analysis reads the geometry" — stated in several headers):
   `curvaConBlowupVertical` (detects edge-of-domain blow-ups the tracer doesn't mark as
   formal asymptotes: branch endpoint at an *interior* x, off-screen |y|, near-vertical
   approach).
-- **`interseccionesRamas.ts`** — system solutions derived purely from geometry: segment ×
+- **`interseccionesRamas.ts`** — visual system markers derived from geometry: segment ×
   segment crossings between branches of *different* objects, spatial-hashed (cell = median
   segment length — the median, because pole verticals of length ~1e15 would destroy a
   mean-sized grid), segments clipped to the view region (Liang–Barsky) first. Colinear
@@ -1029,6 +1276,8 @@ formula ("the analysis reads the geometry" — stated in several headers):
   panel says "too many". The header records the accepted trade-offs: trace-level precision,
   undetected tangencies, no isolated points from overlaps. (This replaced the Newton solver
   of the retired SystemEngine, which needed the formulas.)
+  The current solution panel calls `math/resolverSistema.ts` independently;
+  geometry saturation/overlap flags are not its mathematical result contract.
 - **`separarImplicita.ts`** — the numeric (oracle-only, no symbols) separability
   detectors used by the composition root: `despejarRamas` (F = a·yⁿ + c(x), a constant,
   verified over probe points with distinct x *and* y — mixtures like the folium fail the
@@ -1044,7 +1293,7 @@ formula ("the analysis reads the geometry" — stated in several headers):
 
 ## 9. Scene and rendering
 
-### 9.1 `Escena` (`src/core/scene/Escena.ts`)
+### 9.1 `Escena` (`src/engine/scene/Escena.ts`)
 
 The orchestrator, built on one separation: **`actualizar` (expensive — ask every provider
 for geometry, cache it) vs `pintar` (cheap — draw cached geometry + overlay + crosshair)**.
@@ -1063,13 +1312,13 @@ Query surface consumed by host and interaction: `intersecciones()`,
 `interseccionesSaturadas()`, `solucionesInfinitas()`, `yEnCurva()`, `avanzarArcoEnCurva()`
 (pole-vertex pruning always; slope clipping only when requested — falling back to raw
 geometry if nothing traversable remains), `hayRamaVecinaCarril()`,
-`tieneAsintotasVerticales()`, `resumenNotables()`, `encuadreAutomatico()`, selection
+`tieneAsintotasVerticales()`, `encuadreAutomatico()`, selection
 management, and `curvaRecorrible()` — the predicate gating crosshair and rail: branches
 must carry `parametro` **and** must not overlap in x (multivalued relations like
 `tan(y)·(x²+1)=√(x+1)` trace as x-monotone branches stacked in the same x band; a vertical
 crosshair would be ambiguous, so they are not traversable; tan(x)'s disjoint bands are).
 
-### 9.2 Renderer: `src/core/rendering/RendererCanvas2D.ts`
+### 9.2 Renderer: `src/engine/rendering/RendererCanvas2D.ts`
 
 A pure consumer of `Geometria` — the file states the rule that it never knows which
 algorithm produced a branch. Draw order per frame (fixed in `Escena.pintar`): overlay
@@ -1084,9 +1333,9 @@ camera) using `clip()`, and draws vertical boundary lines at x=a and x=b.
 `Estilo.guiones` and `Estilo.relleno` are declared in the contract but not consumed by
 this renderer.
 
-### 9.3 Overlay: `src/core/rendering/overlay/Overlay.ts`
+### 9.3 Overlay: `src/engine/rendering/overlay/Overlay.ts`
 
-Background, grid, axes, ticks, labels; knows only the `Viewport`.
+Background, grid, axes, ticks, labels; consumes the `Viewport` and optional axis-unit preferences.
 `generarTicksCuadrados` uses one "nice" step (1/2/5·10ⁿ) for both axes — the camera keeps
 px/unit identical on both axes, so a common world step yields square cells.
 `ticksConPaso` iterates by integer index with a hard cap, never by `t += paso`: with the
@@ -1094,10 +1343,25 @@ rail chasing an explosive derivative, domY reaches ~1e17, the step falls below t
 t, and the accumulating loop never advanced — a main-thread freeze of all of Obsidian
 (recorded in the comment).
 
-### 9.4 Auto-framing: `src/core/scene/autoencuadre.ts`
+`unidadEjes` selects `numbers` (default), `pi`, or `both` for both axes. `graduacionPi.ts`
+chooses a common world step for X and Y and generates reduced fraction labels.
+In Both, `Overlay.generarMarcasAmbos` compares numerical and π candidates to the
+desired zoom spacing and selects one family and step for both axes. Ties favor
+numbers; numerical candidates include 3. The [engine guide](modules/engine.md)
+documents the selection and bounds.
+The camera keeps equal world-to-pixel scales in π and Both modes; an explicit view rectangle is
+expanded as necessary to include all written bounds at 1:1. Resizing and resetting
+preserve this metric. Tick iteration remains bounded at large centers.
+The host passes the preference through `crearMotor` / `crearMotorSistema`;
+`_vector` passes it through `dibujarVectores`. Expressions, numerical readouts and
+the angular display unit of `_trig` are unchanged.
+
+### 9.4 Auto-framing: `src/engine/scene/autoencuadre.ts`
 
 Runs **once** per block, right after the first render, only if the `encuadreAuto` setting
-is on (the `escena.encuadreAutomatico(...)` call in `MotorExperimental.process`).
+is on and no explicit view limits are present (the `escena.encuadreAutomatico(...)` call in
+`MotorExperimental.process`). Written view bounds take precedence; an invalid directive
+shows an error and also skips automatic framing.
 `semiYAutoencuadre` computes the bounding box of
 all traced branches (after pole-vertex pruning) and proposes a smaller vertical semi-range
 iff: the curve is strictly contained (2 px cushion — touching a border means it may
@@ -1118,12 +1382,15 @@ logic-free.
 
 ## 10. Interaction
 
-### 10.1 `Camara` (`src/core/interaction/Camara.ts`)
+### 10.1 `Camara` (`src/engine/interaction/Camara.ts`)
 
 Owns the mutable view (`domX/domY`) and cursor state; emits `onViewport` (recompute+paint)
 vs `onCursor` (paint only) — the split that makes cursor movement cheap. Default view:
 domY = [−7, 7], domX derived from the aspect ratio (square cells; re-derived on every
-`redimensionar`). Wheel zoom is anchored at the cursor; one notch = ×1.05 out with the
+`redimensionar`). With explicit view limits in numeric mode, both ranges are preserved
+on resize. In π and Both modes, `escalaUniforme` fits the written rectangle at equal scales.
+Home interpolates towards the corresponding effective base (§4.2d). Wheel zoom is
+anchored at the cursor; one notch = ×1.05 out with the
 *exact* inverse in (so a round trip restores the view bit-exactly — a 0.95 factor drifted
 0.25% per round trip).
 
@@ -1140,14 +1407,16 @@ degenerates in floating point (span quantized or zero) — this was the tick-loo
 path. `panear`/`enfocarCarril` are *passive* mutators (no callback; `Navegacion` runs its
 own loop); button zoom is *active* (emits per frame).
 
-### 10.2 `Navegacion` (`src/core/interaction/Navegacion.ts`)
+### 10.2 `Navegacion` (`src/engine/interaction/Navegacion.ts`)
 
 Keyboard on the focused canvas. Without rail: WASD/arrows = free pan (pixel-rate,
 normalized diagonals). With rail (⌖): A/D travel along the selected curve, W/S zoom
 centered on the point, Shift scales all speeds ×0.1 (continuous float movement, so
-precision mode can land between pixels). The rail's y comes exclusively from geometry
-(`LectorCurva` callbacks bound to `Escena` in `MotorExperimental.ts`), never from
-evaluating f.
+precision mode can land between pixels). The rail marker's y comes from geometry
+(`LectorCurva` callbacks bound to `Escena` in `MotorExperimental.ts`). Its displayed
+readout is separate: `lecturaEnCurva` evaluates an explicit curve at the current x,
+or interpolates when there is no reader. At a hole such as `0/x` at zero, a finite
+rail marker can coexist with an undefined-value label; it does not define the function there.
 
 Travel is by **screen arc length** (`avanzarArco`), not by x — in near-vertical stretches
 the point advances in y at a uniform rate and never leaves the polyline. Toggling the rail
@@ -1182,7 +1451,7 @@ slope-clipped geometry, never on function type):
 
 ## 11. The derivative subsystem (`_derivate`)
 
-`src/derivar.ts`, orchestrated from `MotorExperimental.process` (lines 85–117) and
+`src/solver/derivar.ts`, orchestrated from `MotorExperimental.process` and
 `montarPanelDerivada`.
 
 **Extraction** (`extraerFuncion`): accepts a bare explicit form (`x^2`, `y = f(x)`,
@@ -1194,7 +1463,13 @@ function is degeneracy-classified *before* differentiating (`degeneradaDeEcuacio
 extracted f, host side): mathjs is formal algebra and happily produces `d/dx(0/0) = 0`,
 which used to display an invented `f'(x)=0` over the line y=0.
 
-**Differentiation** (`derivarExpr`): mathjs `derivative` with two substitution tricks for
+**Certified polynomial differentiation** (`derivarExpr`): a bounded branch first reads
+written rational digits exactly, derives through certified providers and checks the result
+with the independent real derivative verifier. Only total polynomials in `x` within the
+published caps are admitted. An admitted request that exhausts resources retains the formal
+operator; it does not fall back to an approximate answer.
+
+**Compatibility differentiation**: unsupported inputs retain mathjs `derivative` with two substitution tricks for
 node types it cannot handle —
 
 - floor/ceil (`derivarConEscalones`): each step call is replaced inside-out by an opaque
@@ -1205,7 +1480,7 @@ node types it cannot handle —
   `d/dx(±u) = ±u′`; after differentiation the sign symbol must be factorable out of each
   additive term or the whole derivative is declared non-representable (throw → null).
 
-**Post-simplification** (`simplificarDerivada`): candidates — extra `sqrt(u)²→u` rule,
+**Compatibility post-simplification** (`simplificarDerivada`): candidates — extra `sqrt(u)²→u` rule,
 `combinarFracciones`, and for top-level products a term-by-term distributed form
 (`derivadaDistribuida`, which yields flat terms like `arccot(x²)/(2√x) − 2x√x/(x⁴+1)`
 instead of a fraction-of-fractions). Winner = lowest (fraction depth, length) that is
@@ -1213,6 +1488,39 @@ instead of a fraction-of-fractions). Winner = lowest (fraction depth, length) th
 (`derivadasEquivalentes`); the raw derivative is the floor. Then
 `racionalizarFracciones` and `resimbolizarConstantes` (last — a further simplify would
 re-decimalize).
+
+**Original-domain intersection** (`solver/dominioDerivada.ts`): after compatibility
+differentiation and presentation normalization, recognized restrictions from the
+original are retained with the existing `dom` sentinel. `dom(d, 0/u)` enforces
+`u ≠ 0`; the numerical check uses exact zero, without an epsilon neighborhood.
+Constant exponents left by slider substitution, including `floor`/`ceil`, are
+checked with the production evaluator. Reciprocal trigonometric poles are retained
+through `sin`/`cos` conditions. Redundant guards are omitted only through bounded
+structural implications, not sampled equality. The derivative panel displays these
+conditions and subsequent derivatives retain them without differentiating the
+condition itself. This preserves recognized input restrictions; it does not solve
+general differentiability or the jumps of step functions.
+
+**Decimal exponents:** `derivarExpr` passes `VAR` as the optional fourth argument of
+`conConstantesExactas`. If a decimal power needs presentation protection and its base
+depends on that variable, the pass replaces only the constant exponent with a temporary
+symbol. The base remains visible to differentiation: `u(x)^a` differentiates using the
+power and chain rules rather than becoming a constant. Independent constant powers and
+radicals keep their existing protection. Callers performing ordinary algebra retain the
+default behavior of protecting complete powers.
+
+After restoring the exponent, `normalizarConstantesExactas` evaluates constant arithmetic
+exactly (`1.01 - 1` becomes `0.01`) and applies the shared radical-readability policy.
+Keeping the exponent symbolic during differentiation also prevents an implicit conversion
+of `x^1.2` to an odd-denominator rational power: its derivative remains
+`6/5 * x^0.2`, without adding a negative-base branch.
+
+The former zero-derivative defect is covered by `tests/modules/calculo.test.ts`:
+`Ax^{B}` with `A=1`, `B=1.01` now yields `101/100 * x^0.01`; tests require correct values,
+parameter updates, the rendered LaTeX source and real-domain behavior. Coverage includes
+negative exponents, sums/products/quotients, nested powers, larger bases such as
+`(x*x+1)^1.25`, and exponent arithmetic such as `x^(1+0.01)`. Explicitly written
+fractions keep their previous behavior.
 
 **Presentation**: the panel shows the unevaluated operator with the function
 pre-simplified (`derivadaOperadorSimplificadoLatex`, falling back to the raw operator) as
@@ -1224,7 +1532,7 @@ only.
 
 ## 12. The definite-integral subsystem (`_integral`)
 
-### 12.1 Notation parser and facade: `src/integral.ts`
+### 12.1 Notation parser and facade: `src/solver/integral.ts`
 
 `extraerIntegral` recognizes the LaTeX form `\int_{a}^{b} f \, dx` (with deliberate
 tolerances documented in `parsearLatex`: the `\in` typo before `_`/`^`, `\limits`,
@@ -1236,11 +1544,28 @@ strips zero-width characters and normalizes exotic Unicode spaces first (pasted
 containing `=` or free `y` (an implicit curve is graphed, not integrated) — otherwise the
 block mis-reported a Level-2 "out of domain" for a Level-1 "not a function".
 
-**Two failure levels**, split consistently across the code (`integral.ts` header,
+**Where the integral ends.** The differential closes the operator: `FIN_DIFERENCIAL` matches
+`dx`/`\mathrm{d}x` at the end of a **line**, not only at the end of the source, so lines
+written underneath (`a=\sqrt{3/4}`, `c=64`) never join the integrand — previously they did,
+the integrand then contained `=`, and `esIntegrandoValido` rejected the whole block with the
+"invalid integrand" veil. With no differential, `cortarDeclaracionesFinales` drops trailing
+lines that have the shape of a declaration (`esDeclaracion`, the same rule the parameter
+splitter uses).
+
+**Which names the block owns** (`nombresReservadosIntegral`, consumed by
+`MotorExperimental` before `separarParametros`): `x`, `y` and the differential's variable.
+The letters `a`/`b` are reserved **only in the line form**, where those lines *are* the limits
+`parsearLineas` reads. In LaTeX notation the limits live inside `\int_{a}^{b}`, so a line
+`a=…` is a declaration and is substituted — reserving it left the value out of the formula
+and the declaration glued to the integrand. `notacionLatex` is the single criterion for
+choosing between the two forms (`\int`, or the `\in` typo followed by `_`/`^`; a plain
+`\infty` is not an operator and does not switch forms).
+
+**Two failure levels**, split consistently across the code (`solver/integral.ts` header,
 `areaBajoRama.ts` header, `clasificarBloque`):
 
 - **Level 1** — the integrand takes no real value (0/0, √−1): classified by
-  `degeneradas.ts`, veiled on the plot.
+  `algebra/degeneradas.ts`, veiled on the plot.
 - **Level 2** — the curve exists but the number doesn't (interior pole, domain gap in
   [a,b], non-numeric limits): labels produced by `areaBajoRama`, also shown **on the
   plot** via `etiquetaIntegral`. The panel never shows a verdict — it keeps the formula
@@ -1258,7 +1583,7 @@ irrational with no recognizable form. Without a usable antiderivative, the Simps
 gets `\approx` unless it is a clean integer. A `pm(...)` integrand propagates its ± to the
 displayed value (∫±f = ±∫f; magnitude only).
 
-### 12.2 Numeric area: `src/core/analysis/areaBajoRama.ts`
+### 12.2 Numeric area: `src/engine/analysis/areaBajoRama.ts`
 
 `areaDefinida(f, a, b)` is viewport-independent (a property of (f, a, b)). Pipeline:
 orient the interval; scan the open interior with 512 samples — NaN ⇒ *Fuera de dominio*,
@@ -1276,7 +1601,7 @@ renderer's shading (§9.2) and is recomputed on every `actualizar` (cheap; follo
 re-traced curve). The scene is told the limits by the host (`escena.fijarIntegral(a,b)`)
 only when both evaluate numerically (`evaluarLimite`).
 
-### 12.3 Symbolic antiderivative: `src/integrar.ts`
+### 12.3 Symbolic antiderivative: `src/solver/integrar.ts`
 
 mathjs cannot integrate, so this is a small purpose-built integrator (the header states
 the scope honestly: a calculus-textbook repertoire, not a general engine — the general
@@ -1286,6 +1611,16 @@ pure-quadratic arctangent `1/(kx²+m)`), constant-base exponentials `b^u`, a fun
 table (sin, cos, exp, tan, cot, sec, csc, sinh, cosh, sqrt) — all with the **linear
 substitution** `∫f(ax+b)dx = F(ax+b)/a` detected by constant derivative of the argument
 (`coefLineal`), which is what makes `sin(2x)`, `e^{3x}`, `(2x+1)^5` reachable.
+
+Real partial fractions also cover reciprocals of `k*(a*x+b)^n+c` for integer
+degrees 2 through 6, with nonzero real constants `k`, `a`, and `c`. The binomial
+is scaled to `t^n+1` or `t^n-1`; real roots give absolute-value logarithms and
+conjugate pairs give logarithms and arctangents with exact radical coefficients.
+This includes `1/(x^5+1)` and its affine and constant-scaled variants. The rule
+does not claim to integrate arbitrary rational functions. Regression tests compare
+derivatives with the original integrands and Barrow differences with independent
+numerical quadrature on both sides of poles. The integral block still requires
+both limits, and a pole inside the interval still prevents Barrow evaluation.
 
 Two rules widen this beyond the table. The **logarithmic derivative**
 (`integrarDerivadaLogaritmica`) covers the quotient with `x` in *both* parts: if `p = c·q'`
@@ -1307,7 +1642,7 @@ panel falls back to the numeric value. No `+C` (irrelevant under Barrow subtract
 
 ## 13. The trigonometric-circle subsystem (`_trig`, `src/trig/`)
 
-Added in 1.3.2. The only block that does not use the geometry engine: a unit circle is an
+Added in 1.3.2. Like `_vector`, this block bypasses the general curve scene: a unit circle is an
 `arc()`, and forcing it through `ProveedorGeometria` → tracer → `Rama[]` would draw it *worse*
 than the browser does, as a sampled polyline. What it does share is the host frame
 (§15.1's container, panel box and column/floating split), the palette (§9.2's `paletaPlano`)
@@ -1395,8 +1730,8 @@ are wrapped in parentheses instead.
 
 `radianesExactoLatex` and the `tex` field currently have **no production consumer** — the panel
 and the ⓘ popover both render plain unicode (`√3/2`), because the popover is rebuilt on every
-frame of a drag and six KaTeX formulas per frame is untenable. They are exercised by the tests
-only; the only KaTeX in the block is the fixed `x² + y² = 1`.
+frame of a drag and six MathJax formulas per frame is untenable. They are exercised by the tests
+only; the only MathJax in the block is the fixed `x² + y² = 1`.
 
 ### 13.4 Interaction arithmetic: `interaccionTrig.ts`
 
@@ -1554,9 +1889,9 @@ write, and that confusion is one the block should help undo.
 
 Every expression goes through `exprALatex` (§5.6), so a component is typeset exactly as it would
 be inside an `_graph` in the same note. The one deviation is the escape hatch in
-`trozoALatex`: if `comandosNoSoportados` (§5.1) reports anything, the text is passed to KaTeX
+`trozoALatex`: if `comandosNoSoportados` (§5.1) reports anything, the text is passed to MathJax
 **verbatim**. The normalizer's wildcard sweep would degrade `\nabla` to `n·a·b·l·a` in italics;
-KaTeX renders it perfectly. The translator is what cannot read it, not the renderer — so the
+MathJax renders it perfectly. The translator is what cannot read it, not the renderer — so the
 block accepts notation the engine cannot evaluate, which is precisely what is asked of a block
 that only writes.
 
@@ -1570,7 +1905,7 @@ that *does* have a pair: `nombreALatex` composes `F\left(x,y\right)` itself, out
 its parameters, instead of handing the call to the normalizer. That is the whole benefit of the
 genre — it draws nothing, labels nothing and reports nothing.
 
-The arrow is KaTeX's own, with its weight and position — never a lookalike — but it is not always
+The arrow is MathJax's own, with its weight and position — never a lookalike — but it is not always
 the same command, and `conFlecha` is what picks it. `\vec` is a short mark centred on a single
 glyph, so it only fits a one-letter name; from two letters on the name takes `\overrightarrow`,
 which stretches over all of it. Over a difference that is always the case (`\overrightarrow{AB}`):
@@ -1593,14 +1928,14 @@ endpoint. A zero-length vector has no direction to orient: it is drawn as a dot 
 which is the honest answer — the null vector exists and looks like that.
 
 **The names are not on the canvas.** A vector's name is a mathematical variable and has to be set
-as one — `\vec{v}`, KaTeX's filled arrow, the same letter as its card — and `fillText` can only
+as one — `\vec{v}`, MathJax's filled arrow, the same letter as its card — and `fillText` can only
 put the system's italic there. So the renderer exports *positions* (`rotulosDeDibujo`) and the host
 mounts one DOM span per label in a `.lmath-rotulos` layer over the canvas, rendering the LaTeX that
 `rotuloALatex` (§14.2) returns.
 
 The order of that array is **part of the contract**: arrows first, then dots, the same order as
 `dibujarVectores`. The host creates one element per label the first time and only repositions them
-afterwards (KaTeX is asynchronous, and remounting on every resize would make them flicker), so if
+afterwards (MathJax is asynchronous, and remounting on every resize would make them flicker), so if
 the order shifted, the names would change owner on resize. Positions are handed over as CSS custom
 properties (`--lmath-rotulo-x/y/color`); the rule that uses them lives in `styles.css`.
 
@@ -1629,8 +1964,8 @@ view internally, so calling it on every resize would undo the reader's zoom.
 
 The plane also carries the ⓘ (§14.4) and, on a narrow block, the same `f(x)` button as the other
 blocks; those two are mutually exclusive, because they open over the same plane. One `Reparto` field
-carries the layout difference: `alto` (the panel height, from `altoPanelPorTarjetas`, which grows up
-to 2×`ALTO_PANEL` and then lets the cards share).
+carries the layout difference: `alto` (the panel height; `_vector` passes `ALTO_PANEL`, and its cards
+share that height rather than asking for more).
 
 **Correction (1.4.0, in the tree).** An earlier revision of this section described a *conditional*
 plane, carried by a second `Reparto` field (`completo`, the panel taking the full width) and the
@@ -1672,10 +2007,12 @@ between these?" has *one* answer.
 
 Three decisions are worth keeping:
 
-- **The exactness rule.** A value is given in closed form (`√13`, `2√3`, `3/2`) only when the
-  components it comes from are **integers** — the one provenance this block can check. `raizTexto`
-  pulls the largest square out of the radicand, which is not cosmetic: `2√3` says at a glance that
-  the number is a little over 3. It is the discipline of `_trig`, applied here.
+- **The exactness rule.** Written rational components are retained separately from
+  drawing coordinates, including fractions and finite decimals. Exact norms, dot
+  products, determinants, areas, distances and midpoints use that representation:
+  `(0.5,1.3)` has norm `√194/10`. Without rational provenance, deductions remain
+  numerical even if the component's card has a symbolic expression. Exact rational
+  radical formatting extracts square factors without guessing from a floating value.
 - **Angles leave in raw radians**, deliberately. The host writes them with `textoAngulo`, the same
   function that labels the circle, so they follow `unidadAngulo` and already know when an angle has
   an exact form. A notable-angle table of its own here would give two truths for one number — the
@@ -1688,15 +2025,15 @@ Three decisions are worth keeping:
   perpendicular one `atan2(+, 0) = π/2` exactly. Since `|det| ≥ 0`, the result is already in
   `[0, π]`.
 
-The panel itself (`montarBotonInfoVector`) is **static**: a set of arrows does not change, there is
-no camera and no drag, so it is built on first open and rebuilt only when a section is folded. Its
+The panel itself (`montarBotonInfoVector`) is **static**: camera pan and zoom do not change the
+written arrows, so it is built on first open and rebuilt only when a section is folded. Its
 values are plain text with Unicode (`√13`, `π/4`), like the circle's ⓘ: at that size they read the
-same as KaTeX and the popover does not depend on an asynchronous render. Nothing in this module is
+same as MathJax and the popover does not depend on an asynchronous render. Nothing in this module is
 translated or formatted — labels and language belong to the host (`t().vector.info`).
 
 ### 14.5 When there is nothing to draw
 
-*In the tree, not published.* The plane is always built. When `hayDibujo` is false, the host lays a
+The plane is always built. When `hayDibujo` is false, the host lays a
 dimmed layer over it with a reason, in two variants:
 
 | Condition | Veil |
@@ -1709,7 +2046,7 @@ wrote is not an arrow* — and not three because the veil only appears when noth
 drawable, so distinguishing a field from a free expression there would be a classification with no
 reader. The parser already keeps those apart (§14.1); the veil does not need to.
 
-The layer is CSS (`.lmath-velo-vector`, `.lmath-velo-mensaje`), not inline styles, so it does not
+The layer is CSS (`.lmath-velo`, `.lmath-velo-mensaje`, shared with `_graph`'s veil), not inline styles, so it does not
 reintroduce the `no-static-styles-assignment` findings cleared in 1.3.3. Both layers are
 `pointer-events: none`: the veil explains, it does not block. The ⓘ chip does not appear, since
 `analizarDibujo` returns `null` with nothing drawn and a chip opening an empty box is worse than no
@@ -1725,18 +2062,19 @@ plane, not about the block.
 
 ### 15.0 How the host is laid out (1.4.0)
 
-Until this version the host was one file, `MotorExperimental.ts`, at 4045 lines. It is now 987, and
-the reason it could shrink that far is worth stating: the class held **three** things — the plugin,
+Before the 1.4.0 extraction the host was one file, `MotorExperimental.ts`, at 4045 lines.
+That extraction reduced it to 987 lines; these are historical counts, not current
+file-size budgets. The class held **three** things — the plugin,
 the block mode, and a getter for the live settings — and almost nothing in it read them. The rest
 were free functions with a `this.` in front.
 
 | Path | What lives there |
 |---|---|
-| `MotorExperimental.ts` | `process()` for the four curve blocks, `editarBloque`, `registrarRecarga`, and the class `main.ts` instantiates. |
-| `contexto.ts` | `interface Motor` — those three members plus the three mode flags and `registrarRecarga`. Every extracted module takes a `Motor` and depends on this file, never on the class, so the import graph stays acyclic. |
+| `MotorExperimental.ts` | `process()` for the four curve blocks, derived mode getters, `registrarRecarga`, and the class `main.ts` instantiates. Source editing is shared through `ui/edicionBloque.ts`. |
+| `contexto.ts` | `interface Motor` — the plugin, mode and live-settings getter, plus three derived mode flags and `registrarRecarga`. Block adapters depend on this contract rather than importing the class; utilities take the narrower arguments they need. This avoids that class/adapter cycle without claiming that the entire source graph is acyclic. |
 | `blocks/trig.ts` · `blocks/vector.ts` | §13.5 and §14.3, whole. |
 | `ui/estilos.ts` | The `cssText` of the chrome: panel buttons, ⓘ chip, ⓘ popover. Strings, not nodes. |
-| `ui/controles.ts` | Tooltip, icons, unit glyphs, inline-KaTeX labels. `montarEtiquetaMath` takes the plugin as its first argument — the only thing it needs from it is `app`. |
+| `ui/controles.ts` | Tooltip, icons, unit glyphs, inline-MathJax labels. `montarEtiquetaMath` takes the plugin as its first argument — the only thing it needs from it is `app`. |
 | `ui/deslizador.ts` | The hand-built slider (§15.1) and the parameter rack. |
 | `ui/menu.ts` | The toggle bar and its drop-down. The **only** popover in the plugin that closes on an outside click, because a menu is in the way until you choose. |
 | `ui/scrollerLatex.ts` | The formula panel, below. |
@@ -1749,7 +2087,7 @@ were free functions with a `this.` in front.
 | `analysis/` | The pure half: `clasificacion`, `lineasAnalisis`, `transformaciones`. No DOM. |
 
 **How an ⓘ line is written.** A line is prose with its mathematics marked between `$…$`;
-`pintarLineaPanel` typesets what lies between the delimiters with KaTeX and leaves the rest in the
+`pintarLineaPanel` typesets what lies between the delimiters with MathJax and leaves the rest in the
 panel's font. A line with no `$` never reaches the renderer. What gets interpolated into a
 translated message is **LaTeX**, and it is each message that decides where the delimiters go —
 only the sentence knows how far the mathematics extends: in "Roots: …" it is the list, in "Max at
@@ -1769,26 +2107,25 @@ gone as of 1.4.0. The single remaining way a panel closes without its chip is `E
 on a narrow block the floating formula and the ⓘ cover the same plane, so opening one closes the
 other.
 
-### 15.1 Formula panels (`host-obsidian/ui/`)
+### 15.1 Formula panels (`host/ui/`)
 
 `crearScrollerLatex` builds the left panel: a 261-px container hosting one
 independent horizontal-scroll *card* per formula (unified rule: one expression = one
 framed card; card height is derived so a single card is pixel-identical to one slot of the
 stacked "both" view). Each card has its own fade overlays (siblings of the scroll area —
 an absolute child would scroll with the content), wheel-to-scroll clamped to ±40 px/tick,
-sub-pixel overflow tolerance (3 px, KaTeX artifact), and a `ResizeObserver` for the async
-KaTeX font load. Formulas render through Obsidian's `MarkdownRenderer.render` with
-`$$…$$`, i.e. the vault's KaTeX.
+sub-pixel overflow tolerance (3 px, MathJax artifact), and a `ResizeObserver` for the async
+MathJax font load. Formulas render through Obsidian's `MarkdownRenderer.render` with
+`$$…$$`, i.e. the vault's MathJax.
 
 The layout constants (`PAD_SUP_PANEL`, `PAD_LADO_PANEL`, `HUECO_TARJETAS`, `ALTO_TARJETA`,
-`ALTO_TARJETA_MAX`) sit at module scope rather than inside `crearScrollerLatex` because since
-1.4.0 there is a second interested party: `altoPanelPorTarjetas`, which is how `_vector`
-(§14) asks for a panel tall enough for its N cards. Copying the numbers there would give two
-truths for one measurement. The size of the panel box itself is written in a single place,
+`ALTO_TARJETA_MAX`) sit at module scope in `ui/reparto.ts` rather than inside
+`crearScrollerLatex`, next to `ALTO_PANEL`, from which `ALTO_TARJETA` and `ALTO_TARJETA_MAX` are
+derived, so that one measurement has one truth. The size of the panel box itself is written in a single place,
 `aplicarCajaPanel`, from the `Reparto` record — including `alto`, the one field only `_vector`
 sets.
 
-Panel variants share the same toggle chrome (math-glyph buttons rendered by KaTeX
+Panel variants share the same toggle chrome (math-glyph buttons rendered by MathJax
 via `montarEtiquetaMath`, hamburger options menu, enabled-state = "applying this would
 change the displayed LaTeX"):
 
@@ -1879,16 +2216,23 @@ This chip is why the module exists as a module. It was a private method of `Moto
 the same problem. Extracted, each inherited it with **one line**; all six blocks mount it as of
 2.0.0.
 
-### 15.2 Settings: `src/host-obsidian/ajustes.ts`
+### 15.2 Settings: `src/host/ajustes.ts`
 
-`AjustesTransformaciones` = `{despejarAuto, puntosNotables, encuadreAuto, unidadAngulo,
-imanTrig, idioma}` with defaults `{false, false, true, "degrees", true, "en"}`. The tab writes
+`AjustesTransformaciones` = `{despejarAuto, puntosNotables, encuadreAuto, unidadEjes,
+unidadAngulo, imanTrig, idioma, fuente, fuentePersonalizada}` with defaults `{false, false, true, "numbers",
+"radians", true, "obsidian", "lora", ""}`. The tab writes
 to `plugin.ajustes` and persists via the `PluginConAjustes` contract (decoupled from the
 concrete plugin class). Consumption points: `despejarAuto` in `baseAutomatica`;
 `puntosNotables` read **live on every repaint** (`escena.mostrarNotables`); `encuadreAuto`
 once at block mount; `unidadAngulo` and `imanTrig` once at `_trig` mount (§13.5), and
 `unidadAngulo` again at `_vector`'s ⓘ (§14.4, no chip there); `idioma` re-fixes the i18n
 pointer and re-renders the tab immediately.
+
+`unidadEjes` selects Cartesian tick presentation (§9.3): `numbers` by default,
+`pi`, or adaptive `both`. Loading migrates the provisional per-axis preferences to this single setting
+and removes their old keys; if either used π, the shared mode uses π. An explicit
+new setting takes precedence. Changes persist and notify mounted blocks through
+the same path as the other settings.
 
 **Since 1.4.0 a change applies immediately to the blocks on screen.** `PluginConAjustes` gained
 `alCambiarAjustes(oyente) → baja` and `notificarCambioDeAjustes()`; `setControlValue` fires the
@@ -1912,16 +2256,41 @@ away with `minAppVersion` 1.13.0, and with it the last deprecated API in the plu
 ### 15.3 i18n: `src/i18n/`
 
 Framework-agnostic string tables behind `t()`, with a module-level active-language pointer set by
-`fijarIdioma`. Since 1.4.0 there are **three** languages — `en` (default), `es`, `pt` — and one file
-each (`en.ts`, `es.ts`, `pt.ts`), all implementing the `Textos` contract in `textos.ts`. `index.ts`
+`fijarIdioma`. There are **fourteen** languages — `en` (fallback), `es`, `pt` (Brazilian
+Portuguese), `de`, `zh-CN` (Simplified Chinese), `hi` (Hindi), `ru` (Russian), `id`
+(Indonesian), `ja` (Japanese), `ko` (Korean), `fr` (French), `ar` (Arabic), `it` (Italian),
+and `tr` (Turkish) — with one file per language, all implementing
+the `Textos` contract in `textos.ts`. `index.ts`
 is the runtime and the only door: it re-exports the contract, so consumers keep writing
 `import { t, type Textos } from "../i18n"`. Adding a language is adding a file, and the compiler
-lists exactly which of the 252 entries are missing.
+lists missing entries. Register the resource and its diagnostic map in `index.ts`,
+and expose its native name in the settings dropdown. Selection persists through the
+existing settings path; unsupported language codes fall back to English.
+
+The stored preference (`PreferenciaIdioma`) is a language code, `system` or `obsidian`.
+`aplicarIdioma` (in `src/host/ajustes.ts`) resolves the last two with `idiomaDeCodigos`, over
+`navigator.languages` and Obsidian's `getLanguage()` respectively: the first code LMath has
+wins, Traditional Chinese does not count as `zh-CN`, and no match means English. Resolution
+happens on load and on selection.
+
+Arabic does not mirror the interface. Translation containers that hold prose carry
+`dir="auto"` (veil messages, ⓘ lines and popovers, trig warnings, the language row), and
+block roots carry `lang`, so the browser resolves bidi per text run while the plane,
+panels, controls and their geometry keep their existing direction.
 
 The core engine does **not** depend on i18n: it emits its veil labels in canonical Spanish (fixed
 by tests). `localizarVelo` translates exactly those labels at the host boundary via a map keyed by
-canonical text — `VELO_NUCLEO_EN`, `VELO_NUCLEO_PT`; Spanish returns them untouched — passing
+canonical text — a `VELO_NUCLEO_*` map for each non-Spanish language; Spanish returns them untouched — passing
 through anything unmapped. Host-generated labels come out of `t()` already localized.
+
+The map replaces the label *and* its detail, which is wrong when the host has proved *why* an
+integral diverges. The generic detail says only that the integral does not converge (an earlier wording,
+"the function is unbounded on the interval", was false for `\int_1^\infty \frac{1}{x}\,dx`), while the
+specific reasons (for example `\int_0^\infty \sin x\,dx`) live in `MOTIVOS_DIVERGENCIA`
+(`engine/analysis/areaBajoRama.ts`), not in `t()`, because the host files that use them also run in the
+CAS worker, whose bundle carries no translation table. `localizarVelo` recognises a reason by its
+canonical text and takes its translation from `t().velo.motivosDivergencia`, which the `Textos`
+contract requires in every language.
 
 **Two traps this layer set, both fixed in 1.4.0 and neither visible in English or Spanish.** The
 settings tab validated the chosen language against a hand-written expression
@@ -1937,16 +2306,24 @@ between those two kept the previous description. That row is now mounted through
 The `trig` table also holds the component names, the four ⓘ section titles and the eight
 `PosicionAngular` labels, which is why the model may return `"ejeY-"` and never a sentence.
 
-### 15.4 Fonts: `src/host-obsidian/fuentes.ts` + `styles.css`
+### 15.4 Fonts: `src/host/fuentes.ts` + `styles.css`
 
 The Lora variable fonts (`assets/fonts/Lora/*.ttf`) are imported as **Data URIs** — the
-esbuild flag `--loader:.ttf=dataurl` (package.json `build` script) embeds them in
+`.ttf: dataurl` loader in `tools/build.cjs` embeds them in
 `main.js`, so the release keeps the standard Obsidian trio (main.js, manifest.json,
 styles.css). `registrarFuenteLora` registers the `FontFace`s idempotently and fails
 silently per face (CSS fallback `var(--font-interface)`). `styles.css` scopes the family
-to `.lmath-grafica` (the plot's DOM overlays) only — KaTeX keeps its own fonts — and
+to `.lmath-grafica` (the plot's DOM overlays) only — MathJax keeps its own fonts — and
 neutralizes Obsidian's own math-block overflow wrappers so the plugin's scroller is the
 only scrollbar.
+
+The **Font** setting (`src/host/ui/fuenteElegida.ts`) writes one CSS variable,
+`--lmath-fuente-elegida`, on each block root and on the block settings window. `styles.css`
+puts it in front of the interface, plot-label (`--lmath-plano-fuente`) and `_trig`
+(`--lmath-trig-fuente`) stacks; with the default `lora` nothing is written and each keeps its
+own face. A chosen font also adds the class `lmath-con-fuente`, which extends it to panel text
+that otherwise inherits from Obsidian. MathJax output and editable code are not affected. Typing a custom family name is
+saved at once, and mounted blocks are rebuilt 600 ms after the last keystroke.
 
 ### 15.4b Colour: `--lmath-*` tokens (`styles.css`) and `paleta.ts`
 
@@ -1958,34 +2335,17 @@ carries a hand-tuned pair of palettes (dark and light) because a graph's six hue
 distinguishable from each other, which no theme variable can promise. **No colour literal, ever**,
 outside those two places.
 
-The chrome stack, as of 1.5.0, is three layers deep and defined only in terms of the note:
+The chrome stack has two materials, both taken from the theme unmodified:
 
 | token | what it paints | how it is derived |
 |---|---|---|
 | `--lmath-superficie` | the plot's surface | `--background-primary` — the note itself |
-| `--lmath-panel` | the block's own material: the area around the formula card, the floating menu, the mobile card | `--background-primary` lifted 5% toward `--text-normal` |
-| `--lmath-tarjeta` | the formula card and the ⓘ popover — the objects that sit *on* the block | `--background-primary` mixed 80/20 toward black |
+| `--lmath-panel` | the block's own material: the area around the formula card, the mobile card | `--background-secondary` — the theme's side panels |
+| `--lmath-elevado` (`--lmath-tarjeta`, `--lmath-flotante`) | everything that sits *on* the block: formula card, chips, buttons, menus, ⓘ popover | `--background-primary` |
 
-Three things about that table are load-bearing.
-
-**None of them hangs off `--background-secondary` any more.** It used to, and the result depended
-on a coin-flip the theme makes: the secondary background is *lighter* than the primary in some
-themes (Obsidian's stock dark included) and darker in others, so the block rendered either as a
-recessed card or as a pale grey box around a dark plot, with no way to predict which.
-
-**The card is measured against the note, not against the panel**, even though "one step below the
-panel" is what it looks like. If it were derived from `--lmath-panel`, raising the panel would
-raise the card with it and the two mixes would never separate — the distance between the layers
-would stay constant no matter what either knob did. Anchored to the same place, each knob moves
-exactly one layer and the separation is the sum of the two.
-
-**The mixes go toward `--text-normal` and toward `black` for different reasons.** Lifting toward
-the ink is the theme-symmetric gesture: moving a background *toward the text colour* means "stand
-away from the background" whether the ink is light or dark, which is also what the `-activo`
-tokens do. Darkening has no symmetric counterpart — on a light theme you cannot go lighter than
-white — so the card mixes toward black, which is not a design colour but the operation "sink this
-a little", the same status `--lmath-velo` has. Each `color-mix` declaration is preceded by a flat
-one that stands in if `color-mix` is unavailable.
+**The block is exactly the colour of the sidebars**, not a mix that approximates it. How it
+contrasts with the note is therefore the theme's choice: in a theme whose two backgrounds are
+equal, only the block's border sets it apart.
 
 Two derived rules that are easy to break:
 
@@ -1995,6 +2355,14 @@ Two derived rules that are easy to break:
 * **Anything that floats over the plot carries its own `border` and `box-shadow`** — ⓘ popover,
   menu, mobile card — so none of them depends on its background differing from what is behind it.
   That is what makes it safe for the panel token to coincide with the note's own background.
+
+Since 2.0.2 the LaTeX panel's scrollbar has a token of its own, `--lmath-scrollbar`, declared
+twice — on the dark base block and on `.theme-light .lmath-container` — because the two themes
+are meant to be tuned separately. Its value **is** the whole `scrollbar-color` (thumb, then
+track), and it is consumed by the inline style `scrollerLatex.ts` writes, so editing the colours
+in `styles.css` needs no rebuild. It is deliberately *not* `--lmath-borde`: that token paints
+five other things (block border, panel divider, slider track, ⓘ border, and feeds
+`--lmath-borde-activo`), and darkening the scrollbar must not darken the chrome with it.
 
 Since 1.5.0 the ⓘ popover also needs one rule that an inline style cannot express, so the element
 carries the class `CLASE_POPOVER_INFO` (`lmath-info-pop`, named in `ui/estilos.ts`) alongside its
@@ -2014,7 +2382,7 @@ zero the box measures the same in both states. The left formula panel has had th
 lines moved to LaTeX, and were left without it. The unwrap is still needed — this equalises the
 **height**, that puts the line in the box's flow as text rather than as a block.
 
-### 15.4c Number provenance: `src/core/analysis/formatoNumero.ts`
+### 15.4c Number provenance: `src/engine/analysis/formatoNumero.ts`
 
 Three different jobs print numbers, and until 2.0.0 all three used the formatter written for one
 of them. The fix is not a digit count: **a number carries where it came from**, because "how many
@@ -2036,9 +2404,16 @@ value that was *evaluated* may not, or the panel would announce a `3` that is no
 
 | Surface | Function | Format |
 |---|---|---|
-| Crosshair readout | `formatearLectura` | 6 significant figures, **padding zeros kept**, no exponent between 1e-4 and 1e6 |
-| ⓘ panels | `numeroALatex` / `numeroATexto` / `puntoALatex` / `intervaloALatex` / `listaALatex` | closed form when there is one (integer, rational multiple of π), otherwise the decimal for its provenance, **padding zeros trimmed** |
+| Crosshair readout | `formatearLectura` | 6 significant figures when evaluated, 4 when interpolated; **padding zeros kept**; normally fixed notation for `1e-4 ≤ abs(value) < 1e6` |
+| ⓘ panels | `numeroALatex` / `numeroATexto` / `puntoALatex` / `intervaloALatex` / `listaALatex` | integer or rational multiple of π when recognized; otherwise 6 significant figures for evaluated values or up to 4 decimal places for measured values, **padding zeros trimmed** |
 | Axis tick marks | `formatearNumero` (`rendering/overlay/Overlay.ts`) | **untouched.** 4 significant figures, exponent past a thousand. Its job is legibility |
+
+The measured panel fallback is `parseFloat(value.toFixed(4))`, not four significant figures.
+Recognition precedes that fallback: `123.456789` displays as `123.4568`, while `0.00005678`
+is recognized as `0` under the measured integer tolerance. The recognition comparison scales
+its tolerance by `max(1, abs(target))`; these formatting tolerances do not certify estimator error.
+Zero is printed as `0` in the cursor, and rounding near a decade boundary can produce exponential
+notation even within the usual fixed-notation range.
 
 The padding split is deliberate and both halves have a reason. In the readout the number **changes
 as the cursor moves**: a fixed width keeps `1.49050` and `1.48990` apart and stops the decimal
@@ -2056,7 +2431,7 @@ moved nothing until each caller was examined. Two suppliers:
   with the zoom**: the polyline's density depends on the framing. `yEnCurva` delegates to it, so
   its six existing callers did not change.
 * The panel line builders, one call site at a time. The full classification, with the reason for
-  each number, is in the header of `host-obsidian/analysis/lineasAnalisis.ts` and is the thing to
+  each number, is in the header of `host/analysis/lineasAnalisis.ts` and is the thing to
   read before adding a number to a panel.
 
 Six of the ~38 panel numbers are evaluated: `f(0)`; the slope at the origin (computed on the
@@ -2064,24 +2439,22 @@ Six of the ~38 panel numbers are evaluated: `f(0)`; the slope at the origin (com
 improper one (both are what the user typed, run through `evaluarLimite`); the parameter interval;
 and the analysis window. The other thirty-two stay measured — roots by bisection, vertices and
 critical points by parabolic fit, areas by quadrature, periods by harmonic fit — and that is the
-half worth stating, because showing six figures of a bisection would be showing four figures of
-noise. The two policies sit side by side in the same box, and `tests/modules/paneles-info.test.ts`
+half worth stating: numerical estimates use the compact panel policy rather than the evaluated
+format. Their displayed precision is a convention, not a guarantee on numerical error.
+The two policies sit side by side in the same box, and `tests/modules/paneles-info.test.ts`
 pins that they do.
 
-### 15.5 Legacy engine: `src/engines/obs-graph/GraphEngine.ts` (+ `src/render/muestreoExplicito.ts`, `src/webgl.ts`)
+### 15.5 Historical rendering reference
 
-The original single-function engine, still compiled and reachable via the flag in
-`main.ts`. Differences from the new engine: three stacked canvases (WebGL for the curve —
-polylines expanded to triangle quad-strips by `construirQuadStrip` and drawn with a
-minimal color shader from `webgl.ts`; a 2D canvas for the overlay; a third for the
-crosshair), WebGL context released on unmount via `WEBGL_lose_context`; the analytic
-pipeline of §5.5 for notable points (with hover labels and collision-avoiding placement);
-its own rail implementation. Its sampler was extracted verbatim into
-`src/render/muestreoExplicito.ts` (also formerly shared with the removed SystemEngine);
-the new engine's `TrazadorExplicitoAdaptativo` is the same algorithm re-housed behind the
-contract, and `tests/motor.test.ts` asserts parity between the two (allowed to differ only
-in the finite-value clipping correction). `webgl.ts` and `render/muestreoExplicito.ts`
-have no other consumers.
+The original `GraphEngine` used three stacked canvases, WebGL quad-strips, its own
+crosshair and rail implementation. It is archived outside the production tree,
+together with its WebGL helpers. `main.ts` instantiates only the current host;
+there is no rendering-engine selector or runtime dependency on the archive.
+
+`tests/referencia/muestreoExplicito.ts` retains the historical sampler as a test
+oracle. `tests/modules/trazado.test.ts` compares it with the current
+`TrazadorExplicitoAdaptativo`, including the documented finite-value clipping
+difference. This reference is not included in the plugin bundle.
 
 ### 15.6 The block rename, and where its tool went
 
@@ -2091,7 +2464,7 @@ Up to 1.4.0 the six blocks were `obs-graph`, `obs-system`, `obs-derivate`, `obs-
 shipped a tool that rewrote a whole vault. **2.0.0 registers only the new names** and **the tool is
 gone from the published tree.**
 
-What remains is `src/host-obsidian/nombresBloque.ts`: the six identifiers and `nombresDe`, which
+What remains is `src/host/nombresBloque.ts`: the six identifiers and `nombresDe`, which
 `main.ts` walks in `registrarBloque`. It still returns a *list* although there is one name in it —
 so admitting a second spelling again is one function and nothing else — and the call still sits in a
 `try/catch`, which is not defensive habit: a block identifier is a **global key shared by every
@@ -2111,12 +2484,8 @@ not whether anything can reach it. Only cutting the import edge silenced it — 
 `getMarkdownFiles`, `getFiles`, `getAllLoadedFiles` and `vault.adapter` all appear **0 times** in
 the bundle.
 
-**Where it is.** `.dev/migracion/`, which is gitignored, with a `LEEME.md` explaining the above, and
-its 19 tests still passing (run by hand; a `package.json` script pointing into `.dev/` would fail on
-a fresh clone). It was moved rather than deleted because 1.5.0 was the **only** release that could
-convert a vault automatically: anyone jumping from 1.4.0 straight to 2.0.0 has no automatic route,
-and if that route is ever needed again the scanner and rewriter are there, tested, instead of in a
-git history. Bringing them back means restoring the import — and the review warning with it.
+Version 1.5.0 was the release that offered automatic vault conversion. That tool
+is not included in current releases.
 
 **Why the underscore**, since the choice outlived the tool. `graph` bare is among the easiest names
 for another plugin to have taken, and whoever loses that draw stops rendering with no warning. The
@@ -2133,13 +2502,34 @@ notes say so where a user will read it, rather than only here.
 
 ## 16. Development tooling and tests
 
+The shared production build configuration is in `tools/build.cjs`. `npm run build`
+writes `main.js`; `npm run build:analyze` uses the same options with `write: false`
+and records emitted bytes, a metafile and a digest under ignored `tmp/bundle/`.
+The shared build enables `minify` without `keepNames` and without property mangling.
+mathjs' `typed-function` names its functions from each factory's explicit name, so
+minified identifiers do not change them.
+`charset: 'utf8'` writes non-ASCII characters as they are instead of `\uXXXX` escapes, and
+`legalComments: 'eof'` moves license comments from bundled dependencies to the end of
+`main.js` rather than dropping them. The embedded CAS worker (`tools/workerHostCAS.cjs`) is
+built with the same options. `npm run typecheck` runs TypeScript separately, and
+`npm run check` chains documentation/metadata, types, the i18n/main/zoom/UI/tooling/worker
+suites and the production build. `npm run medir:evaluacion` executes the deterministic
+preparation/evaluation/tracing benchmark described in [performance](development/performance.md).
+
+`npm run test:coverage` builds separate source-mapped test bundles and runs the
+Node suites through c8. Its scope includes `main.ts` and all non-declaration
+TypeScript files in `src/`, including unexecuted files. Reports remain in ignored
+`coverage/`; they do not certify browser layout or credit unmapped VM-generated UI
+code. See [testing](development/testing.md) for the report paths and limits. These tools do not activate the new CAS.
+
 ### 16.1 Pipeline tracer: `src/tools/trazador.ts` + `formato.ts`
 
 A pure (no DOM/Obsidian) reproduction of what each block computes, calling the *same*
-functions as panel and engine (`dividirEcuaciones`, `simplificarEcuaciones`,
+mathematical functions as panel and engine (`dividirEcuaciones`, `simplificarEcuaciones`,
 `despejarEcuaciones`, `bloqueALatex`, `derivada*`, `extraerIntegral`, `construirObjeto`) —
-by construction it cannot diverge from what the user sees. For each step it reports the
-re-parseable mathjs string (what is plotted), the LaTeX (what KaTeX renders), and a
+it does not mount the host or apply its view-header/parameter preprocessing. Host
+behavior therefore needs separate reproduction. For each mathematical step it reports the
+re-parseable mathjs string (what is plotted), the LaTeX (what MathJax renders), and a
 diagnosis (object type, normalized form, solve status). Input syntax `[ec1/ec2]` passes
 several equations on one terminal line. `formato.ts` renders the structure to plain text
 with facet flags.
@@ -2151,51 +2541,15 @@ with facet flags.
   (`node tools/.trazar.cjs <block-type> "<input>" [--grafica|--latex|--diagnostico]`;
   the header documents why not `npm run … --` on Windows: cmd.exe corrupts `^` and
   parentheses).
-- A `window.lmath` DevTools global used to exist (`src/host-obsidian/consolaDev.ts`); it was
+- A `window.lmath` DevTools global used to exist in a retired console module; it was
   removed in 1.1.8 (commit `d75536d`) while clearing the Obsidian review warnings. The tracer
   core is unaffected — it is reachable from the CLI and directly from tests.
-
-### 16.2b Corpus probe over a real vault (`.dev/sondas/`)
-
-Not a test suite — it asserts no expected results. It is a **sweep**: it takes the LMath blocks a
-person actually wrote in their notes, over months, with no thought for the engine, and pushes each
-one through the same pipeline the plugin uses, without Canvas and without Obsidian. It looks for
-what a green suite structurally cannot see: exceptions, curves that come out empty, panels that go
-mute, non-finite coordinates reaching the geometry, and cases that take absurdly long.
-
-```
-node .dev/sondas/extraerBloques.cjs "<vault>/<folder>" bloques.json
-npx esbuild .dev/sondas/corpusVault.ts --bundle --platform=node --format=cjs \
-    --outfile=.dev/sondas/.corpus.cjs && node .dev/sondas/.corpus.cjs bloques.json informe.txt
-```
-
-The extractor pulls every fence whose language is one of the six blocks under **either** name
-(`obs-graph` and `_graph`), copying the body verbatim — erratas included, since that is the whole
-value of the corpus. The probe then runs, per block type: geometry at a fixed viewport
-(`[-8,8]×[-7,7]`, the one the zoom suite uses, so cases are comparable), plus despeje, notable
-points, derivation, integral value, and the `_trig`/`_vector` models. It also re-simplifies every
-expression and asserts through `mismaFuncion` that the simplified form is still the same function,
-domain included.
-
-There is deliberately **no `package.json` script**: the probe reads one particular vault, which is
-not part of the plugin. Two conventions worth keeping if it is ever re-run: the blocks are
-numbered **by block type**, the same order the organised notes use — two numberings of one corpus
-is the easiest way to end up pointing at the wrong case in a report — and the length metric can
-overflow to `Infinity` on something like `x^{1000}` whose real coordinates are of order 10³⁰⁰,
-which is the metric overflowing and not a broken coordinate; the non-finite check is the
-authoritative one.
-
-Its first run over a 162-block corpus produced 0 exceptions, 0 non-finite coordinates, and six
-real defects. Two are fixed in 1.5.0 — the `±` of §18.2c and the nested-brace argument of
-§5.1 — and the other four are listed in the release notes as known limitations rather than
-half-fixed. The sweep after those two: 15 warnings instead of 18 (exactly the three blocks
-that did not parse), and the simplification check went from 3 unverifiable expressions to 0,
-because the three it could not compare were the three that did not compile.
 
 ### 16.3 Tests
 
 Zero-dependency micro-runner (`tests/runner.ts`; per-`describe` timing decides which suite
-a new block belongs to). Two suites:
+a new block belongs to). The main and zoom suites use this runner; i18n, UI,
+tooling and worker checks have their own entries in `package.json`:
 
 - `tests/motor.test.ts` (`npm run test`, ~30 s, run on every change): sampler parity vs
   the legacy reference, continuation cases, cache behavior, geometry reading, notable
@@ -2210,7 +2564,7 @@ a new block belongs to). Two suites:
   exact magnitudes, the null vector's absent direction, the exact 0 and π/2 of the `atan2`
   angle, and the "exactly two" of the pair sections), the name each entry is labelled with on
   the plane, and the framing. **532 assertions at 1.4.0, 75 of them for `_trig` and 46 for
-  `_vector`.** After 1.4.0, and not yet released, it also pulls in
+  `_vector`.** The following restriction/parameter suites also shipped in 1.4.0:
   `tests/modules/restriccion.test.ts`
   (§4.2b): the six spellings of the comparator, the LaTeX groups that must **not** read as
   intervals (`\sqrt{x}`, `x^{2}`, and `\left(` — which begins exactly like `\le`), the safe
@@ -2231,7 +2585,9 @@ a new block belongs to). Two suites:
   joined it: `oro.test.ts` and `frontera.test.ts` (the golden files, the semantic oracle's
   self-diagnosis and the import rule — §19.5), `nucleo.test.ts`, `normal.test.ts`,
   `algebraico.test.ts` and `lector.test.ts` (the symbolic core and its reader — §19). Those six
-  test code that **does not ship**; the boundary tests are the ones that keep it that way.
+  tested the then-unactivated replacement core. Selected core modules now ship in
+  the bounded derivative consumer (§19); the test harnesses themselves stay out of
+  the plugin bundle. Boundary tests enforce imports, not production activation.
 
   On the shipping side, `crosshair.test.ts` and `paneles-info.test.ts` grew by 24 cases covering
   number provenance (§15.4c): the values that used to collapse to the same reading, the large and
@@ -2242,7 +2598,15 @@ a new block belongs to). Two suites:
   viewports × 2 canvas sizes × 2 passes, asserting **traced world length** (branch count
   was tried and let the bug through: the same drawing can come out as 2 or 4 polylines).
 
-`npm run test:todo` chains both. Two further harnesses target the solver specifically and
+- `tests/scroller.test.cjs` (`npm run test:ui`): formula-panel lifecycle tests using controlled
+  DOM doubles and deferred Markdown rendering. They cover overlapping views, unloading during
+  rendering, rejected renders and cancellation of pending layout frames.
+
+`npm run test:tools` checks bundle accounting and coverage source-map normalization in
+`tests/tooling.test.cjs`. `npm run test:todo` chains i18n runtime/source checks, main,
+zoom, UI/settings/header, tooling and symbolic worker suites. Worker tests execute
+the browser worker artifact through a Node adapter, not a native Obsidian worker.
+Two further harnesses target the solver specifically and
 are not part of that chain because they are slow:
 
 - `tests/fuzz-despeje.ts` (`npm run fuzz`, several minutes): a **differential fuzzer** for
@@ -2253,14 +2617,14 @@ are not part of that chain because they are slow:
   generated inversion towers, checking that every real root of the original is claimed by
   the solved form, plus domain, representation and simplification.
 
-**What no suite covers:** the block host. `MotorExperimental` is DOM and canvas, and there is
-no DOM harness in this project, so everything from the panel outward — including the whole of
+**What no suite covers:** real Obsidian layout and interaction. The formula-panel lifecycle
+tests use DOM doubles; everything from the panel outward — including the whole of
 `procesarTrig`'s and `procesarVector`'s wiring, and every pixel `dibujarVectores` puts on the
 canvas — is verified by eye in a vault. When you add host behavior, push the
 decidable part down into a pure module and test *that* (`imanVigente` is the pattern: the rule
 is tested, the `ev.altKey` wiring is not).
 
-Build is esbuild, bundling `main.ts` → CJS `main.js` (target es2018, `obsidian` external).
+Build is esbuild, bundling `main.ts` → CJS `main.js` (target es2020, `obsidian` external).
 
 ---
 
@@ -2269,12 +2633,14 @@ Build is esbuild, bundling `main.ts` → CJS `main.js` (target es2018, `obsidian
 A consolidated list of the rules the code depends on (each stated or enforced in the files
 cited):
 
-1. **Single normalization route** — every consumer compiles
-   `insertarProductoImplicito(normalizarEntrada(s))`; panel, engine, solver, derivative,
-   integral, ⓘ and tracer therefore agree byte-for-byte on semantics
-   (`construirObjeto.norm`, `ladoALatex`, `despejar.norm`, `derivarExpr`, `integral.ts`).
-2. **Non-finite = no curve** — every oracle coerces non-numbers to NaN; every geometric
-   stage treats non-finite as a domain hole (`fields/*`, tracers). A written domain
+1. **Shared input conventions** — general production consumers compile
+   `insertarProductoImplicito(normalizarEntrada(s))`. The admitted polynomial
+   derivative branch instead reads exact text through the `lmath` profile and
+   independently verifies its output. Shared conventions do not imply identical
+   intermediate trees or universal production activation of the new reader.
+2. **Non-finite samples are not vertices** — oracles coerce non-numbers to NaN,
+   preserve numerical infinities, and tracers use those samples to distinguish
+   domain gaps, poles and overflow (`fields/*`, tracers). A written domain
    restriction is enforced through this same invariant and needed no new machinery: a
    function that stops answering outside its interval (`restringirFuncion`, §4.2b).
 3. **Camera invariance of geometry** — providers are deterministic in (region, resolution,
@@ -2285,27 +2651,27 @@ cited):
    `RendererCanvas2D`, `Crosshair`, `lecturaRama`).
 5. **`parametro` gates per-x interaction** — present ⇔ branch is x-monotone; consumers
    (`yEnRamas`, `curvaRecorrible`) rely on it rather than on curve type.
-6. **Formal algebra never overrides numerics** — every symbolic rewrite (simplify, solve
-   branches, derivative candidates, antiderivatives, odd-root reductions, cleared
-   denominators, squared radicals) is validated by numeric sampling with domain fidelity
-   before being shown or plotted (`formasEquivalentes`, `ramaReal`, `derivadasEquivalentes`,
-   `verificaNumerica`, `despejeCuadratico(DVal)`, `solucionValida`).
+6. **Value and domain are both part of correctness** — certified consumers independently
+   verify symbolic certificates and domain conditions. Historical consumers keep numeric
+   guards (`formasEquivalentes`, `ramaReal`, `derivadasEquivalentes`, `verificaNumerica`,
+   `despejeCuadratico(DVal)`, `solucionValida`). Sampling is regression evidence, not proof.
 7. **A transformation that is not an equivalence states its condition or is rejected** —
    restricted-range inversions carry a `dom` guard; rewrites that can *gain* solutions
    (clearing a denominator, squaring) are validated against the equation as it stood before
-   the rewrite. Where the needed condition cannot be expressed (`dom` says `≥ 0`, never
-   `≠`), the solver returns the partial form rather than a formula laxer than the curve
+   the rewrite. Where a strategy cannot preserve the needed condition in its guards,
+   the solver returns the partial form rather than a formula laxer than the curve
    (`conDominio`, `despejeRadicales`, `despejeSinDenominadores`, `despejeLinealEnY`).
-8. **Determinism over timeouts** — all budgets are counts (expansion monomials,
-   evaluations, subdivisions, points, intersection caps), never wall-clock
-   (`formatoExpr.ts`, `TrazadorContinuacion`, `DescubrimientoMuestreado`,
-   `interseccionesRamas`).
+8. **Bounded work** — deterministic count and size caps bound expansion, evaluation,
+   subdivision and intersections. Certified symbolic requests additionally support
+   cooperative deadlines and cancellation; these guards stop work and never prove correctness.
 9. **Fail visibly, fail flat** — unrecognized commands, degenerate functions and absent
    values produce a *labelled* veil or a saturation message; over-cap enumerations are
    dropped entirely rather than shown as a biased subset (`comandosNoSoportados`,
    `clasificarBloque`, `interseccionesSaturadas`).
-10. **Ring discipline** — contracts import nothing; Ring 1 never imports mathjs or
-   Obsidian; mathjs enters only through `fields/` + Ring 2; Obsidian only through Ring 3.
+10. **Ring discipline** — contracts contain types, with no runtime dependencies;
+   numerical tracing does not import mathjs or Obsidian. Mathjs enters through the
+   symbolic/parsing layers and selected math readers/analysis (§1); Obsidian imports
+   remain in the host and root entry point.
 11. **Diagnostics have one home** — for `_integral`, all verdict labels render on the
     plot; the formula panel shows formulas only (`cuerpoAreaLatexExacto`,
     `etiquetaIntegral`, `clasificarBloque`).
@@ -2313,8 +2679,9 @@ cited):
     when the angle's *text* named degrees or π, or when the block's own controls produced the
     number. `0.5236` is never sine ½ however close it passes to π/6 (`fuenteSimbolica`,
     `derechoExacto`, §13.1).
-13. **One number, one way of writing it** — the same quantity may not read differently on two
-    surfaces at once. The panel and the ⓘ popover share `textoGradosDe`; the animation reduces
+13. **Share values and provenance** — formatting follows each surface's policy (§15.4c),
+    with shared underlying values rather than independent arithmetic. The panel and the
+    ⓘ popover share `textoGradosDe`; the animation reduces
     the stored angle rather than only the shown one, so the corner and the popover cannot
     disagree about how many turns there are (`textoGradosDe`, `pasoAnimacion`, §13.5).
 14. **Looking is not editing** — dragging, animating, switching units and turning components
@@ -2329,12 +2696,13 @@ cited):
 
 ## 18. The math engine (`src/math/`)
 
-**Status: in the tree, not published.** Added in 1.4.0.
+**Status: active in production.** Added in 1.4.0; the historical measurements below
+describe why the math layer was introduced.
 
 ### 18.1 Why it exists — a design decision that was wrong
 
 Until this version, the solutions listed by the ⓘ panel of `_system` were computed by
-`core/analysis/interseccionesRamas.ts`: the crossings of the **already-traced polylines**, with
+`engine/analysis/interseccionesRamas.ts`: the crossings of the **already-traced polylines**, with
 the segments clipped to the visible region before being intersected. That module's own header
 declares the trade — *precision = that of the tracing, subpixel on screen, not Newton's 1e-9* —
 and records that it had replaced a Newton solver retired with the old `SystemEngine`.
@@ -2364,7 +2732,7 @@ correct **for those curves**. It was wrong wherever the expression can simply be
 | `racional.ts` | Exact rationals over `bigint`, always reduced, sign in the numerator. `bigint` and not `number` because coefficients grow during elimination — a resultant of two conics multiplies them four times, and silent overflow at 53 bits would return a confidently wrong polynomial. `aNumero` is the only place exactness is lost. `desdeDecimal` reads the *digits* a person typed (`0.1` → 1/10); `desdeNumero` reads the *bits*. The distinction is deliberate and both exist. |
 | `polinomio.ts` | One variable over ℚ. `mcdPol` (monic at each step, or coefficients explode), `libreDeCuadrados` (`p/gcd(p,p')`, which is also what makes a double root visible), `sucesionSturm`, `raicesEnIntervalo` (Sturm's theorem: the *exact* count in `(a,b]`), `cotaCauchy` (every real root satisfies `abs(x) < 1 + max abs(aᵢ/aₙ)`, so the search interval comes from the polynomial and not from a window), `raicesReales` (isolation by Sturm-guided bisection, then refinement to double precision), `raicesRacionales` (rational-root theorem, capped at divisors ≤ 100000). |
 | `polinomio2.ts` | Two variables, stored as coefficients in `y`. `sustituirY` for the explicit case; `resultanteY` — Sylvester matrix, determinant by **fraction-free Bareiss** — for the rest. Bareiss and not Gauss because every division it performs is provably exact in ℚ[x], so the computation never leaves the ring. |
-| `extraer.ts` | Written equation → exact polynomial, or `null`. Uses the *same* front end as every other block (`normalizarEntrada` + `insertarProductoImplicito`), so it cannot read a different equation from the one drawn. Carries **fractions of polynomials**, which keeps `y = 1/x` on the exact path; the denominator is returned so the verifier can reject solutions the clearing invented. Degree cap 8. |
+| `extraer.ts` | Written equation → exact polynomial, or `null`. Uses the shared production normalization and implicit-product helpers; block configuration and parameter substitution must already be handled by the caller. Carries **fractions of polynomials**, which keeps `y = 1/x` on the exact path; the denominator is returned so the verifier can reject solutions the clearing invented. Degree cap 8. |
 | `numerico.ts` | The non-polynomial route. Deterministic sweep over `DOMINIO_X = [-100, 100]` with 40000 samples, bisection on each sign change, Newton polish, and root/pole discrimination — without which `y = tan x` against `y = 0` would list every asymptote. Requires both equations to have a variable **isolated**, in any of the three shapes: both `y = f(x)` (sweep x), both `x = g(y)` (sweep y), or one of each, composed into `f(g(y)) = y` (sweep y). The last two need `{ simetrico: true }`, which only the rungs *after* the branch stage pass — reaching them earlier would answer with decimals what the branch stage answers exactly. |
 | `ramas.ts` | Written equation → the N equations it really represents, each with the guard under which it holds. `despejar` (transposing x↔y when the isolatable unknown is the other one) → `expandirDobleSigno` → `dom` guards pulled out as predicates. Declines an incomplete solve and a periodic family (infinitely many branches), and screens out free symbols — which is also what keeps a 40000-sample sweep from running on an expression that cannot be evaluated anywhere. ≤ 4 branches per equation by construction. |
 | `simbolico/valorExacto.ts` | The quadratic field `a + b√d`, `d` square-free. Closed under +, −, ×, ÷, with a canonical form, so `√8 → 2√2`, `1/√2 → √2/2` and `√9 → 3` fall out of construction rather than from rewrite rules. Equality is field comparison, not a tolerance. Two different radicals return `null`: `√2+√3` is degree 4 and admitting it would cost the canonical form. |
@@ -2373,7 +2741,7 @@ correct **for those curves**. It was wrong wherever the expression can simply be
 | `simbolico/constanteExacta.ts` | A variable-free subtree evaluated in ℚ, in integer arithmetic only: `nthRoot(64,3)` is 4, `8^(2/3)` is 4, `√2` is `null`. Roots are accepted only when the integer root exists. |
 | `resolverSistema.ts` | Classify → eliminate → solve → **verify**, plus the four-rung ladder (exact → numeric → branches → symmetric numeric). `resolverBloque` is the entry point the host calls; it separates the domain restriction before solving and re-applies it after, **expands the double sign before pairing anything** (§18.2c), and reports `aproximado` (values came from a sweep) and `parcial` (some pair could not be enumerated) as **independent** facts — an empty *and* partial list is "I do not know", not "they do not meet". |
 | `ordenada.ts` | `lectorExacto(objeto)`: the exact ordinate reader, for explicit `y = f(x)` only. |
-| `dominio.ts` | What an expression needs in order to exist, read off the tree: a denominator that does not vanish, an even radicand that is not negative, a positive logarithm argument, an arcsine argument within [−1, 1]. From those conditions it derives the **breakpoints** — where the domain can change — solving them exactly through the CAS's own root engine when they are polynomial, and by a sign-change sweep otherwise. `mismaFuncion(a, b)` is the guard that decides whether a transformation is adopted: it compares **values** over the anodyne sample *and* **domains** over the breakpoints, and the second question is asked of the conditions, never of the numbers — in floating point `1/0` is `Infinity`, so `(1/x)^(-1)` evaluates to 0 at x=0 and agrees with `x`. Shared by `simplificar` and `derivar`. |
+| `dominio.ts` | What an expression needs in order to exist, read off the tree: a denominator that does not vanish, a power base that is not zero when the exponent is negative **or zero** (`0^0` is indeterminate — 2.0.2), an even radicand that is not negative, a positive logarithm argument, an arcsine argument within [−1, 1]. Each `noCero` condition also carries its **provenance** (`division`, `potenciaNegativa`, `potenciaCero`), which is what lets the veil classifier name *why* an expression broke (§4.4). Constant arithmetic inside exponents is folded (`x^{(0)-1}` reads as `x^{-1}` — the shape the parameter substitution writes, §4.2c). From the conditions it derives the **breakpoints** — where the domain can change — solving them exactly through the CAS's own root engine when they are polynomial, and by a sign-change sweep otherwise. `mismaFuncion(a, b)` is the guard that decides whether a transformation is adopted: it compares **values** over the anodyne sample *and* **domains** over the breakpoints, and the second question is asked of the conditions, never of the numbers — in floating point `1/0` is `Infinity`, so `(1/x)^(-1)` evaluates to 0 at x=0 and agrees with `x`. `condicionesVioladas` is the same question without collapsing it to yes/no. Shared by `simplificar` and `derivar`. |
 | `notablesImplicita.ts` | The notable points of an implicit curve, asked of the equation: roots are `F = 0 ∩ y = 0`, Y-intercepts `F = 0 ∩ x = 0`, and vertices `F = 0 ∩ ∂F/∂x = 0` — implicit differentiation, since `dy/dx = −Fₓ/F_y` vanishes where `Fₓ` does and `F_y` does not. That last condition is not decoration: where **both** vanish the point is singular (the cusp of `y² = x³` at the origin has no tangent), so those are filtered out. Three calls to `resolverBloque`; the states it returns travel untouched to the panel, because an empty list from an unsolved system is not "there are none". |
 
 ### 18.2b A transformation must preserve the domain, not just the values
@@ -2382,8 +2750,8 @@ Algebraic identities taught as rewriting rules are mostly conditional, and the t
 are `(x²−1)/(x−1) → x+1` (true only for `x ≠ 1`) and `√(x²) → x` (false for every negative `x`;
 the real identity is `|x|`). A simplifier that treats expressions as strings makes both.
 
-The plugin's answer is a **fidelity guard**: a transformation is adopted only if the result is the
-same function as the original. That guard used to compare values over ten anodyne sample points —
+The historical pipeline uses a **fidelity guard** to reject detected value or domain changes;
+passing its finite probes is not an equivalence proof. That guard used to compare values over ten sample points —
 non-integer, both signs, near and far from the origin — chosen precisely so as not to land on a
 root. It catches the big error, because a form that widens the domain over a whole *interval*
 (`√u² → u` for `u<0`) shows up in some sample; and it is blind to the small one **by
@@ -2391,7 +2759,7 @@ construction**, because a domain that changes at a single *point* is invisible t
 avoids the special points. Four unsound cancellations were passing through it: `x²/x → x`,
 `x³/x → x²`, `x²/x² → 1` and `sin(x)·x/x → sin(x)`, all of them filling the hole at `x = 0`.
 
-`math/dominio.ts` closes it by telling the sample where to look, and by asking the right question:
+`math/dominio.ts` detects these holes by telling the sample where to look and by asking the right question:
 
 - **Where.** The conditions are read off the tree and their zeros — the breakpoints — are solved
   exactly through the CAS's own root engine when polynomial. Exactly matters: evaluating `x²/x` at
@@ -2405,12 +2773,24 @@ avoids the special points. Four unsound cancellations were passing through it: `
 Two identities that *are* unconditionally true were added at the same time, and they are the ones
 that used to be left undone out of caution: `√(u²) → |u|` and `|u|² → u²`.
 
-**What this does not do.** It does not decide implications between conditions, and it does not need
-to: the caller already has the points where the difference shows. And it cannot rescue a reduction
-that happens before the plugin sees it — `mathjs`'s own `derivative()` returns `1` for `d/dx(x²/x)`,
-already without the hole, so the derivative panel still widens the domain there. Expressing that
-result faithfully would need a notation for "everywhere except a point", which the block syntax
-does not have.
+**The 2.0.2 additions** came from BUG-001, and they are the same lesson twice. The substitution
+format writes values parenthesized (§4.2c), so a computed exponent arrived as `(0)-1` — a shape
+`constante()` could not fold, which silenced the negative-power condition exactly where sliders
+were involved; the reader now folds constant `+ − × ÷ ^` (conservatively: a division by zero or
+a power that overflows folds to "unknown", never to a guess). And the exponent **zero** used to
+say nothing at all, so `0·x^{(0)} → 0` passed the guard even though `0^0` is the textbook
+indeterminate form; `u^0` now demands `u ≠ 0` like any negative power, with its provenance
+recorded so the veil can name the form (§4.4). Both rejections are the guardian failing in its
+designed direction: "no simplification" instead of "a wrong one".
+
+**Compatibility derivative correction (2026-10-04).** The fidelity guard remains a
+heuristic, not a symbolic equivalence proof. Restrictions are now retained separately
+from the original input before mathjs can discard them: `d/dx(x²/x)` becomes
+`dom(1, 0/x)`, displayed as `1, x ≠ 0`. The same mechanism preserves recognized
+restrictions when a slider zeros a coefficient or moves a denominator, including
+constant exponents computed through `floor`/`ceil`. It does not establish a complete
+domain or differentiability theorem for arbitrary functions. See §11 for the
+compatibility derivative pipeline and its remaining scope.
 
 ### 18.2c A `±` is two curves, and both halves of the engine have to agree on that
 
@@ -2459,22 +2839,30 @@ solutions already known to be rational are left alone, since polishing could onl
 
 ### 18.4 Boundary — what it does not claim
 
-- **Exact and complete over ℝ** for polynomial and rational systems. This is the strong case, and
-  it is the school case: lines, conics, polynomials.
+- **Exact arithmetic and real-root isolation** for supported polynomial and rational systems.
+  Extraction has a degree-eight cap, and symbolic coordinate recovery has bounded coverage.
+  Exact displayed values, approximate coordinates, partial answers and unsupported systems
+  must retain their reported status; the algorithm is not a universal completeness claim.
 - **Viewport-independent but interval-bounded** for the rest. No algorithm enumerates the solutions
   of an arbitrary transcendental system over ℝ, so `numerico.ts` searches a declared interval and
   the panel states it. Two roots closer than the sampling step, or a tangency that touches without
   crossing, can be missed there.
-- **Silent rather than wrong** on a non-polynomial implicit curve paired with anything: reported as
-  not solvable, because solving it would require a two-dimensional sweep — which is how the
-  original defect entered.
-- **Pairwise semantics kept.** With three or more equations, what is listed are the crossings
-  between *pairs*, as before. This changed where the numbers come from, not what they mean.
-- **The plane's markers still come from the geometry.** The discrepancy is millionths of a pixel.
+- **Supported branch reduction before rejection.** An implicit equation outside the exact path
+  can still be solved when its branches are isolatable. For example, `x^2+y^2=9` against
+  `y=sin(x)` produces approximate intersections through explicit branches. Equations outside
+  both the exact and branch/numerical paths remain unsupported or partial; there is no general
+  two-dimensional search for arbitrary transcendental systems.
+- **Solutions of the whole system.** With three or more equations, a solution must satisfy all
+  of them: a pair with isolated solutions supplies candidates, and every remaining equation filters
+  them, with all its sign alternatives and restrictions (`resolverBloque` in
+  `src/math/resolverSistema.ts`). A pairwise crossing is not a solution of the whole system.
+  The plane's markers are still pairwise crossings of the traced geometry.
+- **The plane's markers still come from the geometry.** They can differ from the independently
+  calculated panel solutions; accuracy depends on tracing and viewport scale.
 
 ### 18.5 The crosshair reading (`ordenada.ts`, `Escena.yEnCurva`)
 
-`ObjetoEscena` gained an optional `lectorY`, set by `core/app/composicion.ts` — the only place
+`ObjetoEscena` gained an optional `lectorY`, set by `engine/app/composicion.ts` — the only place
 that holds the `ObjetoMatematico`. `Escena.yEnCurva` is now the single place that decides where the
 number comes from: the exact reader when there is one, `yEnRamas` otherwise. `Crosshair.dibujar`
 receives the `y` already resolved and no longer calls `yEnRamas`; a renderer draws, it does not
@@ -2505,16 +2893,18 @@ contract.
 
 ---
 
-## 19. The symbolic core — `src/CAS/` — **built, tested, and NOT in the production path**
+## 19. The symbolic core — `src/CAS/` — **built and migrating into production**
 
-Read the heading twice. Everything below describes code that exists in the repository, passes its
-tests and **does not run when you open a note**. It is verified by symbol: `tokenizar`,
-`ErrorDeLectura`, `FUNCION_POR_COMANDO` and `TRIG_DIRECTAS` do not appear in `main.js`. The block
-you render still goes through `src/parser.ts`, mathjs and the modules of §5.
+The new core has one bounded production consumer: total polynomial differentiation in `x`.
+Its reader, exact providers, independent verifier and presentation are emitted in production.
+The general search and worker remain opt-in. Blocks still enter through `src/CAS/api-legado.ts`;
+that facade dispatches admitted derivatives to the certified branch and preserves the
+historical implementations for other inputs.
 
-It is documented here for two reasons. The migration is staged and each stage has to leave a
-repository someone else can pick up; and the boundary tests that keep this code separate from the
-running engine **do** ship, so a contributor who trips one needs to know what it is guarding.
+It is documented here because the migration is staged and each stage must leave a
+repository someone else can pick up. The boundary tests enforce the two facade
+entry points and prohibit core imports from the UI; the tests are development
+code and are not emitted in the plugin bundle.
 
 ### 19.1 Why there was a second engine to begin with
 
@@ -2523,11 +2913,10 @@ TypeScript files under `src/`, **27 imported mathjs**, there were **62** calls t
 roughly **90** `.toString()` on expression trees. mathjs and its satellites were **1 279 KB of a
 2 615 KB bundle — 49 %**.
 
-Those numbers have not improved, and saying otherwise would be the easy lie: today `src/` holds 166
-files, 29 of them import mathjs, and `main.js` is 2.73 MB. **Nothing has been removed yet** — the
-new core was added *beside* the old one, which is what a staged migration looks like from the
-inside. The figure that measures actual progress is the transitive closure of `api-legado.ts`
-(§19.3b), and the bundle only moves at E8.
+A later historical snapshot recorded 166 source files, 29 mathjs importers and a 2.73 MB
+bundle. Those counts predate the bounded production migration and are not current inventory.
+The new core initially lived beside the old one. Track migration by actual algorithm callers,
+compatibility dependencies and emitted modules, rather than by directory names alone.
 
 Underneath that, the project held **two** computer-algebra systems that barely spoke:
 
@@ -2538,7 +2927,7 @@ Underneath that, the project held **two** computer-algebra systems that barely s
   a **one-way** bridge — A could call B, B could not answer in A's terms.
 
 The consequences were structural rather than a list of bugs. Canonical form was decided **while
-printing** (`renderCanonico` in `formatoExpr.ts` sorts and serialises in the same function), so
+printing** (`renderCanonico` in `algebra/formato.ts` sorts and serialises in the same function), so
 changing typography was changing algebra. A transformation that needed a condition to be valid
 recorded it as a **sentinel** — a node shaped like a function call (`pm`, `mp`, `pm2`, `dom`,
 `fam`) whose meaning was not a function, understood by seven separate modules. And an exact result
@@ -2550,13 +2939,16 @@ These are what the core **promises**, not a description of what it currently con
 what to quote when someone — including whoever wrote it — wants to take a shortcut here. This
 section is their published form; there is no other document to go and find.
 
-1. **Exactness by default; approximation is an explicit act.** A number is exact unless the user
-   wrote a decimal. Precision is lost in exactly **one named place** (`aproximar`), never as a side
-   effect.
+1. **Exactness follows provenance; approximation is explicit.** Written digits, including
+   finite decimals, are read as exact rationals in the declared input profile. Calculated or
+   unproven external numbers remain floats, including integer-looking values. Decimal-origin
+   exponents retain their profile's real-power semantics. `aproximar` is the named exact-to-float
+   boundary; no heuristic may silently manufacture exactness.
 2. **`null` is an answer.** When the engine does not know, it says so, rather than returning an
    approximation dressed as a result.
-3. **Expressions travel between stages, not strings.** A `string` is user input or printer output.
-   Never in between.
+3. **Expressions travel between certified stages, not strings.** Input reading and final
+   printing are boundaries. The production compatibility adapter still returns strings;
+   its polynomial round trip is independently verified before publication.
 4. **Canonical form is structural.** Equality is decided by comparing structures, not by printing
    them. The algebraic order and the presentation order are two different orders in two different
    places.
@@ -2571,10 +2963,10 @@ section is their published form; there is no other document to go and find.
 | Path | What it is |
 |---|---|
 | `nucleo/expresion.ts` | The AST: a closed, immutable discriminated union — `Literal`, `Simbolo`, `Constante`, `Potencia`, `Producto`, `Suma`, `Aplicacion`, `Rama`, `Condicionado`, `Familia` — each node carrying its hash. There is **no** subtraction, division, unary minus or parenthesis node: `a−b` is a sum with a −1 factor and `a/b` a product by a −1 power, which is what makes associativity and commutativity free in the canonical form. `Suma` and `Producto` are n-ary. |
-| `nucleo/numero.ts` | The numeric tower: `racional` (over `bigint`) or `flotante`. `desdeTexto` reads digits exactly; `desdeCalculo` always yields a float. **Provenance is the caller's declaration**, not a guess — the same principle the panels now use for their own numbers (§15.4c). `aproximar` is the single exactness frontier. |
+| `nucleo/numero.ts` | The numeric tower: exact `racional` (over `bigint`), exact real `algebraico`, or `flotante`. `desdeTexto` reads digits exactly; `desdeCalculo` always yields a float. **Provenance is the caller's declaration**, not a guess — the same principle the panels use for their own numbers (§15.4c). `aproximar` is the exact-to-float frontier. |
 | `nucleo/orden.ts` | A total order: class rank first, then per-class comparison. It deliberately does **not** use the hash as a tiebreak, so the order cannot change when the hash function does. |
 | `nucleo/igualdad.ts` | Structural equality; the hash is only a fast reject. |
-| `registro/ficha.ts`, `registro/catalogo.ts` | One function, one record: arity, evaluation, natural domain, sign, parity, and typed empty slots for derivative, antiderivative, inverse and exact values. **42 entries.** The catalogue is the single source of which names are functions — there is no parallel list to maintain, which is what makes `xy` a product and `sin x` not. |
+| `registro/ficha.ts`, `registro/catalogo.ts` | One function, one record: arity, evaluation, natural domain, sign, parity, and typed slots for derivative, antiderivative, inverse and exact values. **43 entries in the E19 review.** The replacement reader consults this catalogue to distinguish functions from products. The historical production parser and numerical compiler still have separate function tables. |
 | `normal/canonica.ts` | The canonical form, computed structurally. It flattens and orders, folds numbers exactly, drops neutral elements and gathers like terms — and does **nothing** whose validity depends on a condition. The traps it dodges by hand are documented in its header (`0·u → 0` is false when the rest is undefined; `u^a·u^b → u^(a+b)` changes the domain more widely than the textbook case suggests). |
 | `dominio/definicion.ts` | `siempreDefinida`: the guard the rules above consult. |
 | `numeros/algebraico.ts`, `numeros/forma.ts` | General algebraic numbers and the road back to a writable closed form. This is what makes `x³ = 2` answer `∛2` instead of `1.2599210498948732`. |
@@ -2590,10 +2982,10 @@ section is their published form; there is no other document to go and find.
 From outside `src/CAS/` you import **`src/CAS/api`** (the new core) or **`src/CAS/api-legado`**
 (the historic engine), and nothing else. Inside, freedom.
 
-Two doors rather than one because **`api-legado.ts` can only shrink**. Each stage that moves a
-capability into the core takes a line off it, and when it is empty the transition is over. If it
-ever grows, something is being built in the wrong place. Its transitive closure is the migration's
-own progress bar: **24 files** today.
+Two doors allow consumers to migrate independently. Retire historical exports and dependencies
+once their callers have migrated; a bounded replacement may still need the legacy implementation
+for unsupported inputs. The earlier 24-file transitive closure is a historical baseline,
+not a current count or evidence that each increment must immediately remove an export.
 
 `tests/modules/frontera.test.ts` watches **both** directions — that nobody outside reaches into
 `CAS/`'s internals, and that the consuming layers ask for the CAS through the façade instead of
@@ -2604,7 +2996,7 @@ through its guts. The second half was added in E3.5 and caught two leaks the sam
 Three files, and the split is the point: **`lexico.ts`** breaks text into named pieces and decides
 nothing (it emits letters one at a time — that `sin` is a function is the analyser's judgement,
 made against the catalogue, because a tokenizer that knew the catalogue would not be a tokenizer);
-**`notacion.ts`** is tables only; **`latex.ts`** is a precedence-climbing recursive-descent analyser
+**`notacion.ts`** is tables only; **`CAS/io/leer/latex.ts`** is a precedence-climbing recursive-descent analyser
 that produces an `Expresion` **directly**.
 
 It replaces:
@@ -2613,26 +3005,31 @@ It replaces:
 text → 49 regexes → mathjs string → parse → mathjs tree → deMathjs → Expresion
 ```
 
-with `text → Expresion`. Its transitive closure outside `src/CAS/` is **three** files — `racional`,
-`polinomio`, `polinomio2` — and **`parser.ts` is not among them**, which was the architectural
-point of the stage.
+with `text → Expresion`. The original reader-stage measurement had three transitive
+dependencies outside `src/CAS/` — `racional`, `polinomio`, `polinomio2` — without
+`algebra/parser.ts`. That was the architectural goal of the stage, not a current
+dependency count for every input/profile or certified consumer. Use the production
+metafile and source imports to inspect the current closure.
 
-**It reproduces the current conventions rather than improving them**, because the goal was to read
-*the same*, not to read *better*. Two that surprise people and are nonetheless the measured
+**The compatibility entry `leerExpresionLatex` reproduces historical conventions.**
+The explicit-profile entry `leerEntradaSimbolica` also supports mathematical conventions;
+see [input profiles](development/symbolic-transformations.md#input-profiles-and-numeric-provenance).
+Two historical conventions that surprise people are the measured
 behaviour of the shipping engine:
 
 * `\sin 2x` is `sin(2x)`, but `\sin x^2` is `(sin x)^2`.
 * **A bare numeric argument to one of the six direct trigonometric functions is in DEGREES**:
   `sin(45)` is the sine of 45°. Not the inverses, not the hyperbolics, and not if the argument
-  contains a symbol or a constant. This mirrors `normalizarTrigonometria` in `src/parser.ts`.
+  contains a symbol or a constant. This mirrors `normalizarTrigonometria` in `src/algebra/parser.ts`.
 
 Degrees written as `°`, `\degree` or `\deg` are a **postfix operator** at product precedence, so
 `x^2°` is `(x²)·π/180` and not `x^(2·π/180)` — again, matching what the text rewrite does today.
 
-The tokenizer keeps the **position** of every token. Nothing consumes it yet; it exists because an
-error message with a column (`expected an expression at column 7`) is a capability the current
-engine cannot offer — mathjs reports over the rewritten string, which is not what the user typed —
-and it will not need rebuilding to have it.
+The tokenizer keeps the **position** of every token. The analyser uses it in `ErrorDeLectura`,
+and strict tokenization reports columns for malformed numbers and unsupported characters.
+The public reader entries currently return `null` for ordinary reading errors, so these internal
+positions do not establish a column-aware diagnostic in the Obsidian block UI. Historical
+mathjs errors refer to the rewritten string rather than the original user input.
 
 **Verification.** The reader is compared against the historic one over the 249-case corpus and a
 78-entry hand-written bench, requiring both to produce the same expression after normalisation.
@@ -2640,11 +3037,13 @@ and it will not need rebuilding to have it.
 `tests/modules/lector.test.ts`, whose assertion demands the set of divergences be *exactly* that:
 a new one fails the suite, and so does one that disappears without being removed from the list.
 
-The divergence is `x^(2/3)`. The historic reader only reads `x^{m/n}` as a real root when the
-exponent is in **braces**, because its rewrite is done over text and requires `^{`. So today
-`x^{2/3}` draws the full cusp, `x^(2/3)` only its right half, and `x^\frac{2}{3}` is `x²/3` — the
-same expression written three ways, three curves. The new reader reads all three as the root. That
-is a product decision, not a patch, and it is what stands between this reader and production.
+The remaining `x^(2/3)` divergence is structural: the historical bridge retains a
+power node while the replacement reader produces a radical. The current production
+evaluator already treats literal rational exponents as real rational powers.
+`x^{2/3}`, `x^(2/3)` and `x^\frac{2}{3}` therefore agree on the negative branch as
+well as the positive branch. The former lost-branch and bare-fraction parsing
+defects are corrected; the reader comparison still records the different tree
+representations. General reader activation needs its broader compatibility gates.
 
 ### 19.5 The test infrastructure this brought
 
@@ -2677,16 +3076,28 @@ It is a different kind of testing from the rest of the suite and worth knowing a
 | **E2** | Structural canonical form | done — see the note below |
 | **E3** | General algebraic numbers; `x³ = 2` gives `∛2` | done |
 | **E3.5** | Boundary hygiene (six agreed tasks) | done |
-| **E4** | The reader | built and verified; **not in production** |
-| **E5–E8** | Simplifier with conditions, unified solver, calculus, own printer, retiring mathjs | **not started** |
+| **E4** | The reader | built and verified; now used by bounded polynomial differentiation |
+| **E5–E8** | Conditional simplification, unified solver, calculus, own printer, retiring mathjs | bounded opt-in transformations/calculus/presentation exist; polynomial differentiation is activated; general migration and retiring mathjs remain pending |
 
-**Why E2 is not in the production path, measured rather than assumed.** Replacing
+These identifiers belong to the original migration roadmap, not to the later E00–E19
+implementation increments.
+
+**Why E2 did not replace the historical formatter, measured rather than assumed.** Replacing
 `formatearCanonico` with the new normaliser over the whole corpus gives **0 mathematical changes
 and 91 cosmetic ones** — and all 91 are *worse to read*: `x²−1` would become `−1 + x²`, and `x/x`
 would become `x·x⁻¹`. The reason is that `formatearCanonico` does not only canonicalise, it
 **presents**. The algebraic order serves the algebra; the presentation order serves the reader, and
 it belongs with the printer, which is E7. The normaliser *is* in use where it belongs already: as
 the semantic oracle's decision procedure.
+
+**2.0.2 aligned the core with the production evaluator on one convention.** The core already
+refused `u^0 → 1` for symbolic bases (`baseNoNula` in `normal/canonica.ts`) but still folded the
+literal `0^0` through the numeric path, and `siempreDefinida` counted a zero exponent as total.
+Since the evaluator now answers NaN there (§5.3), the core does too: `potenciaN` declines `0^0`
+in both its rational and float branches — its algebraic branch already did —, `siempreDefinida`
+requires an exponent **strictly positive**, and `juntarExponentes` treats a zero exponent like a
+negative one (`x⁰·x⁰ → 1` fabricated a value where there is an indeterminacy). The property test
+that checks the normaliser against the real evaluator is what surfaced the divergence.
 
 **The order of the remaining stages changed** after the boundary review: the reader moved ahead of
 the simplifier. The reason was measured — 39 imports from the CAS to the parser, with 27 calls to
@@ -2697,10 +3108,13 @@ any new stage is born with the boundaries the reader is about to change.
 
 Written down because a debt that is not written becomes architecture by forgetting.
 
-* **mathjs is still underneath** simplify, solve, differentiate and integrate. The core treats it
-  as an implementation detail and reaches it **only** through `CAS/puente/mathjs.ts`.
+* **mathjs still supports the historical consumers** for simplification, solving, unsupported
+  derivatives and integration. Certified polynomial differentiation uses the exact providers.
+  The new core's compatibility transport is isolated in `CAS/puente/`; this does not imply
+  that all legacy mathjs imports have been retired.
 * **The sentinels `pm` / `mp` / `pm2` / `dom` still exist** as a compatibility format towards
-  `core/`, which is what understands them today. They are confined to that one bridge file; the
+  `engine/`, which is what understands them today. They are confined to that one bridge file; the
   core does not name them anywhere.
-* **The LaTeX printer is still mathjs's**, with post-processing. Replacing it is E7, and it is
-  scheduled late on purpose: the panel's LaTeX is finished goods and a misplaced comma shows.
+* **Historical LaTeX still uses mathjs with post-processing.** Certified presentation has its
+  own bounded writer; the production polynomial adapter publishes a verified string through
+  the existing panels. Replacing all notation and presentation consumers remains pending.

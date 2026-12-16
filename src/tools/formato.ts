@@ -19,10 +19,10 @@ export interface Contenido {
 export const TODO: Contenido = { grafica: true, latex: true, diagnostico: true };
 
 const NOMBRE: Record<Trazado["tipo"], string> = {
-  graph: "obs-graph",
-  system: "obs-system",
-  derivate: "obs-derivate",
-  integral: "obs-integral",
+  graph: "_graph",
+  system: "_system",
+  derivate: "_derivate",
+  integral: "_integral",
 };
 
 function formatearPaso(p: Paso, q: Contenido): string[] {

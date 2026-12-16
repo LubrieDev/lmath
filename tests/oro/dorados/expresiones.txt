@@ -2,7 +2,7 @@
   norm  x^2 - 1
   simplif  x ^ 2 - 1
   deriv  2 * x
-  integ  (x ^ 3) / (3) - x
+  integ  (x ^ 3 - 3 * x) / 3
   latex  x^{2}-1
   latexSimp  x^{2}-1
 
@@ -10,23 +10,23 @@
   norm  (x+1)^2 - x^2
   simplif  2 * x + 1
   deriv  2
-  integ  ((x + 1) ^ 3) / (3) - (x ^ 3) / (3)
+  integ  (3 * x ^ 2 + 3 * x + 1) / 3
   latex  {\left( x+1\right)}^{2}-x^{2}
   latexSimp  2x+1
 
 ── (x+1)^3
   norm  (x+1)^3
   simplif  x ^ 3 + 3 * x ^ 2 + 3 * x + 1
-  deriv  3 * (x + 1) ^ 2
-  integ  ((x + 1) ^ 4) / (4)
+  deriv  3 * x ^ 2 + 6 * x + 3
+  integ  (x + 1) ^ 4 / 4
   latex  {\left( x+1\right)}^{3}
   latexSimp  x^{3}+3x^{2}+3x+1
 
 ── x^2 + 2*x + 1
   norm  x^2 + 2*x + 1
   simplif  x ^ 2 + 2 * x + 1
-  deriv  2 * (x + 1)
-  integ  (x ^ 3) / (3) + x ^ 2 + x
+  deriv  2 * x + 2
+  integ  (x ^ 3 + 3 * x ^ 2 + 3 * x) / 3
   latex  x^{2}+2x+1
   latexSimp  x^{2}+2x+1
 
@@ -34,7 +34,7 @@
   norm  (x^2 - 1)/(x - 1)
   simplif  (x ^ 2 - 1) / (x - 1)
   deriv  ((x ^ 2 - 2 * x + 1)) / ((x - (1)) ^ 2)
-  integ  ∅
+  integ  (x ^ 2 + 2 * x) / 2
   latex  \frac{x^{2}-1}{x-1}
   latexSimp  \frac{x^{2}-1}{x-1}
 
@@ -42,14 +42,14 @@
   norm  (x^3 - 1)/(x - 1)
   simplif  (x ^ 3 - 1) / (x - 1)
   deriv  ((2 * x ^ 3 - 3 * x ^ 2 + 1)) / ((x - (1)) ^ 2)
-  integ  ∅
+  integ  (2 * x ^ 3 + 3 * x ^ 2 + 6 * x) / 6
   latex  \frac{x^{3}-1}{x-1}
   latexSimp  \frac{x^{3}-1}{x-1}
 
 ── x/x
   norm  x/x
   simplif  x / x
-  deriv  0
+  deriv  dom(0,0/(x))
   integ  x
   latex  \frac{x}{x}
   latexSimp  \frac{x}{x}
@@ -66,7 +66,7 @@
   norm  (x^2 - 4)/(x^2 - 4*x + 4)
   simplif  (x ^ 2 - 4) / (x ^ 2 - 4 * x + 4)
   deriv  ((-4 * x ^ 2 + 16 * x - 16)) / (((x ^ 2 + 4) - (4 * x)) ^ 2)
-  integ  ∅
+  integ  x + 4 * log(abs(x - 2), e)
   latex  \frac{x^{2}-4}{x^{2}-4x+4}
   latexSimp  \frac{x^{2}-4}{x^{2}-4x+4}
 
@@ -82,15 +82,15 @@
   norm  (x^2+1)/(x*(x+2))
   simplif  (x ^ 2 + 1) / (x ^ 2 + 2 * x)
   deriv  (2 * (x ^ 2 - x - 1)) / (x ^ 2 * (x + 2) ^ 2)
-  integ  ∅
+  integ  (2 * x - 5 * log(abs(x + 2), e) + log(abs(x), e)) / 2
   latex  \frac{x^{2}+1}{x\left( x+2\right)}
   latexSimp  \frac{x^{2}+1}{x^{2}+2x}
 
 ── 1/(1 + 1/(1 + x))
   norm  1/(1 + 1/(1 + x))
   simplif  1/(1 + 1/(1 + x))
-  deriv  (1 / (x + 1) + 1) ^ (-2) / (x + 1) ^ 2
-  integ  ∅
+  deriv  (((1+x)^(-2))*((1+((1+x)^(-1)))^(-2)))
+  integ  x - log(abs(x + 2), e)
   latex  \frac{1}{1+\frac{1}{1+ x}}
   latexSimp  \frac{1}{1+\frac{1}{1+ x}}
 
@@ -130,7 +130,7 @@
   norm  nthRoot(x^3, 3)
   simplif  nthRoot(x ^ 3, 3)
   deriv  1
-  integ  ∅
+  integ  x ^ 2 / 2
   latex  \sqrt[3]{x^{3}}
   latexSimp  \sqrt[3]{x^{3}}
 
@@ -145,16 +145,16 @@
 ── x^(1/2)
   norm  x^(1/2)
   simplif  x ^ (1 / 2)
-  deriv  (x ^ (-1 / 2)) / (2)
-  integ  (2 * x ^ (3 / 2)) / (3)
+  deriv  ((1/2)*(x^(-1/2)))
+  integ  2 * x ^ (3 / 2) / 3
   latex  \sqrt{x}
   latexSimp  \sqrt{x}
 
 ── x^(2/3)
   norm  x^(2/3)
   simplif  x ^ (2 / 3)
-  deriv  (2 * x ^ (-1 / 3)) / (3)
-  integ  (3 * x ^ 1.6666666666666665) / (5)
+  deriv  ((2/3)*(x^(-1/3)))
+  integ  3 * x ^ (5 / 3) / 5
   latex  \sqrt[3]{x^{2}}
   latexSimp  \sqrt[3]{x^{2}}
 
@@ -177,8 +177,8 @@
 ── log(x, 10)
   norm  log(x, 10)
   simplif  log(x, 10)
-  deriv  1 / log(10, e) / x
-  integ  ∅
+  deriv  dom((1) / (x * log(10, e)),x)
+  integ  x * (log(x, 10) * log(10, e) - 1) / log(10, e)
   latex  \log_{10} x
   latexSimp  \log_{10} x
 
@@ -186,7 +186,7 @@
   norm  e^(3*x)
   simplif  e ^ (3 * x)
   deriv  3 * e ^ (3 * x)
-  integ  (e ^ (3 * x)) / (3 * log(e, e))
+  integ  e ^ (3 * x) / (3 * log(e, e))
   latex  e^{3x}
   latexSimp  e^{3x}
 
@@ -209,15 +209,15 @@
 ── log(x, e)
   norm  log(x, e)
   simplif  log(x, e)
-  deriv  1 / x
-  integ  ∅
+  deriv  dom(1 / x,x)
+  integ  x * (log(x, e) - 1)
   latex  \ln x
   latexSimp  \ln x
 
 ── sin(x)/cos(x)
   norm  sin(x)/cos(x)
   simplif  sin(x) / cos(x)
-  deriv  sin(x) ^ 2 / cos(x) ^ 2 + 1
+  deriv  dom(sin(x) ^ 2 / cos(x) ^ 2 + 1,0/(cos(x)))
   integ  -log(abs(cos(x)), e)
   latex  \frac{\sin x}{\cos x}
   latexSimp  \frac{\sin x}{\cos x}
@@ -233,8 +233,8 @@
 ── sin(x)^2
   norm  sin(x)^2
   simplif  sin(x) ^ 2
-  deriv  2 * cos(x) * sin(x)
-  integ  ∅
+  deriv  (2*cos(x)*sin(x))
+  integ  (x - sin(x) * cos(x)) / 2
   latex  \sin^{2} x
   latexSimp  \sin^{2} x
 
@@ -250,14 +250,14 @@
   norm  sin(x)^2 + cos(x)^2
   simplif  1
   deriv  0
-  integ  ∅
+  integ  x
   latex  \sin^{2} x+\cos^{2} x
   latexSimp  1
 
 ── tan(x)
   norm  tan(x)
   simplif  tan(x)
-  deriv  sec(x) ^ 2
+  deriv  dom(sec(x) ^ 2,0/(cos(x)))
   integ  -log(abs(cos(x)), e)
   latex  \tan x
   latexSimp  \tan x
@@ -266,7 +266,7 @@
   norm  asin(x)
   simplif  asin(x)
   deriv  1 / sqrt(1 - x ^ 2)
-  integ  ∅
+  integ  x * asin(x) + sqrt(1 - x ^ 2)
   latex  \arcsin x
   latexSimp  \arcsin x
 
@@ -274,25 +274,25 @@
   norm  sin(2*x)
   simplif  sin(2 * x)
   deriv  2 * cos(2 * x)
-  integ  (-cos(2 * x)) / (2)
+  integ  -cos(2 * x) / 2
   latex  \sin\left(2x\right)
   latexSimp  \sin\left(2x\right)
 
 ── abs(x)
   norm  abs(x)
   simplif  abs(x)
-  deriv  abs(x) / x
-  integ  ∅
+  deriv  dom(sign(x),0/(x))
+  integ  x * abs(x) / 2
   latex  \left| x\right|
   latexSimp  \left| x\right|
 
 ── abs(x^2)
   norm  abs(x^2)
-  simplif  abs(x ^ 2)
-  deriv  2 * abs(x ^ 2) / x
+  simplif  x ^ 2
+  deriv  dom(2 * x * sign(x ^ 2),0/(x))
   integ  ∅
-  latex  \left|x^{2}\right|
-  latexSimp  \left|x^{2}\right|
+  latex  \left|{x^{2}}\right|
+  latexSimp  x^{2}
 
 ── sqrt(x^2)
   norm  sqrt(x^2)
@@ -305,7 +305,7 @@
 ── floor(x)
   norm  floor(x)
   simplif  floor(x)
-  deriv  0
+  deriv  dom(0,0/(sin((pi*x))))
   integ  ∅
   latex  \left\lfloor x\right\rfloor
   latexSimp  \left\lfloor x\right\rfloor
@@ -314,7 +314,7 @@
   norm  1/(x^2 - 1)
   simplif  1 / (x ^ 2 - 1)
   deriv  -(2 * x / (x ^ 2 - 1) ^ 2)
-  integ  ∅
+  integ  (log(abs(x - 1), e) - log(abs(x + 1), e)) / 2
   latex  \frac{1}{x^{2}-1}
   latexSimp  \frac{1}{x^{2}-1}
 
@@ -329,15 +329,15 @@
 ── x*sqrt(x^2 + 1)
   norm  x*sqrt(x^2 + 1)
   simplif  x * sqrt(x ^ 2 + 1)
-  deriv  sqrt(x ^ 2 + 1) + x ^ 2 / sqrt(x ^ 2 + 1)
-  integ  ∅
+  deriv  x ^ 2 / sqrt(x ^ 2 + 1) + sqrt(x ^ 2 + 1)
+  integ  (x ^ 2 + 1) ^ (3 / 2) / 3
   latex  x\sqrt{x^{2}+1}
   latexSimp  x\sqrt{x^{2}+1}
 
 ── e^(x^2)
   norm  e^(x^2)
   simplif  e ^ x ^ 2
-  deriv  2 * e ^ x ^ 2 * x
+  deriv  2 * x * e ^ x ^ 2
   integ  ∅
   latex  e^{x^{2}}
   latexSimp  e^{x^{2}}
@@ -361,7 +361,7 @@
 ── x^x
   norm  x^x
   simplif  x ^ x
-  deriv  x ^ x * (log(x) + 1)
+  deriv  x ^ x * (log(x, e) + 1)
   integ  ∅
   latex  x^{x}
   latexSimp  x^{x}
@@ -370,7 +370,7 @@
   norm  pi*x
   simplif  pi * x
   deriv  pi
-  integ  (pi * x ^ 2) / (2)
+  integ  pi * x ^ 2 / 2
   latex  \pi{x}
   latexSimp  \pi{x}
 
@@ -386,6 +386,6 @@
   norm  (x^2 + 5*x - x)*pi
   simplif  pi * x ^ 2 + 4 * pi * x
   deriv  pi * (2 * x + 4)
-  integ  pi * (2 * x ^ 2 + x ^ 3 / 3)
+  integ  pi * (x ^ 3 + 6 * x ^ 2) / 3
   latex  \left(x^{2}+5x- x\right)\pi
   latexSimp  \pi{x}^{2}+4\pi{x}

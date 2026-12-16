@@ -2,10 +2,14 @@
 
 Thanks for taking the time. Bug reports, feature requests and pull requests are all welcome.
 
-- **Architecture and internals:** [`docs/TECHNICAL-REFERENCE.md`](https://github.com/LubrieDev/lmath/blob/main/docs/TECHNICAL-REFERENCE.md)
-- **One-page map:** [`docs/Architecture-Overview.md`](https://github.com/LubrieDev/lmath/blob/main/docs/Architecture-Overview.md)
+- **Start here:** [Documentation index](docs/README.md) and [development setup](docs/development/setup.md).
+- **First PR:** [Your first contribution](docs/development/first-contribution.md), including a regression example and review checklist.
+- **Find the code:** [Source map](docs/SOURCE-MAP.md), [architecture overview](docs/Architecture-Overview.md) and [module guides](docs/README.md#module-references).
+- **Make a change:** [Change recipes](docs/development/change-recipes.md), [testing](docs/development/testing.md) and [debugging](docs/development/debugging.md).
+- **Detailed internals:** [Technical reference](docs/TECHNICAL-REFERENCE.md).
 
-Both carry the plugin version they describe in their first line. They track the code rather
+The architecture overview and technical reference carry the plugin version they describe.
+The guides track the code rather
 than outlive it: a change that makes one of them wrong is not finished until that section is
 updated in the same pull request.
 
@@ -29,12 +33,14 @@ updated in the same pull request.
 
 Requirements: **Node.js**, **npm** and an Obsidian vault to test in (the plugin targets
 Obsidian `1.13.0` and above — see `minAppVersion` in `manifest.json`, which is the number that
-actually decides). TypeScript and esbuild come from `npm install`.
+actually decides). Node 24 is the documented development baseline; see
+[setup](docs/development/setup.md) for coverage-tool requirements. TypeScript and
+esbuild are installed locally through `npm ci`.
 
 ```bash
 git clone https://github.com/LubrieDev/lmath.git
 cd lmath
-npm install
+npm ci
 npm run build
 ```
 
@@ -65,32 +71,48 @@ if a build misbehaves in the vault.
 
 ## Tests
 
-The runner is a zero-dependency micro-runner (`tests/runner.ts`), so there is nothing to
-install and nothing to configure.
+The runner is a small custom runner (`tests/runner.ts`) with no additional test-framework
+dependency. Install the project's dependencies first; esbuild bundles the tests and mathjs.
+See the [testing guide](docs/development/testing.md) for test registration and result interpretation.
+
+`npm run check` runs documentation/metadata checks, types, the i18n/main/zoom/UI/tooling/worker/CAS-independence suites and the production build.
+Use `npm run test:coverage` to locate source coverage gaps and `npm run build:analyze`
+to measure emitted modules without replacing `main.js`. Both reports are local,
+ignored artifacts.
 
 | Command | What it covers | Cost |
 |---|---|---|
-| `npm run test` | Engine and symbolic units: sampling, continuation, caching, geometry reading, notable points, solve/simplify/derive/integrate, condition systems. Also the `_trig` module (angle parsing, the exact-value table, drag and slider arithmetic) and the `_vector` module (pair splitting, the genus rule, what reaches the plane, the name each entry is labelled with, and what the ⓘ panel deduces from the drawing) and the domain restriction (`{0 ≤ x ≤ 2π}`: what is and is not an interval, and the clipping seen from the oracle) and the declared parameters (`A = 1`: what is and is not a declaration, the substitution that must not bite its neighbours, and the slider's range) and the **math engine** (`src/math/`: exact rationals, real roots by Sturm, elimination, and which curves get an exact crosshair reading) | seconds — **run on every change** |
+| `npm run test` | Main engine, symbolic, domain, parameter, trig/vector, exact-math and boundary regressions | machine-dependent; run after runtime changes |
 | `npm run test:zoom` | Zoom-out sweep: each bounded curve traced across ~150 viewports, asserting traced world length | ~1 min |
-| `npm run test:todo` | The two above, chained | |
-| `npm run fuzz` | Differential fuzzer for **solver soundness**: generated equations per strategy family; every result marked complete must satisfy its original equation numerically | minutes |
+| `npm run test:i18n` | The fourteen runtime catalogs and source interpolation contracts | seconds |
+| `npm run test:ui` | Formula-panel render races/cleanup, settings persistence and header routing, with controlled doubles | seconds |
+| `npm run test:tools` | Bundle accounting and coverage-map normalization | seconds |
+| `npm run test:worker` | Node worker transport, cancellation, deadlines and cache isolation | seconds |
+| `npm run test:todo` | i18n, main, zoom, UI, tooling, worker and CAS-independence suites, chained | |
+| `npm run fuzz` | Differential fuzzer for **solver soundness**: generated equations per strategy family; every result marked complete must satisfy its original equation numerically | may take tens of minutes |
 | `npm run bateria` | Graduated battery for **solver completeness**: every real root of the original must be claimed by the solved form | ~1 min |
 
-**Which ones to run.** `npm run test` always. Add `npm run test:zoom` if you touched tracing,
+**Which ones to run.** For runtime changes, start with `npm run test`. Documentation-only
+changes need `npm run test:docs` and a source/example review. Add `npm run test:zoom` if you touched tracing,
 scene or rendering. Add `npm run fuzz` and `npm run bateria` if you touched anything under the
-solver (`despejar.ts`, `despejeInverso.ts`, `condiciones.ts`, `simplificar.ts`,
-`formatoExpr.ts`). Work under `src/trig/` or `src/vector/` is covered by `npm run test` alone —
-neither uses the tracer nor the solver.
+solver (`solver/despejar.ts`, `solver/despejeInverso.ts`, `solver/condiciones.ts`, `algebra/simplificar.ts`,
+`algebra/formato.ts`). Pure trig/vector model regressions belong in `npm test`;
+changes to their shared camera, overlay or host wiring also need the relevant
+camera/UI checks and manual validation. See the [testing matrix](docs/development/testing.md).
 
-**What no suite can tell you.** There is no DOM harness here, so the block host
+Run `npm run test:ui` when changing the formula panel's asynchronous rendering, cleanup,
+or settings persistence and notifications.
+
+**What no suite can tell you.** The UI lifecycle tests use DOM doubles, so the block host
 (`MotorExperimental.ts`) is verified by eye in a vault — canvas drawing, gestures, panels,
 keyboard. When you add behavior there, push the part that can be decided into a pure module and
 test that; leave only the event wiring untested. Then say in the PR what you checked by hand.
 That boundary is why, for instance, `analisisVector.ts` computes every number of the ⓘ panel and
 holds no text: the arithmetic is testable, the popover is not.
 
-In the fuzzer output, the only column that must never be non-zero is **`UNSOUND`**. A
-`vacuo` count means the checker found no points to compare at, not a failure.
+In the fuzzer output, **`UNSOUND` must be zero** and any `error` also needs investigation.
+The current exit code only reflects `UNSOUND`, so inspect the table. A `vacuo` count means
+the checker found no points to compare at; it is neither a failure nor evidence of correctness.
 
 **Changing an expected value in a test is a decision, not a chore.** These suites are how the
 project checks that a formula shown to the user is true. If your change makes an assertion fail,
@@ -123,16 +145,17 @@ LaTeX and diagnostics — without drawing anything:
 
 ```bash
 npm run trazar                                     # bundles the CLI once
-node tools/.trazar.cjs obs-graph "x^3+y^3=9"
-node tools/.trazar.cjs obs-integral "\int_{0}^{2}x^2\,dx"
+node tools/.trazar.cjs _graph "x^3+y^3=9"
+node tools/.trazar.cjs _integral "\int_{0}^{2}x^2\,dx"
 ```
 
 Flags `--grafica`, `--latex` and `--diagnostico` narrow the output to one facet; with none,
 you get everything. Run it with plain `node`, **not** `npm run trazar --` — on Windows,
 cmd.exe corrupts `^` and parentheses in the argument.
 
-It reuses the same functions as the panel and the engine, so what it prints is what the plugin
-would do. It does not know about `_trig` or `_vector`, which have no transform pipeline to
+It reuses the mathematical functions called by the panel and the engine. It does not mount
+the host or apply its view-header and parameter preprocessing; those paths need separate
+checks. It does not know about `_trig` or `_vector`, which have no transform pipeline to
 trace: for an angle, for a vector component and for the endpoint of a domain restriction, the whole
 story is `evaluarConstante` — compile the expression and evaluate it against an empty scope
 (`evaluarAngulo` and `evaluarComponente` are aliases of it, named for their call site). The one
@@ -162,8 +185,9 @@ more than any description.
   harder to revert.
 - **Say what you verified**, not just what you changed: which suites you ran, and what you
   checked by hand in the vault. If you did not run something, say that too.
-- **Cover new behavior with a test.** New code should also not introduce lint warnings.
-- Do not commit build output changes on their own; `main.js` is regenerated by `npm run build`.
+- **Cover new behavior with a meaningful test.** Run the relevant type and test gates;
+  there is no configured lint command in this repository.
+- Do not commit build output: `main.js` is not versioned. `npm run build` regenerates it, and releases attach it as an asset.
 - Commit messages: imperative mood, prefixed by kind (`feat:`, `fix:`, `chore:`, `docs:`).
 
 ---
@@ -195,11 +219,11 @@ so a tooltip underneath lands where the hand is and covers the control — on a 
 thing being dragged. Use `ponerTooltip`, and for a control that carries its own ARIA semantics
 (`role="slider"`, `role="group"`) use `ponerEtiquetaAccesible`. Never write
 `setAttribute("aria-label", …)` by hand: Obsidian derives a tooltip from `aria-label` through a
-path that does **not** go through `setTooltip`, and that path defaults to the bottom. `grep -rn
-'setAttribute("aria-label"' src/` should only ever find the helper itself.
+path that does **not** go through `setTooltip`, and that path defaults to the bottom.
+`rg -n -F 'setAttribute("aria-label"' src/` should only ever find the helper itself.
 
 **The host layer is functions, not methods.** `MotorExperimental` owns three things (the plugin, the
-block mode, the settings getter), declared as the `Motor` contract in `host-obsidian/contexto.ts`.
+block mode, the settings getter), declared as the `Motor` contract in `host/contexto.ts`.
 Anything that does not read those three belongs in `ui/`, `info/`, `analysis/` or `blocks/` as a
 plain exported function. New code that reaches for `this` in the host is usually code that has not
 found its module yet.
@@ -208,12 +232,12 @@ found its module yet.
 
 ## The rules that are not negotiable
 
-These hold across the codebase and reviews check them (the full list is §17 of the Technical
-Reference):
+These hold across the codebase and reviews check them (the full list is
+[§17 of the Technical Reference](docs/TECHNICAL-REFERENCE.md#17-cross-cutting-invariants)):
 
-- **Formal algebra never overrides numerics.** Every symbolic rewrite — simplification, a
-  solved branch, a derivative, an antiderivative — is validated by numeric sampling, with
-  domain fidelity, before it is shown or plotted.
+- **Value and domain are both part of correctness.** Certified CAS consumers require
+  independently checked symbolic certificates and domain conditions. Historical consumers
+  retain numeric comparison guards. Sampling is regression evidence, not a proof of equivalence.
 - **A transformation that is not an equivalence states its condition or is rejected.** Squaring
   both sides, clearing a denominator or inverting an even root can gain or lose points. Either
   the result carries the condition that makes it true, or it is not emitted. A partial answer
@@ -226,15 +250,19 @@ Reference):
   left has no `\command` in it, or no comparator, or nothing at all — the block goes blank and
   says nothing, which is the one outcome that cannot be told apart from "there is no curve here".
   If your module can decline, it should be the one that says so.
-- **Determinism over timeouts.** Budgets are counts (monomials, evaluations, subdivisions),
-  never wall-clock, so results are reproducible and caches stay valid.
-- **Ring discipline.** Contracts import nothing. The geometry engine never imports mathjs or
-  Obsidian; mathjs enters only through `core/fields/` and the symbolic layer, Obsidian only
-  through the host. This is what keeps the engine testable in plain Node.
+- **Bounded work.** Keep deterministic count and size caps. Symbolic requests also support
+  cooperative deadlines and cancellation; stopped work must not publish partial results.
+- **Ring discipline.** Contracts have no runtime dependencies. Numerical geometry does
+  not import mathjs or Obsidian; expressions enter through numerical oracles. Parsing,
+  symbolic operations and selected math readers/analysis use mathjs. Obsidian imports
+  belong in the host and root entry point. Browser rendering/interaction adapters
+  still need canvas/DOM validation.
 - **Looking is not editing.** Dragging, zooming, animating or toggling anything on a block is
   ephemeral. No interaction rewrites the note; a re-render returns to what is written.
-- **One number, one way of writing it.** The same quantity may not read differently on two
-  surfaces at the same time — two formatters for one value is a bug waiting to be reported.
+- **Share values and their provenance.** Surfaces showing the same quantity must use the same
+  underlying value. Presentation may differ: evaluated cursor readings keep padding zeros,
+  panels trim them, and measured panel values use the compact decimal policy. Reuse the shared
+  formatter for each surface instead of introducing independent arithmetic or rounding rules.
 - **The drawing is not the source of truth.** The viewport, the polyline and the sampling exist
   to *visualize*. When a question can be answered from the expression, answer it from the
   expression — a number the user reads must not depend on how close they happened to be zoomed.
@@ -255,12 +283,20 @@ Reference):
 
 ## Releases
 
-Maintainer task. Bump the version in `manifest.json`, `package.json` and `versions.json` (the
-latter maps the version to its `minAppVersion`), write the notes in `releases/`, run
-`npm run build`, and tag. Publishing a GitHub release triggers the workflow in
-`.github/workflows/` that attaches and attests `main.js` and `styles.css`.
+Maintainer task. Keep `manifest.json`, `package.json`, the root versions in
+`package-lock.json`, and `versions.json` aligned (the latter maps each release to
+its `minAppVersion`). Write English notes at `releases/release-<version>.md` and
+keep documentation filenames and prose in English. Preserve code identifiers and
+literal input when quoting them. Run `npm run check`, plus the solver battery and
+fuzzer after mathematical changes, and prepare the release assets. The documentation
+gate checks local links, linked headings, filenames and version consistency.
+Publishing a GitHub release triggers
+[attest.yml](.github/workflows/attest.yml), which downloads the already uploaded `main.js`
+and `styles.css` assets and attests them. It does not build, upload assets or run the test suites.
+Follow the [release procedure](docs/development/releasing.md) for candidate
+validation, packaging, publication and download checks.
 
 ---
 
 By contributing you agree that your contributions are licensed under the
-[MIT License](https://github.com/LubrieDev/lmath/blob/main/LICENSE).
+[MIT License](LICENSE).

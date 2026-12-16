@@ -9,34 +9,51 @@
 // Se carga desde `tests/motor.test.ts`, que es quien imprime el resumen.
 
 import { describe, test, assert, igual, aprox } from "../runner";
-import { fr } from "./comun";
-import { crearViewport } from "../../src/core/scene/viewport-utils";
-import { derivadaLatex, derivarExpr } from "../../src/derivar";
+import { crearViewport } from "../../src/engine/scene/viewport-utils";
+import { derivadaLatex, derivarExpr, derivarEcuacion } from "../../src/solver/derivar";
+import { separarParametros, sustituirParametros } from "../../src/engine/parsing/parametros";
 import {
   extraerIntegral, evaluarLimite, integralOperadorLatex, integralValorLatex, integralPrimitivaLatex,
-} from "../../src/integral";
+} from "../../src/solver/integral";
 import {
   evaluarArea, cuerpoAreaLatex, cuerpoAreaLatexExacto, etiquetaIntegral,
-} from "../../src/host-obsidian/analysis/areaIntegral";
-import { integrarExpr } from "../../src/integrar";
+} from "../../src/host/analysis/areaIntegral";
+import { integrarExpr } from "../../src/solver/integrar";
 import {
-  areaDefinida, recortarRegion, ETIQUETA_DIVERGENTE, ETIQUETA_FUERA_DOMINIO, ETIQUETA_LIMITES,
-} from "../../src/core/analysis/areaBajoRama";
-import { analizarIntegral } from "../../src/core/analysis/analisisIntegral";
-import { analizarDerivada } from "../../src/core/analysis/analisisDerivada";
-import { compilarFuncion } from "../../src/evaluador";
+  areaDefinida, recortarRegion, ETIQUETA_FUERA_DOMINIO, ETIQUETA_LIMITES,
+} from "../../src/engine/analysis/areaBajoRama";
+import { analizarIntegral } from "../../src/engine/analysis/analisisIntegral";
+import { analizarDerivada } from "../../src/engine/analysis/analisisDerivada";
+import { compilarFuncion } from "../../src/algebra/evaluador";
 import {
   RELLENO_POSITIVO, RELLENO_NEGATIVO, TRAMA_POSITIVA, BORDE_REGION,
-} from "../../src/core/rendering/RendererCanvas2D";
-import { crearFuncionReal } from "../../src/core/fields/funcionRealMathjs";
-import { normalizarEntrada } from "../../src/parser";
-import { insertarProductoImplicito } from "../../src/core/parsing/productoImplicito";
-import { construirObjetosEscena } from "../../src/core/app/composicion";
-import type { FuncionReal, Rama } from "../../src/core/contracts";
-import { Escena } from "../../src/core/scene/Escena";
-import { Overlay } from "../../src/core/rendering/overlay/Overlay";
-import { RendererCanvas2D } from "../../src/core/rendering/RendererCanvas2D";
-import { Crosshair } from "../../src/core/rendering/Crosshair";
+} from "../../src/engine/rendering/RendererCanvas2D";
+import { crearFuncionReal } from "../../src/engine/fields/funcionRealMathjs";
+import { normalizarEntrada } from "../../src/algebra/parser";
+import { insertarProductoImplicito } from "../../src/engine/parsing/productoImplicito";
+import { construirObjetosEscena } from "../../src/engine/app/composicion";
+import { Escena } from "../../src/engine/scene/Escena";
+import { Overlay } from "../../src/engine/rendering/overlay/Overlay";
+import { RendererCanvas2D } from "../../src/engine/rendering/RendererCanvas2D";
+import { Crosshair } from "../../src/engine/rendering/Crosshair";
+import { clasificarBloque } from "../../src/host/analysis/clasificacion";
+import { t } from "../../src/i18n";
+
+describe("Integral definida: diagnóstico de la entrada del host", () => {
+  const rasgos = { sistema: false, derivada: false, integral: true };
+  test("límites ausentes o incompletos no acusan un integrando inválido", () => {
+    for (const fuente of ["\\int x^2 \\, dx", "\\int_0 x^2 \\, dx", "\\int^1 x^2 \\, dx", "f(x)=x^2\na=0"]) {
+      igual(extraerIntegral(fuente), null, "el bloque sigue exigiendo ambos límites");
+      igual(clasificarBloque([], rasgos, fuente)?.etiqueta, t().velo.sinIntegral.etiqueta, fuente);
+    }
+  });
+  test("un operador completo conserva el diagnóstico de ecuación o variable ajena", () => {
+    for (const fuente of ["\\int_0^1 x+y \\, dx", "\\int_0^1 x^2+y^2=1 \\, dx", "f(x)=x+y\na=0\nb=1"]) {
+      igual(extraerIntegral(fuente), null, "no se admite un integrando que no sea función de x");
+      igual(clasificarBloque([], rasgos, fuente)?.etiqueta, t().velo.integrandoNoValido.etiqueta, fuente);
+    }
+  });
+});
 
 describe("Integral definida: parser de la notación LaTeX (obs-integral)", () => {
   test("forma canónica \\int_{a}^{b} f\\,dx: integrando, límites y variable", () => {
@@ -201,19 +218,21 @@ describe("Integral definida: área con signo y clasificación (areaBajoRama)", (
     igual(valor(areaDefinida(fr("x^2"), 3, 3)), 0, "intervalo nulo");
   });
 
-  test("polo INTERIOR con cambio de signo: ∫₋₁¹ 1/x → divergente", () => {
+  test("la cuadratura sola no certifica divergencia ante una muestra infinita", () => {
     const r = areaDefinida(fr("1/x"), -1, 1);
-    igual(r.tipo, "etiqueta", "etiquetada");
-    igual((r as any).etiqueta, ETIQUETA_DIVERGENTE.etiqueta, "Integral divergente");
+    assert(r.tipo === "fallo" && r.estado === "no-soportado", "la clasificación exacta corresponde al consumidor simbólico");
   });
 
-  test("polo interior del MISMO signo (off-grid): ∫₀¹ 1/(x-0.5)^2 → divergente", () => {
-    igual(areaDefinida(fr("1/(x-0.5)^2"), 0, 1).tipo, "etiqueta", "pico detectado");
+  test("una singularidad interior del mismo signo también requiere diagnóstico analítico", () => {
+    const r = areaDefinida(fr("1/(x-0.5)^2"), 0, 1);
+    assert(r.tipo === "fallo" && r.estado === "no-soportado", "una muestra no basta para probar divergencia");
   });
 
-  test("singularidad en extremo DIVERGENTE: ∫₀¹ 1/x^2 y ∫₀¹ 1/x", () => {
-    igual((areaDefinida(fr("1/x^2"), 0, 1) as any).etiqueta, ETIQUETA_DIVERGENTE.etiqueta, "1/x² diverge");
-    igual((areaDefinida(fr("1/x"), 0, 1) as any).etiqueta, ETIQUETA_DIVERGENTE.etiqueta, "1/x diverge (log)");
+  test("agotamiento en extremos no se convierte en una prueba de divergencia", () => {
+    for (const e of ["1/x^2", "1/x"]) {
+      const r = areaDefinida(fr(e), 0, 1, { presupuesto: { evaluaciones: 600 }, reloj: () => 0 });
+      assert(r.tipo === "fallo" && r.estado === "presupuesto", "presupuesto compartido entre todos los intentos");
+    }
   });
 
   test("impropia CONVERGENTE: ∫₀¹ 1/√x dx = 2 (marcada impropia)", () => {
@@ -405,6 +424,12 @@ describe("Integral definida: primitiva simbólica (integrarExpr + Barrow)", () =
       ["(2x+1)^5", 0, 1], ["1/(1+x^2)", -1, 1], ["1/(x^2+4)", 0, 2], ["1/x^2", 1, 4],
       ["sqrt(x)", 0, 4], ["1/(3x+1)", 0, 2], ["x^3-2x", -1, 2], ["tan(x)", 0, 1],
       ["2^x", 0, 2],
+      ["1/(x^5+1)", 0, 1], ["1/(x^5+1)", -3, -1.2],
+      ["1/(x^5+1)", -0.9, 0.5], ["1/(x^5+1)", 2, 0],
+      ["3/(2*(3*x-1)^5+7)", 0.2, 0.8],
+      ["1/(x^2+x+1)", -2, 3], ["1/(x^2+1)^2", -1, 2],
+      ["x*exp(x)", -1, 2], ["log(x,e)", 0.5, 3], ["x*sqrt(x^2+1)", -2, 3],
+      ["sin(x)^2", 0, 2], ["x^3*sin(2*x+1)", -1, 2],
     ];
     for (const [expr, a, b] of casos)
       aprox(barrowNum(expr, a, b), areaNum(expr, a, b), 1e-5, `∫ ${expr} en [${a},${b}]`);
@@ -425,8 +450,63 @@ describe("Integral definida: primitiva simbólica (integrarExpr + Barrow)", () =
 
   test("fuera de alcance del integrador → null (mejor ninguna que una incorrecta)", () => {
     // Sin primitiva ELEMENTAL o fuera del repertorio: se devuelve null y el panel cae al valor.
-    for (const expr of ["x*sin(x)", "1/(x^2+x+1)", "ln(x)", "x^x", "sin(x^2)", "e^{x^2}"])
+    for (const expr of ["x^x", "sin(x^2)", "e^{x^2}", "gamma(x)"])
       igual(integrarExpr(expr), null, `sin primitiva: ${expr}`);
+  });
+
+  test("binomios de grados 2..6: la derivada de las fracciones parciales reproduce ambos signos", () => {
+    for (const n of [2, 3, 4, 5, 6]) {
+      for (const signo of ["+", "-"]) {
+        const expr = `1/(x^${n}${signo}1)`, P = integrarExpr(expr);
+        assert(P !== null, `hay primitiva de ${expr}`);
+        const F = compilarFuncion(P!, "x");
+        for (const x of [-3.1, -1.4, -0.98, -0.7, 0, 0.7, 0.98, 1.4, 3.1]) {
+          const h = 1e-6, esperado = 1 / (x ** n + (signo === "+" ? 1 : -1));
+          const d = (Number(F(x + h)) - Number(F(x - h))) / (2 * h);
+          aprox(d, esperado, 1e-6 * Math.max(1, Math.abs(esperado)), `${expr}: F'(${x})`);
+        }
+      }
+    }
+  });
+
+  test("quintica: LaTeX, orden, escalas y pendiente negativa conservan la primitiva exacta", () => {
+    const casos: [string, (x: number) => number][] = [
+      [String.raw`\frac{1}{x^{5}+1}`, x => 1 / (x ** 5 + 1)],
+      ["1/(1+x^5)", x => 1 / (x ** 5 + 1)],
+      ["(x^5+1)^(-1)", x => 1 / (x ** 5 + 1)],
+      ["1/((x^5+1)^1)", x => 1 / (x ** 5 + 1)],
+      ["1/(1-x^5)", x => 1 / (1 - x ** 5)],
+      ["1/(-x^5+1)", x => 1 / (1 - x ** 5)],
+      ["3/(2*(3*x-1)^5+7)", x => 3 / (2 * (3 * x - 1) ** 5 + 7)],
+      ["1/(5*(1-2*x)^5-3)", x => 1 / (5 * (1 - 2 * x) ** 5 - 3)],
+      ["1/((sqrt(2)*x)^5+1)", x => 1 / ((Math.sqrt(2) * x) ** 5 + 1)],
+    ];
+    for (const [expr, integrando] of casos) {
+      const P = integrarExpr(expr);
+      assert(P !== null && /sqrt\(5\)/.test(P!), `${expr}: radicales exactos`);
+      assert(!/\d\.\d/.test(P!), `${expr}: sin coeficientes decimalizados`);
+      const F = compilarFuncion(P!, "x"), h = 1e-6;
+      for (const x of [-2.3, -0.7, 0.2, 0.6, 1.4]) {
+        const esperado = integrando(x);
+        const d = (Number(F(x + h)) - Number(F(x - h))) / (2 * h);
+        aprox(d, esperado, 1e-6 * Math.max(1, Math.abs(esperado)), `${expr}: F'(${x})`);
+      }
+    }
+    for (const expr of ["1/(x^5+x+1)", "1/(x^5+sin(x))", "1/((x^2+1)^5+1)", "1/(x^(5/2)+1)"])
+      igual(integrarExpr(expr), null, `no aplicar la regla de binomios a ${expr}`);
+  });
+
+  test("quintica en el panel: Barrow con radicales, variable original y limites obligatorios", () => {
+    const tex = integralPrimitivaLatex(String.raw`\int_{0}^{1}\frac{1}{t^{5}+1}\,dt`);
+    assert(tex !== null && tex.includes("\\sqrt{5}") && tex.includes("\\arctan") && tex.includes("\\ln"), `primitiva elemental: ${tex}`);
+    assert(tex!.includes("t") && !tex!.includes("x") && tex!.endsWith("\\right]_{0}^{1}"), `variable y limites: ${tex}`);
+    igual(integralPrimitivaLatex(String.raw`\int\frac{1}{x^{5}+1}\,dx`), null, "el bloque sigue necesitando limites");
+  });
+
+  test("quintica: el polo interior sigue siendo divergente aunque exista primitiva", () => {
+    const source = String.raw`\int_{-2}^{0}\frac{1}{x^{5}+1}\,dx`;
+    igual(cuerpoAreaLatexExacto(source).cuerpo, null, "no aplicar Barrow atravesando x=-1");
+    igual(etiquetaIntegral(source)?.etiqueta, "Integral divergente", "polo preservado");
   });
 
   test("Barrow LaTeX del ejemplo del usuario: ∫₂³ (1/x) dx → [ln|x|]₂³", () => {
@@ -436,10 +516,11 @@ describe("Integral definida: primitiva simbólica (integrarExpr + Barrow)", () =
     assert(/\\left\[/.test(tex!) && /\\right\]_\{2\}\^\{3\}/.test(tex!), `corchete con límites 2..3: ${tex}`);
   });
 
-  test("Barrow LaTeX: forma x²/2 y límites; integrando fuera de alcance → null", () => {
+  test("Barrow LaTeX: polinomios y partes; integrando fuera de alcance → null", () => {
     const tex = integralPrimitivaLatex("\\int_{0}^{2}x\\,dx");
     assert(tex !== null && tex.includes("\\frac{x^{2}}{2}"), `primitiva x²/2: ${tex}`);
-    igual(integralPrimitivaLatex("\\int_{0}^{1} x \\sin(x) \\, dx"), null, "x·sin(x) sin primitiva → null");
+    assert(integralPrimitivaLatex("\\int_{0}^{1} x \\sin(x) \\, dx") !== null, "partes llega al panel");
+    igual(integralPrimitivaLatex("\\int_{0}^{1}\\sin(x^2)\\,dx"), null, "sin(x²) fuera de alcance");
     igual(integralPrimitivaLatex("x^2"), null, "sin integral reconocible → null");
   });
 
@@ -486,7 +567,7 @@ describe("Derivada de exponencial base≠e: \\ln k simbólico, no decimal (regre
     assert(!/1\.0986/.test(g!), `sin el decimal de ln 3: ${g}`);
     const tex = derivadaLatex(["3^x"]);
     // La función desnuda `\ln 3` acompaña una POTENCIA (`3^x`): se parentiza para acotar el
-    // argumento junto al superíndice → `3^{x}\left(\ln 3\right)` (política de latex.ts).
+    // argumento junto al superíndice → `3^{x}\left(\ln 3\right)` (política de algebra/latex.ts).
     assert(/3\^\{x\}\\left\(\\ln 3\\right\)/.test(tex), `LaTeX = 3^{x}\\left(\\ln 3\\right): ${tex}`);
     assert(!/1\.09/.test(tex), `el LaTeX no lleva el decimal roto: ${tex}`);
   });
@@ -497,7 +578,93 @@ describe("Derivada de exponencial base≠e: \\ln k simbólico, no decimal (regre
   });
 
   test("un coeficiente numérico normal NO se re-simboliza: d/dx 2·sin x = 2 cos x", () => {
-    assert(/2\\cos x/.test(derivadaLatex(["2*sin(x)"])), "2 cos x intacto (2 no es ln k)");
+    assert(/2\\cos x/.test(derivadaLatex(["2*sin(x)"])), "2 cos intacto (2 no es ln k)");
+  });
+});
+
+// Regresión: proteger una potencia decimal completa antes de derivar la convertía
+// en una constante y devolvía 0. Se exige la regla de potencia/cadena con valores
+// independientes, el dominio decimal y la fórmula que realmente consume el panel.
+describe("Derivada: exponentes decimales conservan su dependencia de x", () => {
+  const verificar = (expr: string, esperado: (x: number) => number, puntos = [0.25, 1, 2, 7]) => {
+    const d = derivarExpr(expr);
+    assert(d !== null && !d.includes("_lmathConstante"), `${expr}: ${d}`);
+    const evaluar = compilarFuncion(d!, "x");
+    for (const x of puntos) {
+      const valor = esperado(x);
+      aprox(Number(evaluar(x)), valor, 1e-10 * Math.max(1, Math.abs(valor)), `${expr} en ${x}: ${d}`);
+    }
+    return evaluar;
+  };
+
+  test("Ax^{B}, A=1 y B=1.01: derivada y LaTeX correctos", () => {
+    const { parametros, source } = separarParametros("Ax^{B}\nA=1\nB=1.01", new Set(["x", "y"]));
+    const valores = new Map(parametros.map((p) => [p.nombre, p.valor] as const));
+    const ec = sustituirParametros(source.split(/\r?\n/)[0], parametros, valores);
+    igual(ec, "(1)x^{(1.01)}");
+    verificar(ec, x => 1.01 * x ** 0.01);
+    igual(derivadaLatex([ec]), String.raw`f'\left(x\right) = \frac{101x^{\frac{1}{100}}}{100}\quad\text{si }x > 0`);
+  });
+
+  test("el cambio de B en el deslizador recalcula la derivada", () => {
+    const { parametros, source } = separarParametros("Ax^{B}\nA=1\nB=3", new Set(["x", "y"]));
+    for (const B of [3, 1.01, 0.625, -0.75, 1.2, 3]) {
+      const ec = sustituirParametros(source, parametros, new Map([["A", 2], ["B", B]]));
+      verificar(ec, x => 2 * B * x ** (B - 1));
+    }
+  });
+
+  test("todos los exponentes decimales, con o sin radical legible", () => {
+    for (const B of [0.5, 0.25, 0.75, 0.625, 0.333, 0.555, 0.98, 0.1234, 1.125, -0.75,
+      1.01, 1.1, 1.2, 0.875, 0.0625, -1.01, 0.5637])
+      verificar(`x^(${B})`, x => B * x ** (B - 1));
+  });
+
+  test("las operaciones constantes dentro del exponente también se derivan", () => {
+    for (const expr of ["x^(1+0.01)", "x^(2-0.99)"])
+      verificar(expr, x => 1.01 * x ** 0.01);
+  });
+
+  test("la regla de la cadena no depende del tamaño de la base", () => {
+    verificar("(x*x+1)^1.25", x => 2.5 * x * (x*x+1) ** 0.25, [-2, -1, 0, 1, 2]);
+    verificar("(sin(x)+cos(x))^1.25", x => 1.25 * (Math.sin(x)+Math.cos(x)) ** 0.25 * (Math.cos(x)-Math.sin(x)), [0, 0.25, 1]);
+    verificar("(x^1.01)^0.98", x => 0.9898 * x ** -0.0102);
+  });
+
+  test("sumas, productos y cocientes conservan todos sus términos", () => {
+    verificar("x^1.01+x", x => 1.01 * x ** 0.01 + 1);
+    verificar("x^1.01*x", x => 2.01 * x ** 1.01);
+    verificar("1/x^1.01", x => -1.01 * x ** -2.01);
+    verificar("x^1.01*x^0.98", x => 1.99 * x ** 0.99);
+    verificar("sin(x^1.01)", x => Math.cos(x ** 1.01) * 1.01 * x ** 0.01);
+  });
+
+  test("no añade la rama negativa ni rellena singularidades al derivar decimales", () => {
+    for (const B of [1.01, 1.2, 0.2, 0.875, -1.01]) {
+      const f = verificar(`x^(${B})`, x => B * x ** (B - 1));
+      for (const x of [-2, -1, -0.25]) assert(!Number.isFinite(f(x)), `x^${B} no admite x=${x}`);
+      if (B < 1) assert(!Number.isFinite(f(0)), `singularidad en cero, B=${B}`);
+    }
+    const f = verificar("(x-2)^1.2", x => 1.2 * (x-2) ** 0.2, [3, 4, 7]);
+    assert(!Number.isFinite(f(1)), "la base desplazada tampoco admite valores negativos");
+  });
+
+  test("coeficientes radicales exactos y exponentes constantes no pierden su significado", () => {
+    verificar("sqrt(2)*x^1.01", x => Math.sqrt(2) * 1.01 * x ** 0.01);
+    assert(derivadaLatex(["sqrt(2)*x^1.01"]).includes(String.raw`\sqrt{2}`), "coeficiente exacto");
+    verificar("2^1.01*x", () => 2 ** 1.01);
+    igual(derivarExpr("2^1.01"), "0", "la potencia independiente de x sí es constante");
+  });
+
+  test("fracciones escritas, enteros y decimales legibles conservan su ruta", () => {
+    // Exact rational exponents and the sufficient open-domain guards are now
+    // emitted by the certified consumer, rather than legacy formatting.
+    verificar("x^(1.25)", x => 1.25 * x ** 0.25);
+    verificar("x^(101/100)", x => 1.01 * x ** 0.01);
+    assert(derivadaLatex(["x^(1.25)"]).includes("x > 0"), "rama principal abierta visible");
+    verificar("x^(1/3)", x => 1 / (3 * Math.cbrt(x) ** 2), [-8, -1, 1, 8]);
+    igual(derivarExpr("x^2"), "2 * x");
+    igual(derivarEcuacion("(1)x^{(3)}"), "3 * x ^ 2");
   });
 });
 
@@ -618,12 +785,11 @@ describe("Panel ⓘ de derivadas (analisisDerivada)", () => {
     assert(A.criticos.length >= 3, "los críticos existen (el panel los resume como infinitos)");
   });
 
-  test("f′ que no evalúa a un lado NO es una cúspide detectada (x^{2/3})", () => {
-    // f′ = (2/3)x^(−1/3) es NaN para x<0 en este motor: no hay con qué mirar ese lado,
-    // así que no se afirma nada de x = 0 en vez de inventarse un punto por muestra.
+  test("x^{2/3} tiene una cúspide real en el origen", () => {
     const A = an("x^{2/3}");
-    igual(A.noDerivables!.length, 0, "sin puntos inventados");
-    igual(A.criticos.length, 0, "sin críticos inventados");
+    igual(A.noDerivables!.length, 1, "ambas pendientes laterales son evaluables");
+    aprox(A.noDerivables![0], 0, 1e-6, "cúspide en cero");
+    igual(A.criticos.length, 1, "mínimo en la cúspide");
   });
 
   test("lo que pasa fuera del muestreo se anuncia, no se da por inexistente", () => {

@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// vector · Renderizador del plano de obs-vector (PURO)
-// ─────────────────────────────────────────────
+// Renderizador del plano de _vector (PURO)
 //
 // Dibuja lo que `dibujoDeBloque` haya resuelto: flechas y marcas, sobre la misma rejilla y los
 // mismos ejes que cualquier otro bloque de LMath (`Overlay`, que es agnóstico de la matemática).
@@ -10,7 +8,7 @@
 // La punta de flecha es un TRIÁNGULO RELLENO, y va aquí y no en la geometría: el motor de curvas
 // mantiene la regla de que el renderizador solo conoce polilíneas, y una punta de flecha es
 // exactamente eso —cómo se ve el final de un trazo—, no un trozo más de curva. Se compone con la
-// misma receta que las puntas de los ejes de obs-trig (`moveTo` al vértice + dos lados + `fill`),
+// misma receta que las puntas de los ejes de _trig (`moveTo` al vértice + dos lados + `fill`),
 // para que las flechas del plugin sean todas la misma flecha.
 //
 // Lo que este módulo NO pinta son los NOMBRES. Un nombre de vector es una variable matemática y
@@ -19,10 +17,11 @@
 // calcula DÓNDE va cada rótulo (`rotulosDeDibujo`) y es el host quien lo coloca sobre el lienzo.
 // Repartido así, la `v` del plano y la `v` de su tarjeta son la misma letra por construcción.
 
-import type { Viewport } from "../core/contracts";
-import { aPantallaX, aPantallaY } from "../core/scene/viewport-utils";
-import { Overlay } from "../core/rendering/overlay/Overlay";
-import { colorCurva, type ColorRGBA } from "../core/rendering/paleta";
+import type { Viewport } from "../engine/contracts";
+import { aPantallaX, aPantallaY } from "../engine/scene/viewport-utils";
+import { Overlay } from "../engine/rendering/overlay/Overlay";
+import { UNIDADES_EJES_NUMERICAS, type UnidadesEjes } from "../engine/rendering/overlay/graduacionPi";
+import { colorCurva, type ColorRGBA } from "../engine/rendering/paleta";
 import type { DibujoVector, Flecha, Marca } from "./bloqueVector";
 
 /** Grosor del trazo de una flecha. Un punto por encima del de una curva: son pocas, y lo que
@@ -83,8 +82,8 @@ function geometriaFlecha(vp: Viewport, f: Flecha): GeometriaFlecha {
 /**
  * Margen alrededor del lienzo dentro del cual todavía se dibuja. No es cero porque un trazo
  * recortado justo en el borde deja ver el corte (el `lineCap`, el grosor), y porque la punta
- * mide 12 px: recortando con holgura, lo que se ve dentro del lienzo es idéntico a lo que se
- * vería sin recortar.
+ * sobresale del extremo: recortando con holgura, lo que se ve dentro del lienzo es idéntico a lo
+ * que se vería sin recortar.
  */
 const MARGEN_RECORTE_PX = 64;
 
@@ -263,9 +262,10 @@ export function rotulosDeDibujo(vp: Viewport, dibujo: DibujoVector): readonly Ro
  * `rotulosDeDibujo`.
  */
 export function dibujarVectores(
-  ctx: CanvasRenderingContext2D, vp: Viewport, dibujo: DibujoVector
+  ctx: CanvasRenderingContext2D, vp: Viewport, dibujo: DibujoVector,
+  unidades: UnidadesEjes = UNIDADES_EJES_NUMERICAS
 ): void {
-  new Overlay(ctx).dibujar(vp);
+  new Overlay(ctx, unidades).dibujar(vp);
   ctx.save();
   ctx.lineJoin = "round";
   for (const f of dibujo.flechas) dibujarFlecha(ctx, vp, f);

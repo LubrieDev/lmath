@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// vector · LaTeX del bloque obs-vector (PURO)
-// ─────────────────────────────────────────────
+// LaTeX del bloque _vector (PURO)
 //
 // Una entrada del bloque → una cadena LaTeX → una tarjeta del panel. Nada más: aquí no se
 // decide qué es cada línea (eso es `bloqueVector.ts`) ni cómo se coloca la tarjeta (eso es el
@@ -13,19 +11,21 @@
 //     su peso y su posición, y cualquier imitación se nota al lado de una fórmula de verdad.
 //  2. **Las componentes pasan por el MISMO pipeline tipográfico que el resto de LMath**
 //     (`exprALatex`). Así `\frac{1}{2}` sale como fracción, `sqrt(2)` como radical y `-y` como
-//     `-y`, exactamente igual que si estuvieran dentro de un obs-graph de la misma nota. Un
+//     `-y`, exactamente igual que si estuvieran dentro de un _graph de la misma nota. Un
 //     bloque que compusiera su propia tipografía sería un bloque que se ve distinto.
 
-import { exprALatex, ecuacionALatex } from "../CAS/api-legado";
+import { exprALatex, ecuacionALatex, simplificarEcuaciones } from "../CAS/api-legado";
 import { comandosNoSoportados } from "../CAS/api-legado";
 import type { BloqueVector, Entrada, Par } from "./bloqueVector";
+import { expresionExactaLatex, racional, racionales } from "../CAS/api";
+import type { ExpresionVectorial } from "./operacionesVector";
 
-/** Marcador de "aquí no hay nada escrito", el mismo que usa el panel de obs-graph. */
+/** Marcador de "aquí no hay nada escrito", el mismo que usa el panel de _graph. */
 const VACIO = "\\text{[...]}";
 
 /**
  * Bloque VACÍO: la forma que se ESPERA, no un hueco. `\vec{v}=[...]` dice de un vistazo qué se
- * escribe aquí, igual que el `f(x)=[...]` de obs-graph dice que ahí va una función.
+ * escribe aquí, igual que el `f(x)=[...]` de _graph dice que ahí va una función.
  */
 export const PLANTILLA_VACIA = `\\vec{v}=${VACIO}`;
 
@@ -43,14 +43,29 @@ export const PLANTILLA_VACIA = `\\vec{v}=${VACIO}`;
 export function trozoALatex(texto: string): string {
   const s = texto.trim();
   if (s === "") return VACIO;
-  return comandosNoSoportados(s).length > 0 ? s : exprALatex(s);
+  if (comandosNoSoportados(s).length > 0) return s;
+  // Misma política que el panel de _graph (`baseAutomatica`): la simplificación nunca rompe el
+  // render; si lanza, se tipografía lo escrito.
+  let simplificada = s;
+  try { simplificada = simplificarEcuaciones([s])[0] ?? s; } catch { /* conserva lo escrito */ }
+  return exprALatex(simplificada);
 }
 
 /** `(x, y)` con las dos componentes ya tipografiadas. El hueco tras la coma es el mismo
  *  (`,\ `) con el que el panel escribe los pares paramétricos: un par ordenado se ve igual
  *  en todo el plugin venga de donde venga. */
 function parALatex(par: Par): string {
-  return `\\left(${trozoALatex(par.x)},\\ ${trozoALatex(par.y)}\\right)`;
+  const [x,y]=componentesALatex(par);
+  return `\\left(${x},\\ ${y}\\right)`;
+}
+function componentesALatex(par: Par): readonly [string,string] {
+  return par.componentesPropias
+    ? [expresionExactaLatex(par.componentesPropias[0]),expresionExactaLatex(par.componentesPropias[1])]
+    : [trozoALatex(par.x),trozoALatex(par.y)];
+}
+
+function identidadCoordenadas(e: Extract<Entrada,{tipo:"coordenadas"}>): string {
+  return `\\left[${operacionALatex(e.vector)}\\right]_{\\left(${e.base.map(operacionALatex).join(",")}\\right)}`;
 }
 
 /**
@@ -68,6 +83,25 @@ function conFlecha(nombre: string): string {
   const base = nombre.split("_")[0] ?? nombre;
   const letras = (base.match(/[A-Za-z]/g) ?? []).length;
   return letras > 1 ? `\\overrightarrow{${nombre}}` : `\\vec{${nombre}}`;
+}
+
+/** Vector products are typed before presentation; a scalar coefficient uses
+ * the own exact writer, with conventional implicit multiplication. */
+function operacionALatex(e: ExpresionVectorial): string {
+  if (e.tipo === "referencia") return conFlecha(e.nombre);
+  if (e.tipo === "suma") return e.terminos.map((h,i) => {
+    const texto=operacionALatex(h);return i>0&&!texto.startsWith("-")?"+"+texto:texto;
+  }).join("");
+  if (e.tipo === "proyeccion") {
+    const base=operacionALatex(e.sobre);
+    const subindice=e.componente==="perpendicular"
+      ?(e.sobre.tipo==="referencia"?base:`\\left(${base}\\right)`)+"^{\\perp}" : base;
+    return `\\operatorname{proj}_{${subindice}}\\left(${operacionALatex(e.vector)}\\right)`;
+  }
+  const q=e.coeficiente,signo=q.n<0n?"-":"",a=racionales.absoluto(q);
+  const coef=a.n===1n&&a.d===1n?"":expresionExactaLatex(racional(a));
+  const vector=operacionALatex(e.vector);
+  return signo+coef+(e.vector.tipo==="suma"?`\\left(${vector}\\right)`:vector);
 }
 
 /**
@@ -101,9 +135,20 @@ export function rotuloALatex(entrada: Entrada): string | null {
       return entrada.genero === "campo" ? null : nombreALatex(entrada);
     case "diferencia":
       return conFlecha(`${entrada.desde}${entrada.hasta}`);
+    case "operacion":
+      return entrada.nombre ? conFlecha(entrada.nombre) : operacionALatex(entrada.arbol);
+    case "coordenadas":
     case "libre":
       return null;
   }
+}
+
+/** Compact identity for the formula selector, including nondrawable entries.
+ * Keep point, field and vector notation consistent with their own card. */
+export function etiquetaEntradaALatex(entrada: Entrada): string {
+  if (entrada.tipo === "declaracion") return nombreALatex(entrada);
+  if (entrada.tipo === "coordenadas") return entrada.nombre ?? identidadCoordenadas(entrada);
+  return rotuloALatex(entrada) ?? entradaALatex(entrada);
 }
 
 /** LaTeX de UNA entrada del bloque. */
@@ -115,6 +160,12 @@ export function entradaALatex(entrada: Entrada): string {
       // La flecha cubre las DOS letras —el vector que va de A a B—, y no una letra ni una flecha
       // por letra: son siempre dos, así que aquí `conFlecha` sale siempre por `\overrightarrow`.
       return `${conFlecha(`${entrada.desde}${entrada.hasta}`)}=${parALatex(entrada.par)}`;
+    case "operacion":
+      return `${entrada.nombre?conFlecha(entrada.nombre)+"=":""}${operacionALatex(entrada.arbol)}=${parALatex(entrada.par)}`;
+    case "coordenadas": {
+      const [x,y]=componentesALatex(entrada.par);
+      return `${entrada.nombre?entrada.nombre+"=":""}${identidadCoordenadas(entrada)}=\\begin{pmatrix}${x}\\\\${y}\\end{pmatrix}`;
+    }
     case "libre": {
       // Una línea libre con un `=` es una igualdad, y `ecuacionALatex` es quien sabe pintar las
       // dos mitades con la misma tipografía. Sin ese desvío, `w=u+v` se pintaría como una única

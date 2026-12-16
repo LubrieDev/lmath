@@ -1,0 +1,6 @@
+# Normalise text files to LF in the repository; Windows checkouts convert on their own.
+* text=auto
+*.png binary
+*.jpg binary
+*.ttf binary
+*.woff2 binary

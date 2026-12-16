@@ -20,7 +20,7 @@
 //     quiera; sin tratarlo, ese dedo se quedaba "apoyado" para siempre.
 
 import { describe, test, aprox, assert } from "../runner";
-import { Camara } from "../../src/core/interaction/Camara";
+import { Camara } from "../../src/engine/interaction/Camara";
 
 // Lienzo de mentira: guarda los manejadores para poder invocarlos.
 function lienzoFalso() {

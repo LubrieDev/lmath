@@ -22,13 +22,13 @@
 //         --outfile=tests/.bundle.bateria.cjs && node tests/.bundle.bateria.cjs [--verboso]
 // Salida: informe agrupado por NIVEL y por TIPO DE ERROR. Código de salida 1 si hay fallos.
 
-import { despejarEcuaciones } from "../src/despejar";
-import { simplificarEcuaciones } from "../src/simplificar";
-import { bloqueALatex } from "../src/latex";
-import { normalizarEntrada } from "../src/parser";
-import { insertarProductoImplicito } from "../src/core/parsing/productoImplicito";
-import { expandirDobleSigno } from "../src/core/parsing/dobleSigno";
-import { compilarExpresion } from "../src/evaluador";
+import { despejarEcuaciones } from "../src/solver/despejar";
+import { simplificarEcuaciones } from "../src/algebra/simplificar";
+import { bloqueALatex } from "../src/algebra/latex";
+import { normalizarEntrada } from "../src/algebra/parser";
+import { insertarProductoImplicito } from "../src/engine/parsing/productoImplicito";
+import { expandirDobleSigno } from "../src/engine/parsing/dobleSigno";
+import { compilarExpresion } from "../src/algebra/evaluador";
 import { type Caso, NIVELES } from "./oro/corpus";
 
 declare const process: { argv: string[]; exitCode?: number };

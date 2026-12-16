@@ -1,13 +1,11 @@
-// ─────────────────────────────────────────────
-// núcleo · La torre numérica (PURA)
-// ─────────────────────────────────────────────
+// La torre numérica (PURA)
 //
 // Qué puede ser un número dentro de una expresión. Es la pieza que decide si el motor conserva
 // la información matemática o la va perdiendo por el camino, así que las fronteras están
 // elegidas y no heredadas.
 //
 // ── El invariante ────────────────────────────────────────────────────────────────────────
-// **Un número es EXACTO salvo que el usuario haya escrito un decimal.** Nada de lo que hace el
+// **Un número es EXACTO salvo que su procedencia sea aproximada.** Nada de lo que hace el
 // motor —simplificar, derivar, resolver— puede convertir un exacto en un flotante. Esa
 // conversión ocurre en un solo sitio con nombre (`aproximar`), llamado cuando de verdad hace
 // falta un `number` para dibujar o medir.
@@ -40,6 +38,7 @@ import {
   type Algebraico, aproximarA, compararA, comoRadical, desdeRacional, igualesA,
   productoA, racionalDe as racionalDeA, signoA, sumaA,
 } from "../numeros/algebraico";
+import { LimiteExacto } from "../numeros/error";
 
 /**
  * Un número dentro de una expresión.
@@ -47,8 +46,8 @@ import {
  * `racional` es el caso normal y el que se conserva: ℚ con numerador y denominador `bigint`,
  * reducido, reutilizando `math/racional.ts` sin duplicar ni una línea de su aritmética.
  *
- * `flotante` es la excepción declarada: solo aparece cuando la entrada trae un decimal que no es
- * exactamente un racional pequeño, y una vez dentro CONTAMINA todo lo que toca, para que la
+ * `flotante` es la excepción declarada: aparece por una aproximación explícita,
+ * y una vez dentro CONTAMINA todo lo que toca, para que la
  * respuesta a «¿queda algo exacto aquí?» sea siempre verificable.
  */
 export type Numero =
@@ -67,9 +66,12 @@ export const RANGO_NUMERO: Readonly<Record<Numero["clase"], number>> = {
 // Construcción
 // ─────────────────────────────────────────────
 
-export const numRacional = (valor: Racional): Numero => ({ clase: "racional", valor });
-export const numEntero = (n: bigint | number): Numero =>
-  numRacional(rac(typeof n === "bigint" ? n : BigInt(Math.trunc(n))));
+export const numRacional = (valor: Racional): Numero => ({ clase: "racional", valor: rac(valor.n, valor.d) });
+export function numEntero(n: bigint | number): Numero {
+  if (typeof n === "number" && !Number.isSafeInteger(n))
+    throw new RangeError("numEntero exige un entero seguro o bigint");
+  return numRacional(rac(BigInt(n)));
+}
 export const numFlotante = (valor: number): Numero => ({ clase: "flotante", valor });
 
 /**
@@ -146,6 +148,7 @@ export function enteroDe(n: Numero): bigint | null {
 export function signoN(n: Numero): -1 | 0 | 1 {
   if (n.clase === "racional") return n.valor.n < 0n ? -1 : n.valor.n > 0n ? 1 : 0;
   if (n.clase === "algebraico") return signoA(n.valor);
+  if (Number.isNaN(n.valor)) throw new RangeError("NaN no tiene signo");
   return n.valor < 0 ? -1 : n.valor > 0 ? 1 : 0;
 }
 
@@ -200,12 +203,12 @@ function comoAlgebraico(n: Numero): Algebraico | null {
 }
 
 /**
- * Operación exacta de dos números, con degradación HONESTA:
+ * Operación exacta de dos números:
  *   ℚ con ℚ            → ℚ, por `math/racional.ts`
  *   exacto con exacto  → algebraico, por resultantes
  *   cualquier flotante → flotante, y la marca se propaga
- * Si la vía algebraica no consigue aislar el resultado, se cae a flotante en vez de devolver algo
- * exacto que no se ha podido comprobar.
+ * Si la vía algebraica no resuelve, lanza LimiteExacto. El consumidor puede
+ * conservar la operación simbólica; nunca se fabrica un flotante desde exactos.
  */
 function operar(
   a: Numero, b: Numero,
@@ -220,6 +223,7 @@ function operar(
   if (xa !== null && xb !== null) {
     const r = enA(xa, xb);
     if (r !== null) return numAlgebraico(r);
+    throw new LimiteExacto("aritmética algebraica");
   }
   return numFlotante(enR(aproximar(a), aproximar(b)));
 }
@@ -252,13 +256,17 @@ export function potenciaN(a: Numero, k: bigint): Numero | null {
     }
     return numAlgebraico(acc);
   }
-  if (a.clase !== "racional") return numFlotante(Math.pow(a.valor, Number(k)));
+  if (a.clase !== "racional") {
+    if (!Number.isSafeInteger(Number(k))) return null; // no redondear la paridad del exponente
+    // Y el 0^0 flotante tampoco se pliega: misma indeterminada, aunque la base esté contaminada.
+    if (k === 0n && a.valor === 0) return null;
+    return numFlotante(Math.pow(a.valor, Number(k)));
+  }
   if (esCero(a.valor) && k < 0n) return null;                 // 1/0 no es un número
+  if (esCero(a.valor) && k === 0n) return null;               // 0^0: forma indeterminada (BUG-001)
   const n = Number(k);
   if (!Number.isSafeInteger(n) || Math.abs(n) > 4096) return null;  // no explotar la memoria
-  // `potencia` de `math/racional.ts` está documentada para exponentes NO NEGATIVOS, y con uno
-  // negativo devuelve 1 sin avisar. El exponente negativo se resuelve aquí invirtiendo, en vez
-  // de cambiarle el contrato a un módulo compartido que lleva versiones estable.
+  // La primitiva racional exige exponentes no negativos; aquí se invierte.
   const positiva = numRacional(potenciaRac(a.valor, Math.abs(n)));
   if (n >= 0) return positiva;
   const p = (positiva as { valor: Racional }).valor;
@@ -278,7 +286,8 @@ export function igualesN(a: Numero, b: Numero): boolean {
   if (a.clase !== b.clase) return false;
   if (a.clase === "racional" && b.clase === "racional") return igualesRac(a.valor, b.valor);
   if (a.clase === "algebraico" && b.clase === "algebraico") return igualesA(a.valor, b.valor);
-  return aproximar(a) === aproximar(b);
+  return a.clase === "flotante" && b.clase === "flotante" &&
+    (Object.is(a.valor, b.valor) || (Number.isNaN(a.valor) && Number.isNaN(b.valor)));
 }
 
 /**
@@ -290,29 +299,18 @@ export function igualesN(a: Numero, b: Numero): boolean {
  * de estar bien definida.
  */
 export function compararN(a: Numero, b: Numero): -1 | 0 | 1 {
-  // Primero por VALOR, y exacto siempre que las dos plantas lo permitan: así la forma canónica
-  // ordena los números como los ordenaría cualquiera. La clase solo decide el empate, que es lo
-  // que mantiene el orden TOTAL sin confundir un exacto con su decimal (`1/2` y `0.5` valen lo
-  // mismo, son datos distintos, y comparan en un orden fijo en vez de comparar iguales).
+  // El orden estructural NO usa aproximaciones para ordenar clases distintas:
+  // el redondeo mixto puede romper la transitividad entre exactos y flotantes.
+  if (a.clase !== b.clase) return RANGO_NUMERO[a.clase] < RANGO_NUMERO[b.clase] ? -1 : 1;
   if (a.clase === "racional" && b.clase === "racional") {
-    const c = compararRac(a.valor, b.valor);
-    if (c !== 0) return c;
-  } else {
-    const xa = comoAlgebraico(a), xb = comoAlgebraico(b);
-    if (xa !== null && xb !== null) {
-      const c = compararA(xa, xb);
-      if (c !== 0) return c;
-    } else {
-      const x = aproximar(a), y = aproximar(b);
-      // NaN no es comparable por `<`; se le da un sitio fijo para que el orden siga siendo total.
-      if (Number.isNaN(x) || Number.isNaN(y)) {
-        if (!Number.isNaN(x)) return -1;
-        if (!Number.isNaN(y)) return 1;
-      } else if (x !== y) {
-        return x < y ? -1 : 1;
-      }
-    }
+    return compararRac(a.valor, b.valor);
   }
-  if (a.clase === b.clase) return 0;
-  return RANGO_NUMERO[a.clase] < RANGO_NUMERO[b.clase] ? -1 : 1;
+  if (a.clase === "algebraico" && b.clase === "algebraico") return compararA(a.valor, b.valor);
+  if (a.clase !== "flotante" || b.clase !== "flotante") throw new Error("clases numéricas inconsistentes");
+  const x = a.valor, y = b.valor;
+  if (igualesN(a, b)) return 0;
+  if (Number.isNaN(x)) return 1;
+  if (Number.isNaN(y)) return -1;
+  if (x === 0 && y === 0) return Object.is(x, -0) ? -1 : 1;
+  return x < y ? -1 : 1;
 }

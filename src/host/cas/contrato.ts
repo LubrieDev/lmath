@@ -1,0 +1,145 @@
+import type { ResultadoInterrumpidoWorker,PresentacionRaicesReales,PresentacionEvaluacionIntegralRaices,IntervaloReal } from "../../CAS/api";
+import type { ResultadoArea, EtiquetaArea } from "../../engine/analysis/areaBajoRama";
+import type { FalloCuadraturaResultado } from "../../engine/analysis/cuadratura";
+import type { ResultadoBloque, NotablesImplicita } from "../../CAS/api-legado";
+type Racional=IntervaloReal["inferior"];
+
+/** Host presentation is a consumer of the CAS, not a kernel operation. The
+ * original substituted source is the complete cache/ownership identity.
+ *  `sistema-panel`: las ecuaciones del ⓘ de _system, ya sustituidas, una por línea.
+ *  `notables-panel`: la ecuación de una curva implícita del ⓘ de _graph, ya sustituida. */
+export type TipoTrabajoCASHost = "integral-panel"|"raices-panel"|"sistema-panel"|"notables-panel";
+export const TIPOS_TRABAJO_CAS_HOST: readonly TipoTrabajoCASHost[] = ["integral-panel","raices-panel","sistema-panel","notables-panel"];
+export interface TrabajoCASHost { readonly tipo: TipoTrabajoCASHost; readonly source: string }
+export interface VistaIntegralHost {
+  readonly proyeccionRaices?: (IntervaloReal & {readonly estado:"calculado";readonly bitsAbsolutos:32;
+    readonly metodo:"suma-de-raices-con-rangos-y-fases-verificados";readonly presentacion:PresentacionEvaluacionIntegralRaices}) |
+    {readonly estado:"presupuesto"|"cancelado"|"no-soportado"|"entrada-invalida";readonly motivo:string};
+  readonly operador: string;
+  readonly resultado: string;
+  readonly area: ResultadoArea | null;
+  readonly cuerpo: string | null;
+  readonly conector: string;
+  readonly garantia: "racional-verificada" | "cuadrado-afin-verificado" | "cola-elemental-verificada" | "compatibilidad" | "entrada-incompleta";
+}
+export type ResultadoCASHost = (ResultadoInterrumpidoWorker & { readonly numerica?: FalloCuadraturaResultado })
+  | { readonly estado: "entrada-invalida"; readonly motivo: string; readonly numerica?: FalloCuadraturaResultado; readonly etiquetaEntrada?: EtiquetaArea }
+  | { readonly estado: "no-soportado" | "precision"; readonly motivo: string; readonly numerica?: FalloCuadraturaResultado }
+  | { readonly estado: "terminado"; readonly tipo: "integral-panel"; readonly source: string;
+      readonly vista: VistaIntegralHost;
+      readonly diagnostico: { readonly proveedor: string; readonly verificador: string } }
+  | { readonly estado:"terminado";readonly tipo:"raices-panel";readonly source:string;
+      readonly vista:PresentacionRaicesReales;
+      readonly diagnostico: { readonly proveedor: string; readonly verificador: string } }
+  | { readonly estado:"terminado";readonly tipo:"sistema-panel";readonly source:string;
+      readonly vista:ResultadoBloque;
+      readonly diagnostico: { readonly proveedor: string; readonly verificador: string } }
+  | { readonly estado:"terminado";readonly tipo:"notables-panel";readonly source:string;
+      readonly vista:NotablesImplicita|null;
+      readonly diagnostico: { readonly proveedor: string; readonly verificador: string } };
+export interface SesionCASHost {
+  ejecutar(trabajo: TrabajoCASHost): Promise<ResultadoCASHost>;
+  cancelar(): void;
+  cerrar(): void;
+}
+
+/** Validate the transport boundary before a malformed response reaches the UI.
+ * This validates presentation shape/identity, not mathematical certificates. */
+export function validarResultadoCASHost(r: unknown, trabajo: TrabajoCASHost): r is ResultadoCASHost {
+  if (!r || typeof r !== "object") return false;
+  const v = r as Record<string, unknown>;
+  if (v.estado !== "terminado") return ["presupuesto", "cancelado", "obsoleto", "error", "entrada-invalida", "no-soportado", "precision"]
+    .includes(v.estado as string) && typeof v.motivo === "string" && (v.numerica === undefined ||
+      validarFalloNumerico(v.numerica) && v.numerica.estado === v.estado) &&
+      (v.etiquetaEntrada === undefined || v.estado === "entrada-invalida" && trabajo.tipo === "integral-panel" &&
+        esRegistro(v.etiquetaEntrada) && v.etiquetaEntrada.tipo === "etiqueta" &&
+        ["Indefinida", "Indeterminada"].includes(v.etiquetaEntrada.etiqueta as string) &&
+        typeof v.etiquetaEntrada.detalle === "string" && v.etiquetaEntrada.detalle.length <= 4096);
+  if (v.tipo === "notables-panel" && v.tipo === trabajo.tipo && v.source === trabajo.source && esRegistro(v.diagnostico) &&
+    typeof v.diagnostico.proveedor === "string" && typeof v.diagnostico.verificador === "string")
+    return v.vista === null || esRegistro(v.vista) && validarResultadoBloque(v.vista.raices) &&
+      validarResultadoBloque(v.vista.interseccionesY) && (v.vista.vertices === null || validarResultadoBloque(v.vista.vertices));
+  if (v.tipo !== trabajo.tipo || v.source !== trabajo.source || !v.vista || typeof v.vista !== "object" ||
+    !v.diagnostico || typeof v.diagnostico !== "object") return false;
+  const p = v.vista as Record<string, unknown>, d = v.diagnostico as Record<string, unknown>;
+  if(typeof d.proveedor!=="string"||typeof d.verificador!=="string")return false;
+  if(v.tipo==="sistema-panel")return validarResultadoBloque(p);
+  if(v.tipo==="raices-panel")return typeof p.intervalo==="string"&&p.intervalo.length<=32768&&
+    ["completa-en-intervalo","parcial"].includes(p.completitud as string)&&
+    esLista(p.raices)&&p.raices.length<=256&&p.raices.every(a=>esRegistro(a)&&typeof a.intervalo==="string"&&a.intervalo.length<=32768&&
+      (a.multiplicidad===null||typeof a.multiplicidad==="number"&&Number.isSafeInteger(a.multiplicidad)&&a.multiplicidad>0)&&
+      (a.aproximacion===undefined||typeof a.aproximacion==="number"&&Number.isFinite(a.aproximacion)))&&
+    esLista(p.intervalosDeCeros)&&p.intervalosDeCeros.length<=256&&p.intervalosDeCeros.every(a=>typeof a==="string"&&a.length<=32768)&&
+    (p.conjuntoExacto===undefined||typeof p.conjuntoExacto==="string"&&p.conjuntoExacto.length<=32768)&&
+    contador(p.regionesNoResueltas)&&(p.completitud==="parcial"?(p.regionesNoResueltas as number)>0:p.regionesNoResueltas===0)&&
+    (p.resumenGlobal===undefined||validarResumenGlobal(p.resumenGlobal));
+  if (typeof p.operador !== "string" || typeof p.resultado !== "string" ||
+    !(p.cuerpo === null || typeof p.cuerpo === "string") || typeof p.conector !== "string" ||
+    !["racional-verificada", "cuadrado-afin-verificado", "cola-elemental-verificada", "compatibilidad", "entrada-incompleta"].includes(p.garantia as string) ||
+    typeof d.proveedor !== "string" || typeof d.verificador !== "string") return false;
+  if(p.proyeccionRaices!==undefined&&!validarProyeccionRaices(p.proyeccionRaices))return false;
+  if (p.area === null) return true;
+  if (!p.area || typeof p.area !== "object") return false;
+  const a = p.area as Record<string, unknown>;
+  if (a.tipo === "fallo") return validarFalloNumerico(a);
+  return a.tipo === "valor" ? typeof a.valor === "number" && Number.isFinite(a.valor) && typeof a.impropia === "boolean" &&
+    (a.aproximada === undefined || a.aproximada === true) && (a.numerica === undefined || validarEstimacionNumerica(a.numerica))
+    : a.tipo === "etiqueta" && typeof a.etiqueta === "string" && typeof a.detalle === "string";
+}
+function validarResumenGlobal(v:unknown):boolean {
+  if(!esRegistro(v))return false;
+  if(v.tipo==="periodico")return true;
+  if(v.tipo==="finito")return esLista(v.valores)&&v.valores.length<=256&&v.valores.every(x=>typeof x==="string"&&x.length<=32768)&&
+    (v.ordenRacional===undefined||esLista(v.ordenRacional)&&v.ordenRacional.length===v.valores.length&&v.ordenRacional.every(a=>
+      esLista(a)&&a.length===2&&a.every(x=>typeof x==="string"&&x.length<=620&&/^-?\d+$/.test(x))&&racionalAcotado({n:BigInt(a[0] as string),d:BigInt(a[1] as string)})));
+  return v.tipo==="dominio"&&typeof v.latex==="string"&&v.latex.length<=32768&&typeof v.todo==="boolean";
+}
+function esLista(n:unknown):n is readonly unknown[] { return Array.isArray(n); }
+function esRegistro(n:unknown):n is Record<string,unknown> { return !!n&&typeof n==="object"; }
+function racionalAcotado(q:unknown):q is Racional {
+ return esRegistro(q)&&typeof q.n==="bigint"&&typeof q.d==="bigint"&&q.d>0n&&q.n.toString(2).length<=2048&&q.d.toString(2).length<=2048;
+}
+function validarProyeccionRaices(n:unknown):boolean {
+ if(!esRegistro(n))return false;const v=n;
+ if(v.estado!=="calculado")return typeof v.estado==="string"&&["presupuesto","cancelado","no-soportado","entrada-invalida"].includes(v.estado)&&typeof v.motivo==="string";
+ const racional=racionalAcotado;
+ const intervalo=(a:unknown):a is IntervaloReal=>esRegistro(a)&&racional(a.inferior)&&racional(a.superior)&&a.inferior.n*a.superior.d<=a.superior.n*a.inferior.d;
+ const p=v.presentacion;
+ return v.bitsAbsolutos===32&&v.metodo==="suma-de-raices-con-rangos-y-fases-verificados"&&intervalo(v)&&
+  ((v.superior.n*v.inferior.d-v.inferior.n*v.superior.d)<<32n)<=v.superior.d*v.inferior.d&&
+  esRegistro(p)&&typeof p.forma==="string"&&["exacta","encierro"].includes(p.forma)&&typeof p.latex==="string"&&p.latex.length<=32768&&
+  typeof p.texto==="string"&&p.texto.length<=32768&&intervalo(p.cotas)&&
+  p.cotas.inferior.n*v.inferior.d<=v.inferior.n*p.cotas.inferior.d&&p.cotas.superior.n*v.superior.d>=v.superior.n*p.cotas.superior.d;
+}
+/** Forma de un `ResultadoBloque` transportado (ver `solucionTransportable`): sin generador algebraico. */
+function validarResultadoBloque(n: unknown): boolean {
+  if (!esRegistro(n) || !["puntos", "solape", "noResoluble"].includes(n.tipo as string) ||
+    typeof n.aproximado !== "boolean" || typeof n.parcial !== "boolean") return false;
+  const lista = (l: unknown, max: number, f: (x: unknown) => boolean) => esLista(l) && l.length <= max && l.every(f);
+  return lista(n.puntos, 4096, validarSolucion) && lista(n.exploradas, 2, e => e === "x" || e === "y") &&
+    (n.candidatos === undefined || lista(n.candidatos, 4096, validarSolucion)) &&
+    (n.interrupciones === undefined || lista(n.interrupciones, 8, e => ["presupuesto", "cancelado", "entrada-invalida"].includes(e as string)));
+}
+function validarSolucion(n: unknown): boolean {
+  const exacto = (e: unknown) => e === null || esRegistro(e) && racionalAcotado(e.a) && racionalAcotado(e.b) &&
+    typeof e.d === "bigint" && e.d.toString(2).length <= 2048;
+  const textos = (t: unknown) => esLista(t) && t.length === 2 && t.every(x => typeof x === "string" && x.length <= 32768);
+  if (!esRegistro(n) || typeof n.x !== "number" || typeof n.y !== "number" || !exacto(n.exactoX) || !exacto(n.exactoY) ||
+    n.algebraico !== undefined) return false;
+  const p = n.presentacionAlgebraica;
+  return p === undefined || esRegistro(p) && textos(p.latex) && textos(p.texto);
+}
+function contador(n: unknown): boolean { return typeof n === "number" && Number.isSafeInteger(n) && n >= 0; }
+function validarFalloNumerico(n: unknown): n is FalloCuadraturaResultado {
+  if (!n || typeof n !== "object") return false;
+  const v = n as Record<string, unknown>, e = v.estadisticas as Record<string, unknown> | undefined;
+  return v.tipo === "fallo" && ["presupuesto", "cancelado", "precision", "no-soportado", "entrada-invalida"].includes(v.estado as string) &&
+    typeof v.motivo === "string" && !!e && contador(e.evaluaciones) && contador(e.nodos) && contador(e.profundidad);
+}
+function validarEstimacionNumerica(n: unknown): boolean {
+  if (!n || typeof n !== "object") return false;
+  const v = n as Record<string, unknown>;
+  return ["estimacion-adaptativa", "extrapolacion-extremo"].includes(v.alcance as string) &&
+    [v.errorEstimado, v.toleranciaAbsoluta, v.toleranciaRelativa].every(x => typeof x === "number" && Number.isFinite(x) && x >= 0) &&
+    contador(v.evaluaciones) && contador(v.nodos);
+}

@@ -1,233 +1,317 @@
-/* ─────────────────────────────────────────────
-   Tokens del MARCO (contenedor, panel, botones, menús)
+/* ══════════════════════════════════════════════════════════════════════════════════════
+   LMath · styles.css
 
-   Todos derivan de las variables de Obsidian, así que el bloque encaja con CUALQUIER
-   tema —también los de la comunidad— sin que tengamos que mantener una paleta por cada
-   uno. Antes el marco era `#1e1e1e` fijo y no fijaba color de texto: en tema claro la
-   fórmula heredaba `--text-normal` (casi negro) sobre panel casi negro y quedaba
-   ilegible, y el bloque era una isla oscura en mitad de una nota blanca.
+   ÍNDICE
+     1. Tokens: primitivos · semánticos · componentes
+     2. Tokens del tema claro
+     3. El bloque: marco, panel de la fórmula, plano
+     4. Componentes: chips, botones de barra, menú ☰, cuadro ⓘ, casillas, muestras
+     5. Editor de ajustes del bloque
+     6. Velo, aviso y rótulos del plano
+     7. Deslizador
+     8. _trig
+     9. Mandos de parámetros
 
-   La TINTA del plano (rejilla, ejes, curvas) NO está aquí: es paleta propia en dos
-   versiones, porque necesita contraste garantizado entre capas y ninguna variable de
-   tema lo promete. Ver `src/core/rendering/paleta.ts`.
+   PERSONALIZAR
+   Todo lo que se ve sale de un token `--lmath-*`, incluida la tinta del plano (rejilla, ejes,
+   curvas, rellenos), que el lienzo lee de estas mismas variables. Desde un fragmento CSS
+   (Ajustes › Apariencia › Fragmentos CSS):
 
-   Las dos declaraciones seguidas de los tokens "-activo" son un respaldo deliberado:
-   si `color-mix` no está disponible, queda la primera (plana pero válida).
-   ───────────────────────────────────────────── */
+       .lmath-container { --lmath-acento-base: #3584e4; }
+       .theme-light .lmath-container { --lmath-curva-1: #1c71d8; }
+
+   Los tokens van dentro de `:where()`, de especificidad cero: cualquier regla tuya gana sin
+   `!important`. Cambiar un primitivo mueve todo lo que deriva de él; cambiar un token de
+   componente toca solo esa pieza.
+   ══════════════════════════════════════════════════════════════════════════════════════ */
+
+
+/* ── 1 · TOKENS ────────────────────────────────────────────────────────────────────────── */
+
+:where(.lmath-container, .lmath-editor) {
+  /* ·· Primitivos ·························································· */
+
+  /* Las dos materias de las que se derivan todas las superficies. Salen del tema, así que el
+     bloque encaja en cualquiera; `color-mix` hacia la tinta aclara en oscuro y oscurece en
+     claro con el mismo porcentaje. */
+  --lmath-fondo: var(--background-primary);
+  --lmath-tinta: var(--text-normal);
+
+  /* Color de identidad: el único mando para cambiarlo en todo el plugin. */
+  --lmath-acento-base: #ba5b3c;
+
+  /* Colores con nombre (paleta de Ordo, variante oscura). Son los de los sufijos de línea:
+     `[blue]`, `[orange]`, `[green]`, `[purple]`, `[red]`, `[cyan]`. */
+  --lmath-azul: #78aeed;
+  --lmath-naranja: #ffa348;
+  --lmath-verde: #8ff0a4;
+  --lmath-morado: #dc8add;
+  --lmath-rojo: #ff7b63;
+  --lmath-cian: #7bd5e0;
+
+  --lmath-radio-xs: 4px;
+  --lmath-radio-s: 8px;
+  --lmath-radio-m: 12px;
+  --lmath-radio-l: 14px;
+  --lmath-radio-total: 9999px;
+
+  --lmath-espacio-1: 2px;
+  --lmath-espacio-2: 4px;
+  --lmath-espacio-3: 6px;
+  --lmath-espacio-4: 8px;
+  --lmath-espacio-5: 12px;
+  --lmath-espacio-6: 16px;
+  --lmath-espacio-7: 24px;
+
+  /* Lora es la letra de LMath desde la 1.0 (la carga `host/fuentes.ts`). La fórmula va en
+     KaTeX, que trae la suya. `--lmath-fuente-elegida` la pone el ajuste «Fuente de los textos»
+     (`ui/fuenteElegida`); sin él, cada texto conserva la suya. */
+  --lmath-fuente-ui: var(--lmath-fuente-elegida, "Lora", var(--font-interface));
+  --lmath-fuente-mono: var(--font-monospace);
+  --lmath-texto-2xs: 10px;
+  --lmath-texto-xs: 11px;
+  --lmath-texto-s: 12px;
+  --lmath-texto-m: 13px;
+  --lmath-texto-l: 14px;
+  --lmath-texto-xl: 20px;
+  --lmath-texto-formula: 24px;
+  --lmath-peso-fuerte: 600;
+
+  --lmath-duracion-corta: 80ms;
+  --lmath-duracion: 150ms;
+  --lmath-curva-movimiento: cubic-bezier(0.2, 0, 0, 1);
+
+  --lmath-sombra-xs: 0 1px 2px rgb(0 0 0 / 0.12);
+  --lmath-sombra-m: 0 2px 4px rgb(0 0 0 / 0.25), 0 4px 16px rgb(0 0 0 / 0.2);
+
+  /* ·· Semánticos ·························································· */
+
+  /* Superficies. El bloque lleva el color de las barras laterales del tema (el mismo, no uno
+     parecido), y todo lo que se posa encima
+     (chips, botones, tarjeta de la fórmula, menús, cuadro ⓘ) vuelve al color de la NOTA:
+     así se lee más oscuro que el bloque en un tema oscuro, como en Ordo y ADB Scan. */
+  --lmath-superficie: var(--lmath-fondo);                                            /* plano */
+  --lmath-panel: var(--background-secondary);                                       /* bloque */
+  --lmath-elevado: var(--lmath-fondo);                              /* lo que se posa encima */
+  --lmath-tarjeta: var(--lmath-elevado);                                     /* fórmula, ⓘ */
+  --lmath-flotante: var(--lmath-elevado);                                          /* menús */
+
+  /* Capas translúcidas: un campo, su hover, lo seleccionado. */
+  --lmath-campo: color-mix(in srgb, var(--lmath-tinta) 6%, transparent);
+  --lmath-campo-hover: color-mix(in srgb, var(--lmath-tinta) 9%, transparent);
+  --lmath-seleccion: color-mix(in srgb, var(--lmath-tinta) 12%, transparent);
+
+  --lmath-borde: color-mix(in srgb, var(--lmath-tinta) 10%, transparent);
+  --lmath-borde-fuerte: color-mix(in srgb, var(--lmath-tinta) 18%, transparent);
+  --lmath-borde-tarjeta: var(--lmath-borde);
+
+  --lmath-texto: var(--lmath-tinta);
+  --lmath-texto-tenue: color-mix(in srgb, var(--lmath-tinta) 62%, transparent);
+  --lmath-texto-apagado: color-mix(in srgb, var(--lmath-tinta) 40%, transparent);
+  --lmath-aviso: var(--lmath-naranja);
+
+  /* Primario: lo elegido en un control segmentado (tinta llena, como en Ordo). */
+  --lmath-primario: var(--lmath-tinta);
+  --lmath-primario-texto: var(--lmath-fondo);
+
+  --lmath-acento: var(--lmath-acento-base);
+  --lmath-acento-texto: color-mix(in srgb, var(--lmath-acento-base) 72%, white);
+  --lmath-acento-borde: color-mix(in srgb, var(--lmath-acento-base) 60%, transparent);
+  --lmath-acento-fondo: color-mix(in srgb, var(--lmath-acento-base) 16%, var(--lmath-superficie));
+  --lmath-acento-contraste: #ffffff;
+  --lmath-foco: color-mix(in srgb, var(--lmath-acento-base) 70%, transparent);
+
+  --lmath-sombra: var(--lmath-sombra-xs);
+  --lmath-sombra-flotante: var(--lmath-sombra-m);
+  --lmath-scrollbar: color-mix(in srgb, var(--lmath-tinta) 22%, transparent) transparent;
+
+  /* Velo de un bloque sin nada que dibujar. */
+  --lmath-velo: rgb(0 0 0 / 0.55);
+
+  /* ·· Componentes ························································· */
+
+  --lmath-bloque-radio: var(--lmath-radio-l);
+  --lmath-bloque-borde: var(--lmath-borde);
+  --lmath-bloque-margen: var(--lmath-espacio-6);
+
+  /* Chips del plano (inicio, zoom, ✎, ajustes). Opacos: flotan sobre las curvas. */
+  --lmath-chip: var(--lmath-elevado);
+  --lmath-chip-hover: color-mix(in srgb, var(--lmath-elevado) 92%, var(--lmath-tinta));
+  --lmath-chip-activo: color-mix(in srgb, var(--lmath-elevado) 86%, var(--lmath-tinta));
+  --lmath-chip-texto: var(--lmath-texto-tenue);
+  --lmath-chip-texto-hover: var(--lmath-texto);
+  --lmath-chip-borde: var(--lmath-borde);
+  --lmath-chip-borde-activo: var(--lmath-borde-fuerte);
+  --lmath-chip-radio: var(--lmath-radio-total);
+  /* Chips de acento (ⓘ, carril, unidad y reproducción de _trig). */
+  --lmath-chip-acento-fondo: var(--lmath-acento-fondo);
+  --lmath-chip-acento-texto: var(--lmath-acento-texto);
+  --lmath-chip-acento-borde: var(--lmath-acento-borde);
+
+  /* Botones de la barra del panel (f(x), Original, ☰, mandos): el mismo material que los chips. */
+  --lmath-boton-fondo: var(--lmath-chip);
+  --lmath-boton-fondo-hover: var(--lmath-chip-hover);
+  --lmath-boton-fondo-activo: var(--lmath-chip-activo);
+  --lmath-boton-radio: var(--lmath-radio-s);
+  --lmath-boton-texto: var(--lmath-texto-xs);
+
+  --lmath-formula-tarjeta-radio: var(--lmath-radio-m);
+
+  /* Cuadros flotantes: menú ☰ y cuadro ⓘ. */
+  --lmath-menu-fondo: var(--lmath-flotante);
+  --lmath-menu-borde: var(--lmath-borde);
+  --lmath-menu-radio: var(--lmath-radio-m);
+  --lmath-menu-item-radio: var(--lmath-radio-s);
+  --lmath-menu-item-hover: var(--lmath-campo-hover);
+  --lmath-menu-sombra: var(--lmath-sombra-flotante);
+  --lmath-info-fondo: var(--lmath-tarjeta);
+  --lmath-info-radio: var(--lmath-radio-m);
+
+  /* Editor de ajustes del bloque: columna de opciones y vista previa. */
+  --lmath-ajustes-ancho: 320px;
+  --lmath-editor-vista-ancho: 700px;
+  --lmath-ajustes-curva-fondo: var(--lmath-campo);
+  --lmath-ajustes-muestra: 18px;
+  --lmath-segmento-fondo: var(--lmath-campo);
+  --lmath-segmento-activo: var(--lmath-primario);
+  --lmath-segmento-activo-texto: var(--lmath-primario-texto);
+  --lmath-interruptor-fondo: var(--lmath-borde-fuerte);
+  --lmath-interruptor-activo: var(--lmath-acento);
+  --lmath-interruptor-manija: #ffffff;
+
+  --lmath-slider-pista-color: var(--lmath-borde-fuerte);
+  --lmath-slider-manija-color: var(--lmath-texto);
+
+  /* Tinta del PLANO: la lee el lienzo al pintar (`host/ui/paletaCSS.ts`). Vale cualquier
+     color CSS, `color-mix` incluido. */
+  --lmath-plano-rejilla: color-mix(in srgb, var(--lmath-tinta) 9%, transparent);
+  --lmath-plano-eje: color-mix(in srgb, var(--lmath-tinta) 58%, transparent);
+  --lmath-plano-marca: color-mix(in srgb, var(--lmath-tinta) 42%, transparent);
+  --lmath-plano-etiqueta: color-mix(in srgb, var(--lmath-tinta) 66%, transparent);
+  --lmath-plano-fuente: var(--lmath-fuente-elegida, var(--lmath-fuente-mono));
+  --lmath-plano-asintota: color-mix(in srgb, var(--lmath-azul) 40%, transparent);
+  --lmath-plano-halo: color-mix(in srgb, var(--lmath-tinta) 28%, transparent);
+  --lmath-plano-notable: var(--lmath-naranja);
+  --lmath-plano-interseccion: var(--lmath-morado);
+  --lmath-plano-cursor: var(--lmath-texto);
+  --lmath-plano-guia: color-mix(in srgb, var(--lmath-azul) 32%, transparent);
+  --lmath-plano-texto-cursor: color-mix(in srgb, var(--lmath-azul) 45%, var(--lmath-texto));
+  --lmath-plano-carril: var(--lmath-acento-texto);
+  --lmath-plano-relleno-positivo: color-mix(in srgb, var(--lmath-azul) 20%, transparent);
+  --lmath-plano-relleno-negativo: color-mix(in srgb, var(--lmath-rojo) 20%, transparent);
+  --lmath-plano-trama-positiva: color-mix(in srgb, var(--lmath-azul) 34%, transparent);
+  --lmath-plano-trama-negativa: color-mix(in srgb, var(--lmath-rojo) 34%, transparent);
+  --lmath-plano-borde-region: var(--lmath-azul);
+  --lmath-plano-foco: var(--lmath-foco);
+
+  /* Las seis curvas, en el orden de los sufijos. */
+  --lmath-curva-1: var(--lmath-azul);
+  --lmath-curva-2: var(--lmath-naranja);
+  --lmath-curva-3: var(--lmath-verde);
+  --lmath-curva-4: var(--lmath-morado);
+  --lmath-curva-5: var(--lmath-rojo);
+  --lmath-curva-6: var(--lmath-cian);
+
+  /* El círculo de _trig. */
+  --lmath-trig-circunferencia: color-mix(in srgb, var(--lmath-tinta) 70%, transparent);
+  --lmath-trig-notable: color-mix(in srgb, var(--lmath-tinta) 40%, transparent);
+  --lmath-trig-radio: var(--lmath-texto);
+  --lmath-trig-seno: var(--lmath-morado);
+  --lmath-trig-coseno: var(--lmath-azul);
+  --lmath-trig-tangente: var(--lmath-verde);
+  --lmath-trig-fuente: var(--lmath-fuente-elegida, sans-serif);
+}
+
+/* Con una fuente elegida, también la toma el texto que no tiene letra propia. Va aquí arriba y
+   con poca especificidad a propósito: lo que pide monoespaciada más abajo sigue ganando. */
+.lmath-con-fuente {
+  font-family: var(--lmath-fuente-elegida);
+}
+
+.lmath-con-fuente :where(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+
+/* ── 2 · TEMA CLARO ─────────────────────────────────────────────────────────────────────
+   Superficies, bordes y textos ya salen bien del tema. Aquí va solo lo que no
+   se deriva: colores con nombre que se lean sobre blanco (paleta clara de Ordo), sombras
+   suaves, menús blancos como en ADB Scan y un acento con más cuerpo para el texto. */
+
+:where(.theme-light) :where(.lmath-container, .lmath-editor) {
+  --lmath-azul: #1a65c0;
+  --lmath-naranja: #b34700;
+  --lmath-verde: #1b7a4d;
+  --lmath-morado: #813d9c;
+  --lmath-rojo: #c01c28;
+  --lmath-cian: #0f6f80;
+
+  --lmath-sombra-xs: 0 1px 2px rgb(0 0 0 / 0.06);
+  --lmath-sombra-m: 0 2px 4px rgb(0 0 0 / 0.08), 0 4px 16px rgb(0 0 0 / 0.07);
+
+  --lmath-campo: color-mix(in srgb, var(--lmath-tinta) 5.5%, transparent);
+  --lmath-campo-hover: color-mix(in srgb, var(--lmath-tinta) 8%, transparent);
+  --lmath-seleccion: color-mix(in srgb, var(--lmath-tinta) 9%, transparent);
+  --lmath-acento-texto: color-mix(in srgb, var(--lmath-acento-base) 85%, black);
+  --lmath-acento-fondo: color-mix(in srgb, var(--lmath-acento-base) 9%, var(--lmath-superficie));
+  --lmath-velo: rgb(255 255 255 / 0.62);
+
+  --lmath-chip-hover: color-mix(in srgb, var(--lmath-elevado) 94%, var(--lmath-tinta));
+  --lmath-chip-activo: color-mix(in srgb, var(--lmath-elevado) 88%, var(--lmath-tinta));
+  --lmath-chip-borde: var(--lmath-borde-fuerte);
+  --lmath-interruptor-fondo: color-mix(in srgb, var(--lmath-tinta) 20%, transparent);
+
+  --lmath-plano-rejilla: color-mix(in srgb, var(--lmath-tinta) 8%, transparent);
+  --lmath-plano-eje: color-mix(in srgb, var(--lmath-tinta) 50%, transparent);
+  --lmath-plano-marca: color-mix(in srgb, var(--lmath-tinta) 38%, transparent);
+  --lmath-plano-etiqueta: color-mix(in srgb, var(--lmath-tinta) 68%, transparent);
+  --lmath-plano-halo: color-mix(in srgb, var(--lmath-tinta) 16%, transparent);
+  --lmath-plano-relleno-positivo: color-mix(in srgb, var(--lmath-azul) 13%, transparent);
+  --lmath-plano-relleno-negativo: color-mix(in srgb, var(--lmath-rojo) 13%, transparent);
+  --lmath-plano-trama-positiva: color-mix(in srgb, var(--lmath-azul) 30%, transparent);
+  --lmath-plano-trama-negativa: color-mix(in srgb, var(--lmath-rojo) 30%, transparent);
+  --lmath-trig-circunferencia: color-mix(in srgb, var(--lmath-tinta) 58%, transparent);
+  --lmath-trig-notable: color-mix(in srgb, var(--lmath-tinta) 36%, transparent);
+}
+
+
+/* ── 3 · EL BLOQUE ─────────────────────────────────────────────────────────────────────── */
+
+/* Fórmula a la izquierda, plano a la derecha. `position:relative` ancla el panel de la
+   fórmula cuando el bloque es estrecho y flota sobre el plano (`Reparto`). */
 .lmath-container {
-  --lmath-superficie: var(--background-primary);
-  /* Material de los PANELES: el del bloque (con la fórmula), el cuadro ⓘ, el menú y la tarjeta
-     flotante del móvil. Va del fondo de la NOTA, no del secundario del tema.
-
-     Con el secundario, el panel era la barra lateral y el plano la nota, y en los temas donde
-     el secundario es MÁS CLARO que el primario —el Obsidian oscuro de fábrica lo es— el bloque
-     salía como un rectángulo gris claro alrededor de un plano oscuro. Con el primario, el
-     panel y el plano son la misma materia que la nota que los rodea, que es lo que el bloque
-     quiere parecer: una figura DENTRO del texto, no una ventana pegada encima.
-     `--lmath-superficie` apunta a lo mismo a propósito; lo que separa las dos mitades es la
-     línea de `.lmath-grafica`, no un cambio de color.
-     Nada se pierde por el camino: todo lo que FLOTA sobre el plano (cuadro ⓘ, menú, tarjeta)
-     lleva su `border` y su `box-shadow`, y el propio bloque lleva borde y esquinas redondeadas,
-     así que ninguno depende de este color para verse. Y el contraste del texto pasa a ser el
-     par que el tema ya garantiza legible, `--text-normal` sobre `--background-primary`.
-
-     Encima de ese fondo de nota lleva un LEVANTE corto: lo justo para que el hueco alrededor de
-     la tarjeta se despegue de ella y del plano, sin volver al gris de barra lateral del que se
-     vino huyendo. Se levanta hacia `--text-normal` —no hacia el blanco— porque así el gesto es
-     el mismo en los dos temas: acercar el fondo a la tinta es «separarse del fondo» tanto si la
-     tinta es clara como si es oscura, y en claro esto da un gris de panel en vez de no hacer
-     nada. Es el mismo recurso que usan los tokens "-activo" de más abajo.
-     El 5% es el mando: con el `#1e1e1e` del Obsidian oscuro deja el hueco en `#272727`, un
-     escalón que se ve contra la tarjeta (`#181818`) sin llamar la atención por su cuenta. */
-  --lmath-panel: var(--background-primary);
-  --lmath-panel: color-mix(in srgb, var(--background-primary) 95%, var(--text-normal));
-  /* TARJETA: la caja de la fórmula y el cuadro ⓘ, que son los dos objetos que se posan SOBRE
-     el panel y tienen que leerse como una capa aparte. Por debajo de él.
-
-     Se mide contra el fondo de la NOTA y no contra `--lmath-panel`, que es lo que parecería
-     natural. A propósito: el panel lleva su propio levante, y encadenar los dos cálculos haría
-     que subir el hueco alrededor de la tarjeta subiera TAMBIÉN la tarjeta, con lo que el mando
-     de arriba no separaría nada —los dos se moverían juntos y la distancia entre ellos sería
-     la misma—. Anclados los dos al mismo sitio, cada mando mueve una sola capa y la distancia
-     entre ambas es la suma de los dos: hoy `#272727` el hueco contra `#181818` la tarjeta.
-
-     El escalón se hace con `color-mix` hacia el negro y no apuntando a otra variable del tema
-     porque ninguna sirve: `--background-secondary` es más CLARA que la primaria en unos temas
-     y más oscura en otros, así que la tarjeta salía hundida o levantada según quién mirase. El
-     negro aquí no es un color del diseño —no fija ningún tono contra el tema, igual que
-     `--lmath-velo`—: es la operación «oscurece esto un poco», y el resultado sigue siendo el
-     color del tema. En un tema claro el mismo cálculo da la tarjeta gris sobre el fondo
-     blanco, que es lo que una tarjeta hace ahí.
-
-     Ese 80% es el ÚNICO mando: bajarlo hunde más la tarjeta, subirlo la acerca al panel. Está
-     donde está porque el margen es estrecho en oscuro —el fondo del Obsidian de fábrica es
-     `#1e1e1e`, así que un 95% movería la tarjeta un solo nivel de gris y no se vería—; con un
-     80% baja a `#181818`, que ya se lee como una capa aparte sin llegar a mancha negra.
-     La primera declaración es el respaldo si `color-mix` no está disponible (mismo patrón que
-     los tokens "-activo" de abajo): plana, pero válida. */
-  --lmath-tarjeta: var(--background-primary);
-  --lmath-tarjeta: color-mix(in srgb, var(--background-primary) 80%, black);
-  --lmath-borde: var(--background-modifier-border);
-  --lmath-texto: var(--text-normal);
-  --lmath-texto-tenue: var(--text-muted);
-  --lmath-texto-apagado: var(--text-faint);
-  /* Avisos del bloque (una opción mal escrita, un ángulo ilegible). Es cromo, así que sigue
-     al tema como el resto del marco; se separa de `--lmath-texto-tenue` porque un aviso que
-     se lee igual que el texto secundario no avisa de nada. */
-  --lmath-aviso: var(--text-warning);
-  /* Chip flotante (inicio, zoom, ⓘ) y botones de la barra del panel. Se posan SOBRE el
-     plano, cuya superficie es `--background-primary`; usar la secundaria los despega. */
-  --lmath-chip: var(--background-secondary);
-  --lmath-chip-activo: var(--background-secondary);
-  --lmath-chip-activo: color-mix(in srgb, var(--text-normal) 12%, var(--background-secondary));
-  --lmath-borde-activo: var(--background-modifier-border);
-  --lmath-borde-activo: color-mix(in srgb, var(--text-normal) 24%, var(--background-modifier-border));
-  /* Velo de bloque degenerado: atenúa el plano sin fijar color de tema. */
-  --lmath-velo: rgba(0, 0, 0, 0.55);
-  /* Acento ÁMBAR del carril y del ⓘ: es estado del plano, no cromo, así que es nuestro
-     (identidad del plugin) y lleva variante clara, como la tinta. */
-  --lmath-acento: rgba(255, 170, 60, 0.95);
-  --lmath-acento-suave: rgba(255, 200, 130, 0.95);
-  --lmath-acento-borde: rgba(255, 160, 40, 0.5);
-  --lmath-acento-contraste: rgba(20, 20, 20, 0.95);
-  --lmath-sombra: var(--shadow-s, 0 2px 6px rgba(0, 0, 0, 0.35));
-  --lmath-sombra-flotante: var(--shadow-l, 0 4px 12px rgba(0, 0, 0, 0.4));
-
   display: flex;
   flex-direction: row;
   align-items: center;
-  /* Ancla del panel de la fórmula cuando el bloque es ESTRECHO: ahí el panel sale del flujo
-     (`position:absolute`) y flota sobre el plano, con lo que el plano —que ya pide
-     `width:100%`— se queda la fila entero. Ver `Reparto` en MotorExperimental.ts. */
   position: relative;
-  background-color: var(--lmath-panel);
-  /* El panel de la fórmula heredaba el color de texto del tema sobre un fondo fijo
-     oscuro. Fijarlo aquí ata las dos mitades del contraste al MISMO par de variables. */
-  color: var(--lmath-texto);
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid var(--lmath-borde);
   min-height: 261px;
-  margin: 16px;
+  margin: var(--lmath-bloque-margen);
+  overflow: hidden;
+  border: 1px solid var(--lmath-bloque-borde);
+  border-radius: var(--lmath-bloque-radio);
+  background-color: var(--lmath-panel);
+  color: var(--lmath-texto);
 }
 
-/* Bloque ESTRECHO (teléfono en vertical, panel lateral angosto): el alto lo manda el plano,
-   que lo deriva de su ancho. El mínimo de 261 dejaría una franja de panel vacía por debajo
-   en cuanto el bloque fuese más estrecho que ~318px. */
+/* Estrecho (teléfono, panel lateral): el alto lo manda el plano, y sin columna de fórmula
+   el borde izquierdo del plano ya no separa nada. */
 .lmath-container.lmath-estrecho {
   min-height: 0;
 }
 
-/* Sin fórmula a la izquierda no hay nada que separar: ese borde era la costura entre las dos
-   columnas y suelto se lee como una raya pegada al margen. */
 .lmath-container.lmath-estrecho .lmath-grafica {
   border-left: 0;
 }
 
-/* MODO FÓRMULA (solo en bloque estrecho): el bloque enseña la fórmula EN VEZ DEL PLANO, no
-   encima de él. El panel ya cubre la caja entera; esto apaga lo que hay debajo para que ni un
-   chip asome, ni pueda pulsarse a través, ni lo lea un lector de pantalla como si estuviera ahí.
-
-   `visibility` y no `display`: apagar el lienzo con `display:none` lo dejaría en 0×0, el
-   ResizeObserver lo remediría y la cámara recalcularía su encuadre por el aspecto — volver al
-   plano devolvería OTRA vista. Con `visibility` la caja no se mueve, así que ir y venir entre
-   los dos modos conserva el zoom y el encuadre exactos.
-
-   Es una regla y no una lista de elementos escondidos a mano desde el código: un chip que se
-   añada mañana nace apagado, en vez de aparecer flotando sobre la fórmula. Lo que quiera
-   sobrevivir tiene que decirlo (`lmath-sobre-panel`), que hoy son dos: el botón que devuelve al
-   plano y el ✎ que lleva al código. */
-.lmath-grafica.lmath-modo-formula > * {
-  visibility: hidden;
-}
-
-.lmath-grafica.lmath-modo-formula > .lmath-sobre-panel {
-  visibility: visible;
-}
-
-/* Y la franja de controles de `obs-trig`, que vive DENTRO del plano en estrecho pero no es
-   contenido suyo: es el mando del bloque (las tres casillas, la lectura de θ y el
-   deslizador). Sigue a la vista con la fórmula delante, igual que los chips marcados arriba.
-
-   Va como regla propia y no añadiéndole `lmath-sobre-panel` porque no está SOBRE el panel: está
-   debajo, en la franja que el panel deja libre al respetar `huecoInferior`. Compartir la clase
-   habría hecho que el nombre dejara de describir a sus dos usuarios. */
-.lmath-grafica.lmath-modo-formula > .lmath-trig-controles-pie {
-  visibility: visible;
-}
-
-/* Bloque SIN PLANO (un obs-vector que solo escribe: campos, notación suelta): el panel es el
-   bloque entero y su alto lo pone el número de tarjetas, así que el mínimo de 261 sobra —con
-   una sola tarjeta dejaría una franja vacía por debajo—. El `min-height` es lo único que se
-   suelta: el resto del marco (fondo, borde, radio, márgenes) es el mismo, que es justo lo que
-   hace que se lea como un bloque de LMath y no como una fórmula suelta. */
-/* Velo de `obs-vector` cuando no hay ninguna flecha que dibujar: la misma capa oscurecida y el
-   mismo mensaje centrado que usa obs-graph para sus bloques degenerados, aquí como reglas de la
-   hoja (obs-graph lo escribe en línea porque su velo nace dentro de un camino más enredado).
-   `pointer-events:none` en las dos capas: el velo explica, no bloquea. */
-.lmath-velo-vector {
-  position: absolute;
-  inset: 0;
-  z-index: var(--lmath-velo-z, 4);
-  background: var(--lmath-velo);
-  pointer-events: none;
-}
-
-.lmath-velo-mensaje {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 24px;
-  box-sizing: border-box;
-  text-align: center;
-  pointer-events: none;
-}
-
-.lmath-velo-titulo {
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--lmath-texto);
-}
-
-.lmath-velo-detalle {
-  font-size: 12px;
-  line-height: 1.4;
-  max-width: 320px;
-  color: var(--lmath-texto-tenue);
-}
-
-.theme-light .lmath-container {
-  --lmath-velo: rgba(255, 255, 255, 0.62);
-  /* Mismo ámbar que la tinta del plano en claro (`paleta.ts`): 5,25:1 sobre blanco, y
-     con texto blanco encima cuando va relleno. */
-  --lmath-acento: #a8560a;
-  --lmath-acento-suave: #a8560a;
-  --lmath-acento-borde: rgba(194, 98, 10, 0.45);
-  --lmath-acento-contraste: #ffffff;
-}
-
+/* Panel de la fórmula. Cursor normal y no el de texto: la fórmula es de solo lectura. */
 .lmath-container .lmath-latex {
   width: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: var(--lmath-espacio-7);
   box-sizing: border-box;
-  /* `font-size` fija la base desde la que MathJax escala la fórmula. No lleva
-     !important: una declaración directa sobre el elemento gana a la herencia,
-     y el prefijo `.lmath-container` sube la especificidad por si Obsidian fija
-     un tamaño en un ancestro con selector de una sola clase. */
-  font-size: 24px;
-  /* La fórmula es de solo lectura: mostramos el cursor normal (flecha) en vez
-     del I-beam de texto que el navegador pone por defecto sobre el texto
-     seleccionable de KaTeX. `cursor` se hereda, así que fijarlo aquí cubre todo
-     el árbol de KaTeX y los TRES bloques (obs-graph, obs-system, obs-derivate),
-     que comparten esta clase de panel, más cualquier bloque futuro que la use. */
+  font-size: var(--lmath-texto-formula);
   cursor: default;
 }
 
@@ -235,28 +319,11 @@
   font-size: 1.6em;
 }
 
-/* Obsidian envuelve las matemáticas de bloque ($$…$$) en un elemento con su
-   propio overflow-x:auto + max-width:100%, que mostraba una barra de scroll
-   NATIVA (con flechas) redundante incluso cuando la fórmula cabe de sobra. Se
-   notaba sólo en una ventana de anchos concreta (p.ej. x^{1000}…x^{9999}),
-   justo cuando ese bloque interno desbordaba su propia caja por unos píxeles.
-   El scroll horizontal de la fórmula lo gestiona el contenedor del plugin
-   (overflow controlado por JS + fades + rueda), así que anulamos por completo
-   el overflow propio de Obsidian/MathJax: dejamos que el contenido fluya hasta
-   el contenedor del plugin, que será el único (y sólo si desborda de verdad) en
-   mostrar su barra fina.
-
-   Especificidad: en Live Preview, Obsidian scrollea el mjx-container con
-   `.markdown-source-view.mod-cm6 .math-block > mjx-container` (app.css) →
-   especificidad (0,3,1) = 3 clases + el tipo `mjx-container`. La neutralización
-   con solo `.lmath-container .lmath-latex .MathJax` (0,3,0) EMPATABA en clases
-   pero perdía por ese tipo extra, y la barra nativa reaparecía en fórmulas
-   anchas (p.ej. la tupla paramétrica). Para ganarle SIN `!important` (dispara
-   css/no-important) y SIN usar `mjx-container` como selector de tipo (dispara
-   selector-type-no-unknown de stylelint), la línea del mjx-container lleva una
-   clase extra —`.math-block .MathJax` = (0,4,0), gana por conteo de clases 4>3—.
-   El resto del prefijo (2 clases) basta para las demás capas: Obsidian no les
-   fija overflow propio. */
+/* El desbordamiento horizontal de la fórmula lo gestiona el panel (scroll fino, fundidos,
+   rueda). Obsidian y MathJax ponen su propio `overflow-x:auto` en varias capas y sacaban una
+   barra nativa redundante; aquí se anula en todas.
+   La línea `.math-block .MathJax` necesita cuatro clases para ganar a la regla de Live
+   Preview `.markdown-source-view.mod-cm6 .math-block > mjx-container` sin `!important`. */
 .lmath-container .lmath-latex .markdown-rendered,
 .lmath-container .lmath-latex p,
 .lmath-container .lmath-latex .math,
@@ -269,63 +336,740 @@
   margin: 0;
 }
 
+/* El plano. El lienzo solo limpia, así que este fondo es el que se ve tras la rejilla.
+   Lora se fija aquí, en el plano y no en el bloque, para no tocar el panel de la fórmula. */
 .lmath-grafica {
   width: 50%;
   height: 261px;
   position: relative;
-  /* Superficie del PLANO. El lienzo ya no rellena su fondo (solo limpia), así que este
-     color es el que se ve tras la rejilla: el plano es del mismo material que la nota y
-     sigue al tema sin repintar. */
-  background-color: var(--lmath-superficie);
-  border-left: 1px solid var(--lmath-borde);
   overflow: hidden;
   box-sizing: border-box;
-  /* Fuente Lora SOLO para el texto de la interfaz del plugin (popovers, etiquetas,
-     botones): el plano aloja todos esos overlays DOM. Se acota aquí a propósito para
-     NO tocar el panel LaTeX (.lmath-latex, hermano) ni el resto de Obsidian. El
-     LaTeX de KaTeX conserva su propia fuente aunque estuviera dentro (fija font-family
-     en sus spans). La familia "Lora" la carga host-obsidian/fuentes.ts en runtime;
-     var(--font-interface) es el fallback mientras carga o si falla. */
-  font-family: "Lora", var(--font-interface);
+  border-left: 1px solid var(--lmath-borde);
+  background-color: var(--lmath-superficie);
+  font-family: var(--lmath-fuente-ui);
+}
+
+/* MODO FÓRMULA (solo estrecho): el bloque enseña la fórmula EN VEZ del plano. Se apaga todo
+   lo que cuelga del plano —así un chip nuevo nace apagado— salvo lo que pida sobrevivir:
+   `lmath-sobre-panel` (el botón que vuelve y el ✎) y la franja de controles de _trig, que es
+   el mando del bloque y no contenido del plano.
+   `visibility` y no `display`: el lienzo conserva su caja, y con ella el encuadre. */
+.lmath-grafica.lmath-modo-formula > * {
+  visibility: hidden;
+}
+
+.lmath-grafica.lmath-modo-formula > .lmath-sobre-panel,
+.lmath-grafica.lmath-modo-formula > .lmath-trig-controles-pie {
+  visibility: visible;
 }
 
 .lmath-info {
   display: none;
 }
 
-/* Las líneas de un cuadro ⓘ llevan su matemática entre `$…$` y las compone KaTeX a través de
-   `MarkdownRenderer`, que envuelve cada una en un `<p>` con los márgenes de párrafo de
-   Obsidian. `pintarLineaPanel` desenvuelve ese `<p>`, pero lo hace en el `.then()` del render,
-   y el cuadro se muestra ANTES de que esa promesa resuelva.
 
-   Sin esta regla, entre los dos momentos el usuario ve el cuadro con sus líneas separadas por
-   los márgenes: cinco líneas pasaban de ~96px a más de 200px, chocaban con el `max-height` del
-   popover y sacaban barra de desplazamiento. Al resolver los renders el cuadro encogía de
-   golpe. Con los márgenes a cero mide lo mismo en los dos estados y no hay salto.
+/* ── 4 · COMPONENTES ──────────────────────────────────────────────────────────────────────
+   La GEOMETRÍA (posición, lado) la escribe cada bloque en línea, porque depende de medidas
+   que solo él conoce. El ASPECTO vive aquí. */
 
-   Es la misma regla que ya tenía el panel LaTeX de la izquierda (`.lmath-latex p`, arriba),
-   que renderiza markdown desde mucho antes; los cuadros ⓘ solo empezaron a hacerlo al pasar
-   sus líneas a LaTeX, y se quedaron sin ella. El desenvoltorio del `<p>` sigue haciendo falta:
-   esto iguala la ALTURA, y aquello deja la línea en el flujo del cuadro como texto. */
+/* Chip redondo del plano. El lado es impar (23 / 31) y el icono tiene la paridad del
+   interior: así el glifo cae en píxeles enteros con cualquier escala de pantalla. */
+.lmath-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  line-height: 1;
+  border: 1px solid var(--lmath-chip-borde);
+  border-radius: var(--lmath-chip-radio);
+  background: var(--lmath-chip);
+  color: var(--lmath-chip-texto);
+  box-shadow: var(--lmath-sombra);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--lmath-duracion) var(--lmath-curva-movimiento),
+    color var(--lmath-duracion) var(--lmath-curva-movimiento),
+    border-color var(--lmath-duracion) var(--lmath-curva-movimiento);
+}
+
+.lmath-chip:hover {
+  background: var(--lmath-chip-hover);
+  color: var(--lmath-chip-texto-hover);
+}
+
+/* Chip con su cuadro abierto (ajustes). */
+.lmath-chip.lmath-activo {
+  background: var(--lmath-chip-activo);
+  border-color: var(--lmath-chip-borde-activo);
+  color: var(--lmath-texto);
+}
+
+/* El glifo como bloque y no como letra: sin línea base, que es lo que cambia de un sistema
+   a otro y descentraba los iconos. */
+.lmath-chip > svg,
+.lmath-boton-barra > svg {
+  display: block;
+  flex: none;
+}
+
+.lmath-chip.lmath-chip-acento {
+  background: var(--lmath-chip-acento-fondo);
+  border-color: var(--lmath-chip-acento-borde);
+  color: var(--lmath-chip-acento-texto);
+}
+
+.lmath-chip.lmath-chip-acento:hover {
+  border-color: var(--lmath-acento);
+}
+
+.lmath-chip.lmath-chip-acento.lmath-activo {
+  background: var(--lmath-acento);
+  border-color: var(--lmath-acento);
+  color: var(--lmath-acento-contraste);
+}
+
+/* Botón de la barra del panel: la pastilla de las cabeceras de ADB Scan. */
+.lmath-boton-barra {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  line-height: 1;
+  border: 1px solid var(--lmath-borde);
+  border-radius: var(--lmath-boton-radio);
+  background: var(--lmath-boton-fondo);
+  color: var(--lmath-texto-tenue);
+  font-family: var(--lmath-fuente-ui);
+  font-size: var(--lmath-boton-texto);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--lmath-duracion) var(--lmath-curva-movimiento),
+    color var(--lmath-duracion) var(--lmath-curva-movimiento),
+    border-color var(--lmath-duracion) var(--lmath-curva-movimiento);
+}
+
+.lmath-boton-barra:hover {
+  background: var(--lmath-boton-fondo-hover);
+  color: var(--lmath-texto);
+}
+
+.lmath-boton-barra.lmath-activo {
+  background: var(--lmath-boton-fondo-activo);
+  border-color: var(--lmath-borde-fuerte);
+  color: var(--lmath-texto);
+}
+
+/* El f(x) del bloque estrecho flota sobre el plano: lleva sombra, como un chip. */
+.lmath-grafica > .lmath-boton-barra {
+  box-shadow: var(--lmath-sombra);
+}
+
+/* Desplegable ☰. */
+.lmath-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lmath-espacio-1);
+  padding: var(--lmath-espacio-2);
+  border: 1px solid var(--lmath-menu-borde);
+  border-radius: var(--lmath-menu-radio);
+  background: var(--lmath-menu-fondo);
+  box-shadow: var(--lmath-menu-sombra);
+  font-family: var(--lmath-fuente-ui);
+}
+
+.lmath-menu-item {
+  padding: var(--lmath-espacio-3) 14px;
+  border-radius: var(--lmath-menu-item-radio);
+  color: var(--lmath-texto);
+  font-size: var(--lmath-texto-xs);
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--lmath-duracion-corta) var(--lmath-curva-movimiento),
+    color var(--lmath-duracion-corta) var(--lmath-curva-movimiento);
+}
+
+.lmath-menu-item:hover {
+  background: var(--lmath-menu-item-hover);
+}
+
+.lmath-menu-item.lmath-deshabilitado {
+  color: var(--lmath-texto-apagado);
+  cursor: default;
+}
+
+/* Cuadro ⓘ. Sus líneas pasan por `MarkdownRenderer`, que las envuelve en `<p>`; sin margen
+   desde el primer fotograma, el cuadro no salta de alto cuando KaTeX termina. */
+.lmath-info-pop {
+  padding: var(--lmath-espacio-4) 10px;
+  border: 1px solid var(--lmath-menu-borde);
+  border-radius: var(--lmath-info-radio);
+  background: var(--lmath-info-fondo);
+  box-shadow: var(--lmath-menu-sombra);
+  color: var(--lmath-texto);
+  font-size: var(--lmath-texto-xs);
+  line-height: 1.5;
+}
+
 .lmath-container .lmath-info-pop p {
   margin: 0;
+}
+
+/* Casillas de _trig (seno, coseno, tangente). El borde de la encendida lo pone el bloque con
+   el color de su componente. */
+.lmath-casilla {
+  border: 1px solid var(--lmath-borde);
+  border-radius: var(--lmath-radio-s);
+  background: transparent;
+  color: var(--lmath-texto-apagado);
+  font-size: var(--lmath-texto-xs);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--lmath-duracion) var(--lmath-curva-movimiento),
+    color var(--lmath-duracion) var(--lmath-curva-movimiento),
+    border-color var(--lmath-duracion) var(--lmath-curva-movimiento);
+}
+
+.lmath-casilla:hover,
+.lmath-casilla.lmath-activo {
+  background: var(--lmath-campo);
+}
+
+.lmath-casilla.lmath-activo {
+  color: var(--lmath-texto);
+}
+
+/* Muestra de color de cada curva (qué curva sigue el cursor en _system). */
+.lmath-muestra-curva {
+  border: 2px solid var(--lmath-borde-fuerte);
+  border-radius: 50%;
+  cursor: pointer;
+  user-select: none;
+  transition: transform var(--lmath-duracion) var(--lmath-curva-movimiento);
+}
+
+.lmath-muestra-curva:hover {
+  transform: scale(1.08);
+}
+
+.lmath-muestra-curva.lmath-activo {
+  border-color: var(--lmath-texto);
+}
+
+/* Foco de teclado, el mismo anillo en todo. */
+.lmath-chip:focus-visible,
+.lmath-boton-barra:focus-visible,
+.lmath-menu-item:focus-visible,
+.lmath-segmento:focus-visible,
+.lmath-interruptor:focus-visible,
+.lmath-ajustes-boton:focus-visible,
+.lmath-ajustes-muestra:focus-visible {
+  outline: 2px solid var(--lmath-foco);
+  outline-offset: 2px;
+}
+
+
+/* ── 5 · EDITOR DE AJUSTES DEL BLOQUE ─────────────────────────────────────────────────────
+   Una ventana sobre Obsidian: opciones a la izquierda y el bloque en vivo a la derecha. El
+   marco, el título y la X son los de las ventanas del tema; dentro, los controles de ADB Scan y
+   Ordo (rótulos en versalitas, segmentados e interruptor). Lo elegido se escribe en la nota. */
+
+.modal.lmath-editor {
+  /* Las dos columnas, su separación y los márgenes de la ventana. El ancho de la vista previa es
+     el del bloque en la nota, para que se vea igual que allí. */
+  width: min(calc(var(--lmath-ajustes-ancho) + max(var(--lmath-editor-vista-ancho), 420px) + 80px), 95vw);
+  max-width: 95vw;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.lmath-editor .lmath-editor-contenido {
+  display: grid;
+  grid-template-columns: var(--lmath-ajustes-ancho) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
+  flex: 1 1 auto;
+  /* Alto fijo: la ventana no salta al cambiar de pestaña. */
+  height: min(540px, 70vh);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.lmath-editor-columna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lmath-espacio-4);
+  min-width: 0;
+  min-height: 0;
+  font-family: var(--lmath-fuente-ui);
+}
+
+.lmath-editor-pestanas {
+  flex: none;
+  padding-right: 10px;
+  color: var(--lmath-texto);
+}
+
+.lmath-editor-pestanas .lmath-segmento {
+  flex: 1 1 auto;
+  padding: 0 var(--lmath-espacio-2);
+}
+
+/* Sin `scrollbar-width`/`scrollbar-color`: en Chromium anulan los `::-webkit-scrollbar` de
+   Obsidian y vuelve la barra clásica con flechas. La barra la pone el tema. */
+.lmath-ajustes {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: var(--lmath-espacio-2) 10px var(--lmath-espacio-2) var(--lmath-espacio-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--lmath-texto);
+  font-family: var(--lmath-fuente-ui);
+}
+
+/* Los hijos no se encogen: lo que no cabe se desplaza. */
+.lmath-ajustes > * {
+  flex: none;
+}
+
+.lmath-editor-vista {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--lmath-espacio-4);
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* El bloque nuevo y el que sustituye ocupan la MISMA celda: el cambio no deja hueco. */
+.lmath-editor-escenario {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-self: center;
+  /* Un bloque muy estrecho se agranda: en ese reparto el alto sigue al ancho. */
+  width: min(100%, max(var(--lmath-editor-vista-ancho), 420px));
+  min-height: 261px;
+}
+
+.lmath-editor-escenario > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.lmath-editor-escenario .lmath-container {
+  margin: 0;
+}
+
+.lmath-editor-ayuda {
+  color: var(--lmath-texto-apagado);
+  font-family: var(--lmath-fuente-ui);
+  font-size: var(--lmath-texto-xs);
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* Código y campos del editor: monoespaciada, con el material de los demás controles. */
+.lmath-editor textarea.lmath-codigo,
+.lmath-editor input.lmath-entrada {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--lmath-borde);
+  border-radius: var(--lmath-radio-s);
+  background: var(--lmath-campo);
+  color: var(--lmath-texto);
+  font-family: var(--lmath-fuente-mono);
+  font-size: var(--lmath-texto-xs);
+}
+
+.lmath-editor textarea.lmath-codigo {
+  padding: var(--lmath-espacio-4);
+  line-height: 1.6;
+  white-space: pre;
+  resize: vertical;
+}
+
+.lmath-editor input.lmath-entrada {
+  height: 28px;
+  padding: 0 var(--lmath-espacio-3);
+}
+
+.lmath-editor textarea.lmath-codigo:focus-visible,
+.lmath-editor input.lmath-entrada:focus-visible {
+  outline: 2px solid var(--lmath-foco);
+  outline-offset: 1px;
+}
+
+/* Una fila de campos: etiqueta, extremo, signo, extremo. Siempre de izquierda a derecha. */
+.lmath-ajustes-intervalo {
+  direction: ltr;
+  display: flex;
+  align-items: center;
+  gap: var(--lmath-espacio-3);
+  color: var(--lmath-texto-tenue);
+  font-family: var(--lmath-fuente-mono);
+  font-size: var(--lmath-texto-xs);
+  white-space: nowrap;
+}
+
+.lmath-ajustes-intervalo input.lmath-entrada {
+  flex: 1 1 0;
+}
+
+.lmath-ajustes-nombre {
+  min-width: 56px;
+  overflow: hidden;
+  color: var(--lmath-texto);
+  text-align: right;
+  text-overflow: ellipsis;
+}
+
+.lmath-ajustes-quitar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 23px;
+  height: 23px;
+  border-radius: var(--lmath-radio-total);
+  cursor: pointer;
+}
+
+.lmath-ajustes-quitar:hover {
+  background: var(--lmath-campo-hover);
+  color: var(--lmath-texto);
+}
+
+.lmath-ajustes-quitar:focus-visible {
+  outline: 2px solid var(--lmath-foco);
+  outline-offset: 2px;
+}
+
+.lmath-editor-exportar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--lmath-espacio-3);
+  color: var(--lmath-texto);
+  font-family: var(--lmath-fuente-ui);
+}
+
+/* Ventana estrecha (teléfono): la vista arriba y las opciones debajo. */
+@media (max-width: 760px) {
+  .lmath-editor .lmath-editor-contenido {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 75vh;
+  }
+
+  .lmath-editor .lmath-editor-vista {
+    order: -1;
+    justify-content: flex-start;
+    max-height: 42vh;
+  }
+
+  /* Aquí no hay sitio (ni, en un teléfono, rueda) para la explicación. */
+  .lmath-editor .lmath-editor-ayuda {
+    display: none;
+  }
+}
+
+.lmath-ajustes-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lmath-espacio-4);
+}
+
+.lmath-ajustes-rotulo {
+  color: var(--lmath-texto-apagado);
+  font-size: var(--lmath-texto-2xs);
+  font-weight: var(--lmath-peso-fuerte);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lmath-ajustes-aviso {
+  color: var(--lmath-aviso);
+  font-size: var(--lmath-texto-xs);
+  line-height: 1.4;
+}
+
+/* Control segmentado: opciones excluyentes en una pista; la elegida, en tinta llena. */
+.lmath-segmentado {
+  display: flex;
+  gap: var(--lmath-espacio-1);
+  padding: var(--lmath-espacio-1);
+  border-radius: var(--lmath-radio-s);
+  background: var(--lmath-segmento-fondo);
+}
+
+.lmath-segmento {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 24px;
+  padding: 0 var(--lmath-espacio-3);
+  border-radius: calc(var(--lmath-radio-s) - 2px);
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-xs);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--lmath-duracion) var(--lmath-curva-movimiento),
+    color var(--lmath-duracion) var(--lmath-curva-movimiento);
+}
+
+.lmath-segmento:hover {
+  color: var(--lmath-texto);
+}
+
+.lmath-segmento.lmath-activo {
+  background: var(--lmath-segmento-activo);
+  color: var(--lmath-segmento-activo-texto);
+  box-shadow: var(--lmath-sombra);
+}
+
+.lmath-ajustes-linea {
+  display: block;
+  flex: none;
+}
+
+/* La vista: su rango escrito, o «automática». */
+.lmath-ajustes-lectura {
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-xs);
+  line-height: 1.4;
+}
+
+.lmath-ajustes-lectura.lmath-ajustes-lectura-codigo {
+  align-self: flex-start;
+  padding: var(--lmath-espacio-1) var(--lmath-espacio-3);
+  border-radius: var(--lmath-radio-xs);
+  background: var(--lmath-campo);
+  color: var(--lmath-texto);
+  font-family: var(--lmath-fuente-mono);
+}
+
+.lmath-ajustes-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lmath-espacio-3);
+}
+
+.lmath-ajustes-boton {
+  padding: 5px 10px;
+  border: 1px solid var(--lmath-borde);
+  border-radius: var(--lmath-radio-s);
+  background: var(--lmath-campo);
+  color: var(--lmath-texto);
+  font-size: var(--lmath-texto-xs);
+  line-height: 1.2;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--lmath-duracion) var(--lmath-curva-movimiento),
+    border-color var(--lmath-duracion) var(--lmath-curva-movimiento);
+}
+
+.lmath-ajustes-boton:hover {
+  background: var(--lmath-campo-hover);
+}
+
+.lmath-ajustes-boton.lmath-ajustes-boton-primario {
+  border-color: var(--lmath-acento-borde);
+  background: var(--lmath-acento-fondo);
+  color: var(--lmath-acento-texto);
+}
+
+.lmath-ajustes-boton.lmath-ajustes-boton-primario:hover {
+  border-color: var(--lmath-acento);
+}
+
+/* Una fila de interruptor: título y detalle a la izquierda, el mando a la derecha. */
+.lmath-ajustes-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lmath-ajustes-fila-textos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lmath-espacio-1);
+  min-width: 0;
+}
+
+.lmath-ajustes-fila-titulo {
+  font-size: var(--lmath-texto-s);
+}
+
+.lmath-ajustes-fila-detalle {
+  color: var(--lmath-texto-apagado);
+  font-size: var(--lmath-texto-2xs);
+  line-height: 1.35;
+}
+
+.lmath-interruptor {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 18px;
+  border-radius: var(--lmath-radio-total);
+  background: var(--lmath-interruptor-fondo);
+  cursor: pointer;
+  transition: background-color var(--lmath-duracion) var(--lmath-curva-movimiento);
+}
+
+.lmath-interruptor.lmath-activo {
+  background: var(--lmath-interruptor-activo);
+}
+
+.lmath-interruptor-manija {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--lmath-interruptor-manija);
+  box-shadow: var(--lmath-sombra-xs);
+  transition: transform var(--lmath-duracion) var(--lmath-curva-movimiento);
+}
+
+.lmath-interruptor.lmath-activo > .lmath-interruptor-manija {
+  transform: translateX(12px);
+}
+
+/* Una tarjeta por curva: color, trazo y grosor. */
+.lmath-ajustes-curva {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lmath-espacio-4);
+  padding: 10px;
+  border: 1px solid var(--lmath-borde);
+  border-radius: var(--lmath-radio-m);
+  background: var(--lmath-ajustes-curva-fondo);
+}
+
+.lmath-ajustes-curva-titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--lmath-espacio-3);
+  font-size: var(--lmath-texto-s);
+  font-weight: var(--lmath-peso-fuerte);
+}
+
+.lmath-ajustes-punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lmath-ajustes-color);
+}
+
+.lmath-ajustes-muestras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lmath-espacio-3);
+}
+
+.lmath-ajustes-muestra {
+  width: var(--lmath-ajustes-muestra);
+  height: var(--lmath-ajustes-muestra);
+  border-radius: 50%;
+  background: var(--lmath-ajustes-color);
+  box-shadow: inset 0 0 0 1px var(--lmath-borde);
+  cursor: pointer;
+  transition:
+    transform var(--lmath-duracion) var(--lmath-curva-movimiento),
+    box-shadow var(--lmath-duracion) var(--lmath-curva-movimiento);
+}
+
+.lmath-ajustes-muestra:hover {
+  transform: scale(1.1);
+}
+
+/* Automático: la rueda de las seis, porque elige según el turno de la curva. */
+.lmath-ajustes-muestra.lmath-ajustes-muestra-auto {
+  background: conic-gradient(
+    var(--lmath-curva-1), var(--lmath-curva-2), var(--lmath-curva-3),
+    var(--lmath-curva-4), var(--lmath-curva-5), var(--lmath-curva-6), var(--lmath-curva-1));
+}
+
+.lmath-ajustes-muestra.lmath-activo {
+  box-shadow: 0 0 0 2px var(--lmath-menu-fondo), 0 0 0 3.5px var(--lmath-texto);
+}
+
+/* Lo que no se puede tocar ahora (bloquear sin vista fijada). */
+.lmath-ajustes .lmath-deshabilitado {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+
+
+/* ── 6 · VELO, AVISO Y RÓTULOS ────────────────────────────────────────────────────────── */
+
+/* Bloque sin nada que dibujar: el plano atenuado y el motivo encima. Las dos capas dejan pasar
+   el ratón: el velo explica, no bloquea. */
+.lmath-velo {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: var(--lmath-velo);
+  pointer-events: none;
+}
+
+.lmath-velo-mensaje {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lmath-espacio-4);
+  padding: var(--lmath-espacio-7);
+  box-sizing: border-box;
+  text-align: center;
+  pointer-events: none;
+}
+
+.lmath-velo-titulo {
+  color: var(--lmath-texto);
+  font-size: var(--lmath-texto-xl);
+  font-weight: var(--lmath-peso-fuerte);
+}
+
+.lmath-velo-detalle {
+  max-width: 320px;
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-s);
+  line-height: 1.4;
 }
 
 .lmath-aviso {
   width: 100%;
   text-align: center;
-  font-size: 24px;
+  font-size: var(--lmath-texto-formula);
 }
 
-/* ── obs-vector: los nombres del plano ────────────────────────────────────────────────
-   Los rótulos del plano (`\vec{v}`, `A`, `\vec{AB}`) NO se pintan en el lienzo: pasan por
-   el mismo KaTeX que las tarjetas del panel, así que son DOM y necesitan una capa encima.
-   Con `fillText` lo único que se podía pedir era una cursiva del sistema, y al lado de su
-   propia tarjeta se notaba que no era la misma letra: sin la flecha del vector y con otra
-   tipografía.
-
-   La capa no intercepta el ratón —debajo vive el botón f(x)— y recorta lo que se salga,
-   igual que el lienzo hace con las flechas. */
+/* Nombres del plano de _vector (`\vec{v}`, `A`): KaTeX en DOM, no texto del lienzo, para que
+   sean la misma letra que en su tarjeta. Posición y color los pone el host. */
 .lmath-rotulos {
   position: absolute;
   inset: 0;
@@ -333,159 +1077,133 @@
   pointer-events: none;
 }
 
-/* Cada nombre se centra en el punto que le da el renderizador. Posición y color llegan como
-   propiedades desde el host porque dependen del encuadre y del tema, que aquí no se conocen;
-   el tamaño sí es fijo, y es el mismo que tenía el texto del lienzo. */
 .lmath-rotulo {
   position: absolute;
   left: var(--lmath-rotulo-x, 0);
   top: var(--lmath-rotulo-y, 0);
   transform: translate(-50%, -50%);
   color: var(--lmath-rotulo-color, currentColor);
-  font-size: 12px;
+  font-size: var(--lmath-texto-s);
   line-height: 1;
   white-space: nowrap;
 }
 
-/* ── obs-trig: lo que no depende de ningún número calculado ───────────────────────────
-   El bloque del círculo compone casi todo su cromo en el host, porque casi todo depende
-   de medidas que solo allí se conocen (el lado del chip, el ancho de la caja, la
-   posición de la manija). Lo que NO depende de nada vive aquí: es estilo fijo, y una
-   cadena en línea que nunca cambia solo consigue que el tema no la pueda alcanzar. */
 
-/* Deslizador del ángulo: una PÍLDORA con un disco corriendo por dentro.
-   Las tres medidas (alto de la caja, diámetro de la manija y su posición) llegan como
-   propiedades desde el host, que es quien hace la cuenta del recorrido; escribirlas aquí otra
-   vez daría dos verdades para la misma medida. El resto —forma, color, sombra— es fijo y por
-   eso vive aquí y no en una cadena en línea, que el tema no podría alcanzar. */
+/* ── 7 · DESLIZADOR ───────────────────────────────────────────────────────────────────────
+   Una píldora con un disco dentro. Alto, diámetro y posición llegan del host
+   (`--lmath-slider-alto`, `--lmath-slider-manija`, `--lmath-slider-x`), que es quien hace la
+   cuenta del recorrido. `touch-action:none` para que el dedo mueva el mando y no la nota. */
+
 .lmath-slider {
   position: relative;
+  flex: 0 0 auto;
   width: 100%;
   height: var(--lmath-slider-alto);
-  flex: 0 0 auto;
-  /* El dedo sobre el deslizador lo mueve; sin esto el navegador se queda el gesto para
-     desplazar la nota y el mando no responde en el móvil, que es donde más falta hace.
-     Esta es solo la MITAD del remedio: los gestos propios de Obsidian (deslizar para abrir
-     la barra lateral) son código suyo y no los gobierna `touch-action`, así que el evento se
-     detiene además en la raíz del deslizador. Ver la nota larga en `ui/deslizador.ts`. */
   touch-action: none;
+  outline: none;
   cursor: pointer;
   user-select: none;
-  outline: none;
 }
 
-/* La pista ocupa la caja entera. Va del color del borde y no del panel: sobre `--lmath-panel`,
-   que es el fondo que tiene detrás, una píldora del mismo tono no se vería. */
 .lmath-slider-pista {
   position: absolute;
   inset: 0;
-  border-radius: 999px;
-  background: var(--lmath-borde);
+  border-radius: var(--lmath-radio-total);
+  background: var(--lmath-slider-pista-color);
   pointer-events: none;
 }
 
-/* La manija es del color del TEXTO, no del acento: es la pieza que se agarra y tiene que
-   destacar sobre la pista en los dos temas (casi blanca en oscuro, casi negra en claro). */
 .lmath-slider-manija {
   position: absolute;
   top: 50%;
   left: var(--lmath-slider-x, 0);
-  transform: translateY(-50%);
   width: var(--lmath-slider-manija);
   height: var(--lmath-slider-manija);
+  transform: translateY(-50%);
   border-radius: 50%;
-  background: var(--lmath-texto);
-  box-shadow: var(--lmath-sombra);
+  background: var(--lmath-slider-manija-color);
+  box-shadow: var(--lmath-sombra-m);
+  transition: transform var(--lmath-duracion) var(--lmath-curva-movimiento);
   pointer-events: none;
 }
 
-/* El anillo de foco va en `:focus-visible` y no en un listener de `focus`: el navegador
-   ya distingue el foco que deja el teclado del que deja un clic, y esa distinción es
-   justo la que hace falta — el anillo existe para quien navega sin ratón. */
 .lmath-slider:focus-visible {
-  outline: 2px solid var(--lmath-acento);
+  outline: 2px solid var(--lmath-foco);
   outline-offset: 3px;
 }
 
-/* Banda de LECTURA: se queda el alto sobrante entre la tarjeta y los controles.
-   `min-height: 0` es lo que la deja encoger dentro del flex en vez de desbordar. */
+
+/* ── 8 · _TRIG ─────────────────────────────────────────────────────────────────────────── */
+
+/* Banda de lectura: se queda el alto sobrante y puede encoger. */
 .lmath-trig-lectura {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: hidden;
+  overflow: auto;
 }
 
-/* Controles en reparto por COLUMNAS: al pie de la columna del panel. */
+/* Controles al pie de la columna del panel (bloque ancho)… */
 .lmath-trig-controles {
-  margin-top: auto;
-  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  flex: 0 0 auto;
+  gap: var(--lmath-espacio-3);
+  margin-top: auto;
 }
 
-/* Los mismos controles en ESTRECHO: franja fija al pie del plano, siempre a la vista.
-   El alto llega como propiedad desde el host, que es quien lo reparte con el lienzo:
-   escribir aquí el número otra vez daría dos verdades para una sola medida. */
+/* …o en una franja fija al pie del plano (estrecho). El alto lo reparte el host. */
 .lmath-trig-controles-pie {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: var(--lmath-trig-alto-controles);
-  box-sizing: border-box;
-  padding: 9px 12px;
   z-index: 5;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: var(--lmath-espacio-3);
+  height: var(--lmath-trig-alto-controles);
+  padding: 9px var(--lmath-espacio-5);
+  box-sizing: border-box;
   border-top: 1px solid var(--lmath-borde);
   background: var(--lmath-superficie);
 }
 
-/* Fila de las tres casillas de componente (seno / coseno / tangente). */
 .lmath-trig-componentes {
   display: flex;
-  gap: 5px;
+  gap: var(--lmath-espacio-2);
 }
 
-/* Fila del valor: θ a la izquierda, el ángulo vivo a la derecha. */
 .lmath-trig-valor {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 11px;
-  line-height: 1.1;
+  gap: var(--lmath-espacio-4);
   color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-xs);
+  line-height: 1.1;
 }
 
-/* El número que gobierna todo lo demás. `tabular-nums` evita que las cifras cambien de
-   ancho mientras se arrastra, que es cuando más se mira. */
+/* Cifras de ancho fijo: el número no baila mientras se arrastra. */
 .lmath-trig-valor-vivo {
-  font-size: 14px;
-  font-weight: 600;
   color: var(--lmath-texto);
+  font-size: var(--lmath-texto-l);
+  font-weight: var(--lmath-peso-fuerte);
   font-variant-numeric: tabular-nums;
 }
 
-/* Una fila de la tabla de razones: nombre, forma exacta y decimal. */
 .lmath-trig-razon {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  padding: 2px 0;
-  font-size: 11.5px;
+  gap: var(--lmath-espacio-4);
+  padding: var(--lmath-espacio-1) 0;
+  font-size: var(--lmath-texto-xs);
 }
 
 
-/* ── Vista de MANDOS del panel (parámetros declarados, `A = 1`) ───────────────────────────
-   Es una VISTA del panel, hermana de la fórmula, y se alterna con ella desde la barra de
-   arriba —igual que obs-vector alterna entre lo declarado y el vector deducido—. Por eso ocupa
-   la misma caja que las tarjetas (`inset:0`) en vez de repartirse el panel con ellas: el panel
-   enseña una cosa a la vez, y partirlo dejaría la fórmula a media altura para siempre.
+/* ── 9 · MANDOS DE PARÁMETROS (`A = 1`) ───────────────────────────────────────────────────
+   Una vista del panel, hermana de la fórmula: ocupa su misma caja y se alterna con ella desde
+   la barra. El `padding-top` deja libre esa barra. */
 
-   El `padding-top` deja libre la barra de botones, que flota por encima. */
 .lmath-parametros {
   position: absolute;
   inset: 0;
@@ -493,32 +1211,22 @@
   flex-direction: column;
   justify-content: center;
   gap: 10px;
+  padding: 40px var(--lmath-radio-l) var(--lmath-radio-l);
   box-sizing: border-box;
-  padding: 40px 14px 14px;
-  overflow-y: auto;
-  /* Nunca a lo ancho: una fila que no cabe se estrecha (ver `.lmath-parametro .lmath-slider`),
-     no empuja una barra de scroll horizontal por debajo del panel. */
   overflow-x: hidden;
+  overflow-y: auto;
 }
 
-/* Una fila: nombre, valor y mando. El nombre y el valor llevan ancho FIJO para que las manijas
-   de varios parámetros queden alineadas en columna; si cada fila midiera su propio rótulo, los
-   mandos saldrían escalonados y costaría compararlos. */
+/* Nombre y valor de ancho fijo: las manijas de varios parámetros quedan en columna. */
 .lmath-parametro {
   display: flex;
   align-items: center;
-  gap: 8px;
   flex: 0 0 auto;
-  /* Sin esto el nombre en KaTeX impone su ancho natural y la fila no puede encoger. */
+  gap: var(--lmath-espacio-4);
   min-width: 0;
 }
 
-/* El mando se queda LO QUE SOBRE de la fila, y puede encoger.
-   `.lmath-slider` viene de obs-trig, donde ocupa una columna entera y por eso pide `width:100%`
-   y `flex:0 0 auto`. Aquí comparte fila con el nombre y el valor: dejando ese ancho, la fila
-   medía el panel entero MÁS los dos rótulos y se salía por la derecha —con su barra de scroll
-   por debajo—. `min-width:0` es lo que permite encoger de verdad: sin él, el mínimo automático
-   del flex lo mantiene en su ancho de contenido. */
+/* Aquí el deslizador comparte fila: se queda lo que sobre y puede encoger. */
 .lmath-parametro .lmath-slider {
   flex: 1 1 auto;
   width: auto;
@@ -528,116 +1236,15 @@
 .lmath-parametro-nombre {
   flex: 0 0 auto;
   min-width: 16px;
-  font-size: 13px;
   color: var(--lmath-texto);
+  font-size: var(--lmath-texto-m);
 }
 
-/* `tabular-nums` por lo mismo que en obs-trig: el número cambia sesenta veces por segundo
-   mientras se arrastra, y sin cifras de ancho fijo la fila entera baila. */
 .lmath-parametro-valor {
   flex: 0 0 38px;
-  text-align: right;
-  font-size: 11px;
-  font-weight: 600;
   color: var(--lmath-texto);
+  font-size: var(--lmath-texto-xs);
+  font-weight: var(--lmath-peso-fuerte);
+  text-align: right;
   font-variant-numeric: tabular-nums;
-}
-
-/* ─────────────────────────────────────────────
-   TEMPORAL · Estilos del modal de migración (migracion/ModalMigracion.ts)
-   ─────────────────────────────────────────────
-
-   El código de la migración vive aparte, en `migracion/`, pero su CSS no puede: Obsidian solo carga
-   el `styles.css` de la raíz del plugin. Este bloque se borra ENTERO junto con la herramienta,
-   el día que los `obs-*` dejen de aceptarse; no hay nada más del producto que dependa de él.
-
-   Solo variables del tema de Obsidian: ni un literal de color. Un modal es marco, no plano, así
-   que aquí no entra `paleta.ts` (ver la regla de arquitectura de color del proyecto). */
-
-.lmath-mig p {
-  margin: 0.6em 0;
-}
-
-.lmath-mig-tabla {
-  width: auto;
-  margin: 0.8em 0;
-  border-collapse: collapse;
-  font-size: var(--font-ui-small);
-}
-
-.lmath-mig-tabla th,
-.lmath-mig-tabla td {
-  padding: 0.15em 0.9em 0.15em 0;
-  text-align: left;
-  border: none;
-}
-
-.lmath-mig-tabla th {
-  color: var(--text-muted);
-  font-weight: var(--font-normal);
-}
-
-.lmath-mig-flecha {
-  color: var(--text-faint);
-  padding-right: 0.6em;
-}
-
-.lmath-mig-nuevo {
-  color: var(--text-accent);
-}
-
-.lmath-mig-calma,
-.lmath-mig-estado {
-  color: var(--text-muted);
-  font-size: var(--font-ui-small);
-}
-
-.lmath-mig-resumen {
-  font-weight: var(--font-semibold);
-}
-
-/* La lista puede tener cientos de notas: se le pone techo y su propio scroll para que el modal
-   no crezca fuera de la pantalla y los botones sigan siendo alcanzables. */
-.lmath-mig-lista {
-  max-height: 14em;
-  overflow-y: auto;
-  margin: 0.5em 0 0.9em;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: var(--radius-s);
-  background: var(--background-secondary);
-}
-
-.lmath-mig-fila {
-  display: flex;
-  justify-content: space-between;
-  gap: 1.5em;
-  padding: 0.25em 0.7em;
-  font-size: var(--font-ui-small);
-}
-
-.lmath-mig-fila:not(:last-child) {
-  border-bottom: 1px solid var(--background-modifier-border);
-}
-
-.lmath-mig-ruta {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lmath-mig-cuenta {
-  flex: none;
-  color: var(--text-muted);
-}
-
-.lmath-mig-aviso {
-  color: var(--text-warning);
-  font-size: var(--font-ui-small);
-}
-
-.lmath-mig-botones {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.6em;
-  margin-top: 1.2em;
 }

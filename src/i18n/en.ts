@@ -1,27 +1,34 @@
-// ─────────────────────────────────────────────
-// i18n · Inglés (idioma por defecto)
-// ─────────────────────────────────────────────
+// Inglés (idioma por defecto)
 
 import type { EtiquetaVelo, Textos } from "./textos";
 
-// ── Inglés (idioma por defecto) ──────────────────────────────────────────────
 export const EN: Textos = {
   aviso: { cargado: "LMath loaded successfully!" },
+  calculo: { calculando: "Calculating…", noDisponible: "The calculation is unavailable.", limite: "The calculation exceeded its limit.", precision: "The required accuracy was not reached." },
   ajustes: {
     transformaciones: "Transformations",
     despejarAuto: {
       etiqueta: "Solve automatically",
       detalle:
         "When rendering an equation, show the solved result (y = f(x)) directly " +
-        "without pressing «Solve». The «Solve» button is hidden from the panel.",
+        "without pressing “Solve”. The “Solve” button is hidden from the panel.",
     },
     plano: "Plane",
+    unidadesEjes: {
+      nombre: "Axis units",
+      detalle: "Numbers, multiples of π, Both (switches between them as you zoom) or Auto (π only in blocks with trigonometry). When the axes use π, and with Both, the grid keeps a 1:1 aspect ratio.",
+      numeros: "Numbers", pi: "Multiples of π", ambos: "Both", auto: "Auto (π with trigonometry)",
+    },
+    bloquearLimites: {
+      etiqueta: "Lock written view limits",
+      detalle: "When a block declares its limits in the header, as in _graph(-4,4:-3,2), panning and zooming stay inside them: you can zoom in and move around, but not out past them. A block can override this with lock or free in its header, for example _graph(-4,4:-3,2; free).",
+    },
     puntosNotables: {
       etiqueta: "Show notable points",
       detalle:
-        "Draws the markers for roots, vertices, Y-intercepts and the solutions " +
+        "Draws the markers for roots, vertices, y-intercepts and the solutions " +
         "(crossings) of systems on the plane. When disabled the plane stays clean: " +
-        "the ⓘ summary still lists them, and the crosshair and rail mode do not change.",
+        "the ⓘ summary still lists them, and the crosshair and curve trace do not change.",
     },
     encuadreAuto: {
       etiqueta: "Automatic framing",
@@ -32,12 +39,12 @@ export const EN: Textos = {
         "on the origin and is the one the restore key returns to.",
     },
     trig: {
-      seccion: "Trigonometric circle",
+      seccion: "Unit circle",
       unidad: {
         etiqueta: "Angle unit",
         detalle:
-          "Unit used to LABEL angles in obs-trig blocks (marks, readout and panel), and in the " +
-          "ⓘ panel of obs-vector, which has no chip of its own. It is presentation only: what " +
+          "Unit used to LABEL angles in _trig blocks (marks, readout and panel), and in the " +
+          "ⓘ panel of _vector, which has no chip of its own. It is presentation only: what " +
           "you write in a block is always read the same way — a bare number is radians and ° " +
           "is explicit — so switching this never changes the meaning of an expression you " +
           "already wrote.",
@@ -52,6 +59,19 @@ export const EN: Textos = {
           "15°). Hold Alt to drag freely without turning it off.",
       },
     },
+    fuente: {
+      seccion: "Text",
+      nombre: "Text font",
+      detalle: "Font for LMath's texts: buttons, panels and axis labels. Math formulas keep their own.",
+      opciones: {
+        lora: "Lora (default)", interface: "Obsidian interface font", text: "Note text font",
+        monospace: "Monospace font", custom: "Another installed font",
+      },
+      personalizada: {
+        etiqueta: "Font name",
+        detalle: "Written as your system lists it, for example Georgia. If it is not installed, the interface font is used.",
+      },
+    },
     idioma: {
       seccion: "Language",
       nombre: "Language",
@@ -59,13 +79,88 @@ export const EN: Textos = {
         "Language of the plugin interface (labels, buttons and messages). Every setting on " +
         "this tab applies immediately: blocks already on screen rebuild themselves, which " +
         "returns their zoom and their view to the starting point.",
+      opcionSistema: "Follow system language",
+      opcionObsidian: "Follow Obsidian's language",
       opcionEn: "English",
       opcionEs: "Español",
       opcionPt: "Português",
       opcionDe: "Deutsch",
+      opcionZhCn: "简体中文",
+      opcionHi: "हिन्दी",
+      opcionRu: "Русский",
+      opcionId: "Bahasa Indonesia",
+      opcionJa: "日本語",
+      opcionKo: "한국어",
+      opcionFr: "Français",
+      opcionAr: "العربية",
+      opcionIt: "Italiano",
+      opcionTr: "Türkçe",
     },
   },
   canvasNoDisponible: "Error: Canvas 2D not available",
+  limitesVista: {
+    titulo: "Invalid view limits",
+    formato: "Use _graph(x1,x2:y1,y2) as the block header. For example: _graph(-4,4:3,-2).",
+    valores: "All four limits must be finite numbers forming representable intervals. Use a dot for decimals.",
+    orden: "On each axis, the two limits must be different; in a dom: line the minimum goes first.",
+    duplicada: "Declare limits only once: in the header or on a dom: line.",
+    opcion: "Unknown or repeated header option. Use the limits x1,x2:y1,y2, one unit (numbers, pi, both, auto) and lock or free, separated by semicolons. For example: _graph(-4,4:-3,2; pi; lock).",
+  },
+  menuBloque: {
+    chip: "Block settings",
+    titulo: "Block settings",
+    ejes: "Axes",
+    global: "Global",
+    globalDetalle: "Use the plugin's general setting",
+    numeros: "Numbers",
+    pi: "Multiples of π",
+    ambos: "Both",
+    auto: "Auto",
+    vista: "View",
+    vistaAutomatica: "Automatic (fits the curves)",
+    fijarVista: "Pin this view",
+    quitarVista: "Remove",
+    ayudaVista: "Live preview: drag it or use the wheel, then press “Pin this view” to save that view.",
+    bloquear: "Lock the view",
+    bloquearDetalle: "Zoom and pan stay within the limits",
+    bloquearSinVista: "Pin a view to be able to lock it",
+    curvas: "Curves",
+    curva: (n: number) => `Curve ${n}`,
+    colorAuto: "Automatic",
+    colores: ["Blue", "Orange", "Green", "Purple", "Red", "Cyan"],
+    trazos: { solid: "Solid", dashed: "Dashed", dotted: "Dotted" },
+    grosores: { thin: "Thin", normal: "Normal", thick: "Thick" },
+    curvaCompartida: "Shares a line with another equation: edit it in the code.",
+    cabeceraIlegible: "The block header has an error. Fix it in the code to use these settings.",
+    sinNota: "This block is not in an editable note.",
+    noEscrito: "The note changed in the meantime; nothing was written.",
+    pestanaEcuaciones: "Equations",
+    pestanaParametros: "Parameters",
+    ecuacionesAyuda: "One equation per line. Saved to the note when you stop typing.",
+    limites: "Exact limits",
+    aplicar: "Apply",
+    limitesInvalidos: "Each axis needs two different numbers.",
+    desde: "from",
+    hasta: "to",
+    dominio: "Draw only on",
+    dominioInvalido: "That interval could not be applied. Check the ends or edit it under Equations.",
+    sinCurvas: "Write an equation to style its curve.",
+    parametrosVacio: "No parameters yet. A parameter such as A = 1 shows up in the block as a slider.",
+    nombre: "name",
+    valor: "value",
+    nuevoParametro: "New parameter",
+    anadir: "Add",
+    borrar: (nombre: string) => `Delete ${nombre}`,
+    parametroInvalido: "Invalid name or value (x and y cannot be parameters, and names cannot repeat).",
+    cercaEnCodigo: "A line with ``` would close the block; nothing was saved.",
+    copiarImagen: "Copy image",
+    guardarPng: "Save PNG",
+    copiarCodigo: "Copy code",
+    imagenCopiada: "Image copied.",
+    codigoCopiado: "Code copied.",
+    imagenGuardada: (ruta: string) => `Image saved to ${ruta}`,
+    noExportado: "Could not export.",
+  },
   botones: {
     vistaInicial: "Initial view (undo zoom and pan)",
     acercar: "Zoom in (+)",
@@ -96,6 +191,9 @@ export const EN: Textos = {
     primitiva: "Antiderivative",
     operadorYPrimitiva: "Operator and antiderivative",
   },
+  crosshair: {
+    indefinido: "undefined",
+  },
   solucion: {
     sinSistema: "There is no system. Write at least two equations (one per line).",
     sistemaIncompleto:
@@ -106,6 +204,7 @@ export const EN: Textos = {
     infinitasPeriodico:
       "Infinitely many solutions: the system is periodic (the solutions repeat endlessly).",
     sinSolucion: "The curves do not meet.",
+    sinSolucionNumerica: "No solutions found.",
     unaSolucion: "Solution:",
     nSoluciones: (n) => `Solutions (${n}):`,
     yMas: (n) => `… and ${n} more`,
@@ -116,6 +215,15 @@ export const EN: Textos = {
       "No solutions were found, but some pair of curves could not be solved: not being listed does not mean they do not exist.",
   },
   resumen: {
+    raicesEstimadas: "Estimates in [-10,10] (uncertified set):",
+    noRaicesEstimadas: "Sampling did not detect roots.",
+
+    raicesIntervalo: (intervalo) => `Roots in $${intervalo}$:`,
+    noRaicesIntervalo: "No roots in this interval.",
+    raicesParcial: "Partial search: some regions remain unresolved.",
+    raicesNoCertificadas: "The root set could not be certified.",
+    raicesCalculando: "Checking roots…",
+
     interseccionesYInfinitas: "y-axis intercepts: infinitely many",
     interseccionesYDemasiadas: "y-axis intercepts: too many to show",
     interseccionY: (punto) => `y-intercept: $${punto}$`,
@@ -123,13 +231,14 @@ export const EN: Textos = {
     raicesInfinitas: "Roots: infinitely many",
     raicesDemasiadas: "Roots: too many to show",
     raicesPrefijo: "Roots: ",
+    raicesAproximadasPrefijo: "Roots (approx.): ",
     noRaices: "No real roots",
     verticesInfinitos: "Vertices: infinitely many",
     verticesDemasiados: "Vertices: too many to show",
     noVertices: "No vertices",
     vertice: (punto) => `Vertex: $${punto}$`,
     identicamenteCero: "Every value of x is a root (identically zero function).",
-    interseccionYNoDefinida: "Y-intercept: undefined (discontinuity at $x = 0$)",
+    interseccionYNoDefinida: "y-intercept: undefined (discontinuity at $x = 0$)",
     verticeMin: (punto) => `Minimum vertex: $${punto}$`,
     verticeMax: (punto) => `Maximum vertex: $${punto}$`,
     sinDeterminar: "Some notable points could not be determined.",
@@ -155,7 +264,7 @@ export const EN: Textos = {
     patron: {
       circunferenciaCentrada: "circle centred on the pole",
       circunferenciaPorPolo: "circle through the pole",
-      rosa: (petalos) => `rose, ${petalos} petals`,
+      rosa: (petalos) => `rose curve with ${petalos} petals`,
       cardioide: "cardioid",
       limaconLazo: "limaçon with an inner loop",
       limaconHoyuelo: "dimpled limaçon",
@@ -233,6 +342,7 @@ export const EN: Textos = {
     mando: (nombre) => `Value of ${nombre}`,
   },
   velo: {
+    expresionNoValida: { etiqueta: "Invalid expression", detalle: "Check the parentheses, operators and function arguments." },
     simboloNoSoportado: "Unsupported symbol",
     simbolosNoSoportados: "Unsupported symbols",
     simboloDetalle: (lista) =>
@@ -268,7 +378,7 @@ export const EN: Textos = {
       etiqueta: "Invalid integrand",
       detalle:
         "The integrand must be a function of x. An equation (implicit curve, with `=` " +
-        "or with `y`) is not integrated: graph it in an obs-graph block.",
+        "or with `y`) is not integrated: graph it in an _graph block.",
     },
     sinIntegral: {
       etiqueta: "No integral",
@@ -298,12 +408,31 @@ export const EN: Textos = {
         "What you wrote is typeset above. To draw an arrow, a vector needs numeric " +
         "components, like v = (3, 2).",
     },
+    motivosDivergencia: {
+      primitivaPeriodica:
+        "The periodic antiderivative has no limit at the infinite endpoint, so the integral does not converge in the ordinary sense.",
+      primitivaSinLimite:
+        "The antiderivative has no finite limit at the infinite endpoint, so the integral does not converge in the ordinary sense.",
+      poloInterior:
+        "A real pole inside the interval keeps the integral from converging in the ordinary sense.",
+      racionalLenta:
+        "The rational function does not decay fast enough at an infinite endpoint.",
+      poloValorAbsoluto:
+        "A rational pole inside an absolute value keeps the integral from converging in the ordinary sense.",
+      poloTrigInterior:
+        "An exact trigonometric pole inside the interval keeps the integral from converging in the ordinary sense.",
+      poloExtremo:
+        "A pole at an endpoint keeps the integral from converging in the ordinary sense.",
+      poloTrigExtremo:
+        "An exact trigonometric pole at an endpoint keeps the integral from converging in the ordinary sense.",
+    },
   },
   vector: {
     vistas: {
       escrito: "What the block declares",
       entrePuntos: "Vector between the points",
-      opciones: "Vector between the points",
+      opciones: "Block formulas",
+      ambas: "Both formulas",
     },
     info: {
       chip: "Vector details",
@@ -369,7 +498,7 @@ export const EN: Textos = {
   },
 };
 
-// Traducciones al INGLÉS de las etiquetas del velo que produce el NÚCLEO (motor), keadas
+// Traducciones al INGLÉS de las etiquetas del velo que produce el NÚCLEO (motor), indexadas
 // por su texto CANÓNICO en español (el que fijan los tests). En español se devuelven tal
 // cual (el núcleo ya las produce en ese idioma), así que solo se necesita el mapa es→en.
 export const VELO_NUCLEO_EN: Record<string, EtiquetaVelo> = {
@@ -387,7 +516,7 @@ export const VELO_NUCLEO_EN: Record<string, EtiquetaVelo> = {
   },
   "Integral divergente": {
     etiqueta: "Divergent integral",
-    detalle: "The integral does not converge: the function is unbounded on the interval.",
+    detalle: "The integral does not converge.",
   },
   "Fuera de dominio": {
     etiqueta: "Out of domain",

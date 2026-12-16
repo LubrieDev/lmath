@@ -9,10 +9,10 @@
 // un solo archivo y ahora sirven a los módulos en que se partió.
 
 import { assert, aprox } from "../runner";
-import { despejarEcuaciones } from "../../src/despejar";
-import { crearFuncionReal } from "../../src/core/fields/funcionRealMathjs";
-import { crearViewport } from "../../src/core/scene/viewport-utils";
-import type { FuncionReal, CampoEscalar, Viewport, Tolerancia } from "../../src/core/contracts";
+import { despejarEcuaciones } from "../../src/solver/despejar";
+import { crearFuncionReal } from "../../src/engine/fields/funcionRealMathjs";
+import { crearViewport } from "../../src/engine/scene/viewport-utils";
+import type { FuncionReal, CampoEscalar, Viewport, Tolerancia } from "../../src/engine/contracts";
 
 export const VP: Viewport = crearViewport([-8, 8], [-7, 7], 768, 261, 1);
 export const TOL_FINAL: Tolerancia = { desviacionMaxPx: 0.5, pasoMaxPx: 2, pasada: "final" };

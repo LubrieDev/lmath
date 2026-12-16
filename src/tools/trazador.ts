@@ -1,31 +1,31 @@
-import { dividirEcuaciones } from "../core/parsing/dividirEcuaciones";
-import { construirObjeto } from "../core/parsing/construirObjeto";
-import { insertarProductoImplicito } from "../core/parsing/productoImplicito";
-import { normalizarEntrada } from "../parser";
-import { bloqueALatex } from "../latex";
-import { simplificarEcuaciones } from "../simplificar";
-import { despejarEcuaciones, despejarY } from "../despejar";
+import { dividirEcuaciones } from "../engine/parsing/dividirEcuaciones";
+import { construirObjeto } from "../engine/parsing/construirObjeto";
+import { insertarProductoImplicito } from "../engine/parsing/productoImplicito";
+import { normalizarEntrada } from "../algebra/parser";
+import { bloqueALatex } from "../algebra/latex";
+import { simplificarEcuaciones } from "../algebra/simplificar";
+import { despejarEcuaciones, despejarY } from "../solver/despejar";
 import {
   extraerFuncion,
   derivarEcuacion,
   derivadaLatex,
   derivadaOperadorLatex,
   derivadaOperadorSimplificadoLatex,
-} from "../derivar";
+} from "../solver/derivar";
 import {
   extraerIntegral,
   integralOperadorLatex,
   integralValorLatex,
   integralPrimitivaLatex,
-} from "../integral";
-import { cuerpoAreaLatexExacto, etiquetaIntegral } from "../host-obsidian/analysis/areaIntegral";
+} from "../solver/integral";
+import { cuerpoAreaLatexExacto, etiquetaIntegral } from "../host/analysis/areaIntegral";
 
 // ─────────────────────────────────────────────
 // Trazador de transformaciones (herramienta de desarrollo)
 // ─────────────────────────────────────────────
 //
 // Núcleo PURO (sin DOM, sin Obsidian) que reproduce, paso a paso, lo que hace un bloque
-// obs-graph / obs-system / obs-derivate SIN pintar nada: para cada paso del pipeline
+// _graph / _system / _derivate SIN pintar nada: para cada paso del pipeline
 // devuelve tanto el STRING mathjs re-parseable (lo que el motor ENTREGA/grafica) como el
 // LaTeX que el panel pasaría a KaTeX (lo que RENDERIZA), más un diagnóstico de
 // clasificación. No reimplementa el pipeline: llama a las MISMAS funciones que el panel y
@@ -58,7 +58,7 @@ export interface Diagnostico {
   extra?: string;
 }
 
-/** Trazado de UN bloque lógico (una curva de obs-graph/derivate, o el sistema completo). */
+/** Trazado de UN bloque lógico (una curva de _graph/_derivate, o el sistema completo). */
 export interface BloqueTrazado {
   entrada: readonly string[];
   pasos: Paso[];
@@ -73,9 +73,9 @@ export interface Trazado {
 }
 
 /** Normaliza un tipo escrito por el usuario a su identificador interno. Acepta los nombres
- *  de bloque (`obs-graph`), formas cortas (`graph`) y sinónimos en español (`grafo`). */
+ * vigentes (`_graph`), formas cortas y sinónimos en español. */
 export function normalizarTipo(bruto: string): TipoBloque {
-  const t = bruto.trim().toLowerCase().replace(/^obs-/, "");
+  const t = bruto.trim().toLowerCase().replace(/^_/, "");
   if (t === "system" || t === "sistema") return "system";
   if (t === "derivate" || t === "derivada" || t === "derivar") return "derivate";
   if (t === "integral" || t === "integrate" || t === "integrar") return "integral";
@@ -165,7 +165,7 @@ function trazarGraphSystem(ecs: readonly string[], sistema: boolean): BloqueTraz
   };
 }
 
-/** Traza obs-derivate para UNA función: Operador (con f simplificada) → Derivada evaluada. */
+/** Traza _derivate para UNA función: Operador (con f simplificada) → Derivada evaluada. */
 function trazarDerivate(ec: string): BloqueTrazado {
   const f = extraerFuncion(ec); // ya desenvuelve un operador `\frac{d}{dx}(f)` si lo hubiera
   const derivada = derivarEcuacion(ec); // el STRING que el plano realmente grafica
@@ -187,7 +187,7 @@ function trazarDerivate(ec: string): BloqueTrazado {
     nota: "← el string mathjs es lo que grafica el plano",
   };
 
-  const extra = f === null ? "no explícito: obs-derivate no lo deriva"
+  const extra = f === null ? "no explícito: _derivate no lo deriva"
               : derivada === null ? `f(x)=${f} — mathjs no supo derivarla`
               : `f(x)=${f}`;
 
@@ -199,7 +199,7 @@ function trazarDerivate(ec: string): BloqueTrazado {
 }
 
 /**
- * Traza obs-integral: DETECTA la integral y EXTRAE sus piezas ANTES de tocar el parser
+ * Traza _integral: DETECTA la integral y EXTRAE sus piezas ANTES de tocar el parser
  * algebraico (que sobre `\int_a^b f\,dx` haría `i*n*t·…·d*x`). `extraerIntegral` separa
  * límites, integrando y variable; SOLO el integrando pasa a `normalizada` y es lo que el
  * plano grafica. Los pasos reflejan el panel (§6.5): Operador sin evaluar → Primitiva/Valor.

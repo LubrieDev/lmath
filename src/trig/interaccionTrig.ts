@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// trig · Interacción con el círculo (parte PURA)
-// ─────────────────────────────────────────────
+// Interacción con el círculo (parte PURA)
 //
 // La aritmética del arrastre, separada del DOM para poder probarla: qué ángulo señala el
 // puntero, cuánto ha girado desde el último evento, dónde lo deja el imán y a qué ángulo del

@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// trig · Modelo matemático del ángulo (PURO)
-// ─────────────────────────────────────────────
+// Modelo matemático del ángulo (PURO)
 //
 // Todo lo que se puede decir de un ángulo, calculado UNA vez y leído por el resto del bloque:
 // el punto sobre la circunferencia, dónde cae, su ángulo de referencia, cuántas vueltas lleva y
@@ -17,9 +15,9 @@ export const DOS_PI = Math.PI * 2;
  * No es reconocimiento de valores "cercanos" —eso está prohibido para los exactos—: es la
  * tolerancia con la que se lee un flotante que YA venía de un múltiplo de π/2. `90°` llega como
  * `90*(π/180)` y `\frac{\pi}{2}` como `π/2`; ambas dan el mismo double, pero el camino aritmético
- * no garantiza el bit exacto en todas las formas de escribirlo. 1e-12 rad son 6e-11 grados: ningún
- * ángulo escrito a mano cae ahí por accidente, y `θ = 1.5707963` (siete decimales, que NO es π/2)
- * queda fuera y conserva su tangente enorme pero definida, como debe ser.
+ * no garantiza el bit exacto en todas las formas de escribirlo. Esta tolerancia es una fracción
+ * ínfima de grado: ningún ángulo escrito a mano cae ahí por accidente, y `θ = 1.5707963` (siete
+ * decimales, que NO es π/2) queda fuera y conserva su tangente enorme pero definida.
  */
 const EPS_EJE = 1e-12;
 

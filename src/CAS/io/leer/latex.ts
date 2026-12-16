@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// io/leer · El analizador: de los tokens a `Expresion` (PURO)
-// ─────────────────────────────────────────────
+// El analizador: de los tokens a `Expresion` (PURO)
 //
 // La segunda mitad del lector propio. Análisis por PRECEDENCIAS (descenso recursivo), que es la
 // forma estándar de leer notación matemática y la que hace que la gramática esté escrita en un
@@ -17,12 +15,11 @@
 // importaciones del CAS al parser, con 27 llamadas a `normalizarEntrada` repartidas por sus
 // etapas) y lo que permite que las etapas siguientes reciban expresiones y no cadenas.
 //
-// ── Estado: NO está en producción ────────────────────────────────────────────────────────
-// Se construye al lado y se compara contra el lector histórico sobre todo el corpus
-// (`tests/modules/lector.test.ts`). Mientras haya una sola divergencia, el que lee de verdad
-// sigue siendo el de siempre. Cambiar quién lee las notas de la gente es de las cosas más
-// arriesgadas que se pueden hacer en este plugin —una nota que dibujaba una curva pasaría a
-// dibujar otra— y no se hace con una suite verde: se hace con la divergencia en cero.
+// ── Estado: consumidores acotados ────────────────────────────────────────────────────────
+// Los adaptadores certificados de polinomios e identidades elementales usan este lector
+// antes del parseo double. La lectura general de las notas conserva el lector histórico;
+// sus convenciones se comparan en `tests/modules/lector.test.ts`. La adopción de un
+// fragmento no autoriza cambiar la interpretación del resto de las curvas.
 //
 // ── Las convenciones son las MEDIDAS, no las razonables ──────────────────────────────────
 // `\sin 2x` es `sin(2x)` y `\sin x^2` es `(sin x)^2`. No es lo que uno escribiría de cero, pero
@@ -30,30 +27,39 @@
 
 import {
   type Expresion, UNO_E, aplicacion, cociente, constante, entero, literal,
-  opuesto, potencia, producto, rama, resta, simbolo, suma,
+  opuesto, potencia, producto, rama, resta, simbolo, suma, condicionado, simbolosDe,
 } from "../../nucleo/expresion";
 import { type Racional } from "../../../math/racional";
 import { desdeTexto } from "../../nucleo/numero";
 import { normalizar } from "../../normal/canonica";
-import { conocida } from "../../registro/catalogo";
+import { conocida, fichaDe } from "../../registro/catalogo";
 import { type Token, tokenizar } from "./lexico";
+import type { ProgramaNumerico, InstruccionNumerica } from "./programaNumerico";
+import { constanteRacionalConRecursos } from "../../numeros/constanteRacional";
+import { FalloProveedor, RecursosExactos, type OpcionesExactas } from "../../transformar/exactos/recursos";
+import { ejecutarConRecursos, type ResultadoOperacionExacta } from "../../ejecucion/operacionExacta";
 import {
   ALIAS_PLANOS, COMANDOS_IGNORADOS, CONSTANTE_POR_NOMBRE, FUNCION_POR_COMANDO,
   GRADO, GRADOS_POR_COMANDO, GRIEGAS, INVERSA_DE, OPERADOR_POR_COMANDO, TRIG_DIRECTAS,
+  RADICALES_UNICODE,
 } from "./notacion";
+import { plazoSeguridad } from "../../ejecucion/plazoSeguridad";
 
 /** Marca interna del logaritmo natural: `\ln u` es `log(u, e)`. */
 const LN = "__ln";
+export type PerfilNotacion = "matematico" | "lmath";
 
 /** Comandos que CIERRAN algo. Nunca empiezan un factor: sin esta lista, el producto implícito
- *  se tragaba el `floor` de `\lfloor xfloor` como si fuera un símbolo más. */
+ *  se tragaba el `
+floor` de `\lfloor x
+floor` como si fuera un símbolo más. */
 const CIERRES = ["rfloor", "rceil", "rvert", "rVert", "right", "|"];
 
 /** Comandos cuya llave contiene un NOMBRE, no una expresión: `\operatorname{arccot}`. */
 const ENVOLTURAS_DE_NOMBRE = ["operatorname", "mathrm", "mathit", "text", "textrm"];
 
 /** El factor que convierte un grado en radianes. Se construye una vez. */
-const ENGRADOS: Expresion = cociente(constante("pi"), entero(180));
+const ENGRADOS: Expresion = /* @__PURE__ */ (() => cociente(constante("pi"), entero(180)))();
 
 /**
  * El valor racional de una expresión, si lo tiene. `{1/3}` no llega como el literal 1/3 sino
@@ -90,9 +96,21 @@ export class ErrorDeLectura extends Error {
 
 class Analizador {
   private i = 0;
+  /** Fracciones escritas de enteros; dato sintáctico local, antes de cualquier
+   * normalización. El perfil LMath distingue esto de un cálculo racional. */
+  private readonly fraccionesEscritas = new WeakSet<Expresion>();
   /** Barras de valor absoluto abiertas. Ver `empiezaFactor`. */
   private barrasAbiertas = 0;
-  constructor(private readonly ts: readonly Token[]) {}
+  private readonly ts: Token[];
+  constructor(ts: readonly Token[], private readonly perfil?: PerfilNotacion,
+    private readonly instrucciones?: WeakMap<Expresion, InstruccionNumerica>) { this.ts = [...ts]; }
+
+  private binaria(operador: "+" | "-" | "*" | "/", a: Expresion, b: Expresion): Expresion {
+    const e = operador === "+" ? suma([a, b]) : operador === "-" ? resta(a, b)
+      : operador === "*" ? producto([a, b]) : cociente(a, b);
+    this.instrucciones?.set(e, { clase: "binaria", operador, izquierda: a, derecha: b });
+    return e;
+  }
 
   private get act(): Token { return this.ts[this.i]; }
   private avanzar(): Token { return this.ts[this.i++]; }
@@ -134,8 +152,8 @@ class Analizador {
     let izq = this.analizarProducto();
     for (;;) {
       this.saltarRuido();
-      if (this.comer("operador", "+")) izq = suma([izq, this.analizarProducto()]);
-      else if (this.comer("operador", "-")) izq = resta(izq, this.analizarProducto());
+      if (this.comer("operador", "+")) izq = this.binaria("+", izq, this.analizarProducto());
+      else if (this.comer("operador", "-")) izq = this.binaria("-", izq, this.analizarProducto());
       else return izq;
     }
   }
@@ -144,17 +162,17 @@ class Analizador {
     let izq = this.factor();
     for (;;) {
       this.saltarRuido();
-      if (this.comer("operador", "*")) { izq = producto([izq, this.factor()]); continue; }
-      if (this.comer("operador", "/")) { izq = cociente(izq, this.factor()); continue; }
+      if (this.comer("operador", "*")) { izq = this.binaria("*", izq, this.factor()); continue; }
+      if (this.comer("operador", "/")) { izq = this.dividir(izq, this.factor()); continue; }
       // Operadores escritos como comando: `\cdot`, `\times`, `\div`, `\ast`.
       const comoOperador = this.act.tipo === "comando" ? OPERADOR_POR_COMANDO[this.act.texto] : undefined;
-      if (comoOperador === "*") { this.avanzar(); izq = producto([izq, this.factor()]); continue; }
-      if (comoOperador === "/") { this.avanzar(); izq = cociente(izq, this.factor()); continue; }
+      if (comoOperador === "*") { this.avanzar(); izq = this.binaria("*", izq, this.factor()); continue; }
+      if (comoOperador === "/") { this.avanzar(); izq = this.dividir(izq, this.factor()); continue; }
       // Producto IMPLÍCITO: no hay operador, pero lo que viene puede empezar un factor.
       // Es la regla que en el motor de hoy vive en `insertarProductoImplicito`, un paso aparte
       // sobre la cadena; aquí es una decisión del analizador, que es donde se puede tomar
       // sabiendo qué se acaba de leer.
-      if (this.empiezaFactor()) { izq = producto([izq, this.factor()]); continue; }
+      if (this.empiezaFactor()) { izq = this.binaria("*", izq, this.factor()); continue; }
       return izq;
     }
   }
@@ -189,8 +207,8 @@ class Analizador {
     // se leía como `x` por un valor absoluto abierto que nunca se cerraba —la barra de cierre
     // se tomaba por el comienzo de otro—, y `a|b|c` no se leía en absoluto.
     if (t.tipo === "barra") return this.barrasAbiertas === 0;
-    if (t.tipo === "numero" || t.tipo === "nombre") return true;
-    if (t.tipo === "abre") return t.texto === "(" || t.texto === "[";
+    if (t.tipo === "numero" || t.tipo === "nombre" || t.tipo === "radical") return true;
+    if (t.tipo === "abre") return t.texto === "(" || t.texto === "[" || this.perfil !== undefined && t.texto === "{";
     if (t.tipo === "comando") {
       if (COMANDOS_IGNORADOS.includes(t.texto) || CIERRES.includes(t.texto)) return false;
       return OPERADOR_POR_COMANDO[t.texto] === undefined;
@@ -200,7 +218,11 @@ class Analizador {
 
   private analizarUnario(): Expresion {
     this.saltarRuido();
-    if (this.comer("operador", "-")) return opuesto(this.analizarUnario());
+    if (this.comer("operador", "-")) {
+      const argumento = this.analizarUnario(), e = opuesto(argumento);
+      this.instrucciones?.set(e, { clase: "unaria", operador: "-", argumento });
+      return e;
+    }
     if (this.comer("operador", "+")) return this.analizarUnario();
     if (this.act.tipo === "comando" && (this.act.texto === "pm" || this.act.texto === "mp")) {
       const mp = this.avanzar().texto === "mp";
@@ -217,7 +239,8 @@ class Analizador {
     const base = this.analizarAtomo();
     this.saltarRuido();
     if (!this.comer("operador", "^")) return base;
-    return this.elevar(base, this.analizarUnario());
+    const exponente = this.analizarUnario();
+    return this.elevar(base, exponente);
   }
 
   /**
@@ -233,6 +256,19 @@ class Analizador {
    * puede hacerlo sin condiciones. Meterlo aquí sería decidir dos veces lo mismo.
    */
   private elevar(base: Expresion, exponente: Expresion): Expresion {
+    if (this.instrucciones) {
+      const fraccionEscrita = this.fraccionesEscritas.has(exponente);
+      const e = fraccionEscrita || this.enteroEscrito(exponente) ? potencia(base, exponente)
+        : aplicacion("potenciaReal", [base, exponente]);
+      this.instrucciones.set(e, { clase: "binaria", operador: "^", izquierda: base, derecha: exponente, fraccionEscrita });
+      return e;
+    }
+    if (this.perfil !== undefined) {
+      // El valor exacto no decide qué operación escribió la persona. La
+      // potencia decimal del perfil LMath conserva su dominio real principal.
+      return this.perfil === "lmath" && !this.fraccionesEscritas.has(exponente) && !this.enteroEscrito(exponente)
+        ? aplicacion("potenciaReal", [base, exponente]) : potencia(base, exponente);
+    }
     const r = racionalDe(exponente);
     if (r !== null && r.n > 0n && r.d >= 3n) {
       const radicando = r.n === 1n ? base : potencia(base, entero(r.n));
@@ -241,23 +277,46 @@ class Analizador {
     return potencia(base, exponente);
   }
 
+  private enteroEscrito(e: Expresion): boolean {
+    if (e.clase === "literal") return e.numero.clase === "racional" && e.numero.valor.d === 1n;
+    // El signo unario es un producto; no aceptar aritmética general como si
+    // hubiera sido un literal. Dos signos pueden quedar aplanados.
+    return e.clase === "producto" && e.factores.length >= 2 && e.factores.slice(0, -1).every(f =>
+      f.clase === "literal" && f.numero.clase === "racional" && f.numero.valor.n === -1n && f.numero.valor.d === 1n) &&
+      this.enteroEscrito(e.factores[e.factores.length - 1]);
+  }
+
+  private dividir(a: Expresion, b: Expresion): Expresion {
+    const e = this.binaria("/", a, b);
+    if (this.enteroEscrito(a) && this.enteroEscrito(b)) this.fraccionesEscritas.add(e);
+    return e;
+  }
+
   // ── Átomos ─────────────────────────────────────────────────────────────────
 
   private analizarAtomo(): Expresion {
     this.saltarRuido();
     const t = this.act;
 
-    if (t.tipo === "numero") { this.avanzar(); return literal(desdeTexto(t.texto)); }
+    if (t.tipo === "numero") {
+      this.avanzar(); const e = literal(desdeTexto(t.texto));
+      this.instrucciones?.set(e, { clase: "numero", valor: Number(t.texto) });
+      return e;
+    }
 
     if (t.tipo === "abre") {
       this.avanzar();
       // Grupo VACÍO: `x^{}` es un exponente a medio escribir. Se devuelve el neutro, que al
       // elevar deja la base intacta, que es lo que hace el motor de hoy.
-      if (this.cierraAhora()) { this.avanzar(); return UNO_E; }
+      if (this.cierraAhora()) {
+        if (this.perfil !== undefined) throw new ErrorDeLectura("grupo vacío", t.desde);
+        this.avanzar(); return UNO_E;
+      }
       const dentro = this.analizarSuma();
       // Se acepta cualquier cierre: `{x}` y `(x)` son el mismo agrupamiento, y el LaTeX del
       // usuario mezcla los dos sin que eso cambie nada de lo que significa.
-      if (this.cierraAhora()) this.avanzar();
+      if (this.perfil !== undefined) this.exigir("cierra", t.texto === "(" ? ")" : t.texto === "[" ? "]" : "}");
+      else if (this.cierraAhora()) this.avanzar();
       return dentro;
     }
 
@@ -271,9 +330,33 @@ class Analizador {
     }
 
     if (t.tipo === "nombre") return this.analizarNombre();
+    if (t.tipo === "radical") { this.avanzar(); return this.raizUnicode(t); }
     if (t.tipo === "comando") return this.analizarComando();
 
     throw new ErrorDeLectura(`no se esperaba «${t.texto}»`, t.desde);
+  }
+
+  /** Bounded alias admission, deliberately distinct from TeX's single-token
+   * sqrt argument. The historical Unicode rewrite puts an immediate power
+   * INSIDE the radical and can consume whole letter runs. Until those spans
+   * have a verified grammar, require parentheses for powers/products/functions
+   * instead of silently interpreting an admitted shorthand differently. */
+  private raizUnicode(t: Token): Expresion {
+    this.saltarRuido();
+    const inicio = this.act;
+    // Unicode fractions synthesize parentheses at the SAME source column as
+    // their numerator. They are not a written grouping of this radicand.
+    const parentesisEscrito = inicio.tipo === "abre" && inicio.texto === "(" && this.ts[this.i + 1].desde > inicio.desde;
+    if (inicio.tipo !== "numero" && inicio.tipo !== "nombre" && inicio.tipo !== "radical" &&
+      !parentesisEscrito || inicio.tipo === "numero" && !/^\d+(?:\.\d+)?$/.test(inicio.texto))
+      throw new ErrorDeLectura("el radical requiere un átomo o un radicando entre paréntesis", inicio.desde);
+    const argumento = this.analizarAtomo();
+    const nombreNoAtomico = inicio.tipo === "nombre" &&
+      ((argumento.clase !== "simbolo" && argumento.clase !== "constante") || this.es("nombre"));
+    if (nombreNoAtomico || this.es("operador", "^"))
+      throw new ErrorDeLectura("agrupe el radicando Unicode entre paréntesis", inicio.desde);
+    const indice = RADICALES_UNICODE[t.texto];
+    return indice === 2 ? aplicacion("sqrt", [argumento]) : aplicacion("nthRoot", [argumento, entero(indice)]);
   }
 
   /**
@@ -286,6 +369,14 @@ class Analizador {
    */
   private analizarNombre(): Expresion {
     const desde = this.ts[this.i].desde;
+    if (this.instrucciones) {
+      // Normalized identifiers are complete names, not implicit letter products.
+      // The outer admission gate requires explicit multiplication and calls.
+      let nombre = this.avanzar().texto;
+      while ((this.act.tipo === "nombre" || this.act.tipo === "numero") &&
+        this.act.desde === desde + nombre.length) nombre += this.avanzar().texto;
+      return this.nombreSuelto(nombre, desde);
+    }
 
     // Se MIRA la racha de letras sin consumirla, se decide el nombre más largo que sea conocido,
     // y solo se consumen ESAS letras.
@@ -296,7 +387,8 @@ class Analizador {
     // solo aparece al probar, y por eso se prueba contra el lector de siempre y no contra lo que
     // a uno le parece.
     let n = 0;
-    while (this.ts[this.i + n].tipo === "nombre") n++;
+    while (this.ts[this.i + n].tipo === "nombre" || n > 0 && this.ts[this.i + n].tipo === "numero" &&
+      /^\d+$/.test(this.ts[this.i + n].texto) && this.ts[this.i + n].desde === this.ts[this.i + n - 1].desde + this.ts[this.i + n - 1].texto.length) n++;
     if (n === 0) throw new ErrorDeLectura("se esperaba un nombre", desde);
 
     // Nombre de una sola pieza (viene de una griega Unicode o de un comando).
@@ -317,15 +409,23 @@ class Analizador {
   }
 
   private esNombreConocido(n: string): boolean {
+    if (this.perfil !== undefined && ["Infinity", "NaN"].includes(n)) return true;
     return conocida(n) || ALIAS_PLANOS[n] !== undefined
       || CONSTANTE_POR_NOMBRE[n] !== undefined || GRIEGAS.includes(n) || n === "log"
-      || n === "pm" || n === "mp" || n === "pm2" || n === "mp2";
+      || n === "pm" || n === "mp" || n === "pm2" || n === "mp2" || n === "dom";
   }
 
   /** Un nombre ya resuelto: constante, rama, función (con su argumento) o símbolo. */
   private nombreSuelto(nombre: string, desde: number): Expresion {
+    if (this.perfil !== undefined && ["Infinity", "NaN"].includes(nombre))
+      throw new ErrorDeLectura("literal no finito fuera del fragmento", desde);
     const cte = CONSTANTE_POR_NOMBRE[nombre];
     if (cte !== undefined) return constante(cte);
+    if (nombre === "dom") {
+      const args = this.argumentosDeFuncion(desde);
+      if (args.length !== 2) throw new ErrorDeLectura("dom requiere cuerpo y guarda real", desde);
+      return condicionado(args[0], { tipo: "noNegativo", expr: args[1] });
+    }
 
     // `pm(u)` / `mp(u)` / `pm2` / `mp2` escritos como una llamada. Es la ORTOGRAFÍA de
     // compatibilidad del doble signo: el motor de hoy la emite al despejar, y por tanto acaba
@@ -334,7 +434,9 @@ class Analizador {
     // los introduce, solo reconoce cómo se escribieron.
     const eje = nombre === "pm" || nombre === "mp" ? 0 : nombre === "pm2" || nombre === "mp2" ? 1 : -1;
     if (eje >= 0) {
-      const u = this.argumentosDeFuncion(desde)[0];
+      const args = this.argumentosDeFuncion(desde);
+      if (this.instrucciones && args.length !== 1) throw new ErrorDeLectura("rama numérica unaria requerida", desde);
+      const u = args[0];
       const invertida = nombre === "mp" || nombre === "mp2";
       return invertida ? rama(eje, [opuesto(u), u]) : rama(eje, [u, opuesto(u)]);
     }
@@ -350,6 +452,8 @@ class Analizador {
   private analizarComando(): Expresion {
     const t = this.avanzar();
     const c = t.texto;
+    if (this.perfil !== undefined && (c === "rfloor" || c === "rceil"))
+      throw new ErrorDeLectura("delimitador de cierre sin apertura", t.desde);
 
     // `\operatorname{arccot}`, `\mathrm{sen}`, `\text{…}`: la envoltura es tipográfica, pero lo
     // de DENTRO es un nombre y hay que leerlo como tal. Tratarlo como un grupo cualquiera
@@ -360,7 +464,10 @@ class Analizador {
     }
     if (COMANDOS_IGNORADOS.includes(c)) return this.analizarAtomo();
 
-    if (c === "infty") return simbolo("Infinity");
+    if (c === "infty") {
+      if (this.perfil !== undefined) throw new ErrorDeLectura("infinito fuera del fragmento", t.desde);
+      return simbolo("Infinity");
+    }
     if (c === "lvert" || c === "rvert" || c === "vert" || c === "|") {
       const dentro = this.analizarSuma();
       if (this.act.tipo === "comando"
@@ -371,13 +478,13 @@ class Analizador {
     }
 
     if (c === "frac" || c === "dfrac" || c === "tfrac") {
-      return cociente(this.grupo(), this.grupo());
+      return this.dividir(this.grupoFraccion(), this.grupoFraccion());
     }
     if (c === "sqrt") {
       // `\sqrt[n]{u}` es la raíz n-ésima; sin corchete, la cuadrada.
       if (this.comer("abre", "[")) {
         const indice = this.analizarSuma();
-        this.comer("cierra", "]");
+        if (this.perfil !== undefined) this.exigir("cierra", "]"); else this.comer("cierra", "]");
         return aplicacion("nthRoot", [this.grupo(), indice]);
       }
       return aplicacion("sqrt", [this.grupo()]);
@@ -405,7 +512,8 @@ class Analizador {
   /** `\lfloor u \rfloor` y compañía: todo hasta el comando de cierre. */
   private hastaCierre(cierre: string, funcion: string): Expresion {
     const dentro = this.analizarSuma();
-    if (this.act.tipo === "comando" && this.act.texto === cierre) this.avanzar();
+    if (this.perfil !== undefined) this.exigir("comando", cierre);
+    else if (this.act.tipo === "comando" && this.act.texto === cierre) this.avanzar();
     return aplicacion(funcion, [dentro]);
   }
 
@@ -420,14 +528,25 @@ class Analizador {
   }
 
   /** Un grupo `{…}` (o lo que haya, si el usuario no puso llaves). */
+  private grupoFraccion(): Expresion {
+    const t = this.act;
+    if (t.tipo === "numero" && /^\d{2,}$/.test(t.texto)) {
+      // Preserve columns while consuming a single unbraced argument digit.
+      this.ts.splice(this.i, 1, { ...t, texto: t.texto[0] },
+        { ...t, texto: t.texto.slice(1), desde: t.desde + 1 });
+    }
+    return this.grupo();
+  }
+
   private grupo(): Expresion {
     this.saltarRuido();
     if (this.comer("abre", "{")) {
       // `x^{}` es lo que queda de un exponente a medio escribir. El motor de hoy lo borra y
       // deja la base; aquí se devuelve el neutro, que produce lo mismo al elevar.
+      if (this.es("cierra", "}") && this.perfil !== undefined) throw new ErrorDeLectura("grupo vacío", this.act.desde);
       if (this.comer("cierra", "}")) return UNO_E;
       const dentro = this.analizarSuma();
-      this.comer("cierra", "}");
+      if (this.perfil !== undefined) this.exigir("cierra", "}"); else this.comer("cierra", "}");
       return dentro;
     }
     return this.analizarAtomo();
@@ -446,27 +565,42 @@ class Analizador {
 
     // Subíndice: la base del logaritmo (`\log_2 8`, `\log_{10} x`).
     let base: Expresion | null = null;
-    if (this.comer("operador", "_")) base = this.grupo();
+    if (this.comer("operador", "_")) {
+      if (this.perfil !== undefined && id !== "log") throw new ErrorDeLectura("subíndice no admitido", desde);
+      base = this.grupo();
+    }
 
     // Exponente pegado al nombre.
     let exponente: Expresion | null = null;
-    if (this.comer("operador", "^")) exponente = this.grupo();
+    if (this.comer("operador", "^")) {
+      exponente = this.grupo();
+    }
 
     const inversa = exponente !== null && this.esMenosUno(exponente) ? INVERSA_DE[id] : undefined;
     const idFinal = inversa ?? id;
 
     const args = this.enGradosSiToca(idFinal, this.argumentosDeFuncion(desde));
+    if (this.instrucciones && idFinal === "nthRoot" && args.length === 1) args.push(entero(2));
     let e: Expresion;
+    if (this.perfil !== undefined && ((idFinal === LN && args.length !== 1) ||
+      (idFinal === "log" && (args.length > 2 || (base !== null && args.length !== 1)))))
+      throw new ErrorDeLectura("argumentos o bases de logaritmo ambiguos", desde);
     if (idFinal === LN) e = aplicacion("log", [args[0], constante("e")]);
     else if (idFinal === "log") {
       // `log(u, b)` trae su base escrita; `\log_b u` la trae en el subíndice; sin ninguna de las
       // dos, la base es 10 —que es lo que hace el motor de hoy, medido, y no lo que uno
       // esperaría de un `log` a secas—.
       e = args.length > 1 ? aplicacion("log", [args[0], args[1]])
-        : aplicacion("log", [args[0], base ?? entero(10)]);
+        : aplicacion("log", [args[0], base ?? (this.perfil === "matematico" ? constante("e") : entero(10))]);
     } else e = aplicacion(idFinal, args);
 
-    if (exponente !== null && inversa === undefined) e = potencia(e, exponente);
+    if (this.perfil !== undefined && e.clase === "aplicacion") {
+      const ficha = fichaDe(e.funcion);
+      if (ficha?.aridad !== null && ficha?.aridad !== undefined && ficha.aridad !== e.args.length)
+        throw new ErrorDeLectura("aridad de función inválida", desde);
+    }
+    if (exponente !== null && inversa === undefined) e = this.perfil === undefined
+      ? potencia(e, exponente) : this.elevar(e, exponente);
     return e;
   }
 
@@ -475,7 +609,7 @@ class Analizador {
    * seno de 45°, no de 45 radianes.
    *
    * No es una convención que uno elegiría de cero, pero es la que lleva el motor desde siempre
-   * —`normalizarTrigonometria` en `src/parser.ts`— y hay notas escritas contra ella: un lector
+   * —`normalizarTrigonometria` en `src/algebra/parser.ts`— y hay notas escritas contra ella: un lector
    * que no la reprodujera cambiaría en silencio la curva que dibuja cada nota que escribió
    * `\sin(30)`. Es exactamente el riesgo que esta etapa existe para no correr.
    *
@@ -485,6 +619,7 @@ class Analizador {
    * convierte dos veces: sus grados ya metieron un π dentro.
    */
   private enGradosSiToca(id: string, args: Expresion[]): Expresion[] {
+    if (this.perfil === "matematico") return args;
     if (args.length !== 1 || !TRIG_DIRECTAS.includes(id)) return args;
     return esNumeroPuro(args[0]) ? [producto([args[0], ENGRADOS])] : args;
   }
@@ -522,15 +657,26 @@ class Analizador {
       // tokenizador la emite y nadie la reclama, así que se descarta sin ruido.
       const args = [this.analizarSuma()];
       while (this.comer("coma")) args.push(this.analizarSuma());
-      this.comer("cierra", ")");
+      if (this.perfil !== undefined) this.exigir("cierra", ")"); else this.comer("cierra", ")");
       return args;
     }
     if (this.act.tipo === "abre" && this.act.texto === "{") return [this.grupo()];
     if (!this.empiezaFactor()) {
       throw new ErrorDeLectura("la función se quedó sin argumento", desde);
     }
-    let arg = this.analizarAtomo();
-    while (this.empiezaFactor()) arg = producto([arg, this.analizarAtomo()]);
+    const atomo = () => {
+      if (this.perfil === "matematico") return this.factor();
+      let e = this.analizarAtomo();
+      // Los grados explícitos pertenecen al argumento también sin paréntesis.
+      if (this.perfil === "lmath") {
+        while (this.es("operador", GRADO) || (this.act.tipo === "comando" && GRADOS_POR_COMANDO.includes(this.act.texto))) {
+          this.avanzar(); e = producto([e, ENGRADOS]);
+        }
+      }
+      return e;
+    };
+    let arg = atomo();
+    while (this.empiezaFactor()) arg = producto([arg, atomo()]);
     return [arg];
   }
 
@@ -556,6 +702,142 @@ export function leerExpresionLatex(texto: string): Expresion | null {
     return a.terminado ? e : null;
   } catch {
     return null;
+  }
+}
+
+/** Entrada opt-in con semántica de notación explícita. El original queda como
+ * evidencia de procedencia; la exactitud operativa viaja en la torre numérica.
+ * No se utiliza el puente heurístico ni se convierte texto a double. */
+export function leerEntradaSimbolica(texto: string, perfil: PerfilNotacion):
+  { readonly expresion: Expresion; readonly procedencia: { readonly tipo: "texto-exacto"; readonly texto: string; readonly perfil: PerfilNotacion } } | null {
+  if (perfil !== "matematico" && perfil !== "lmath") throw new RangeError("perfil de notación inválido");
+  if (texto.trim() === "" || texto.length > 100000) return null;
+  try {
+    const tokens = tokenizar(texto, true);
+    if (tokens.length > 2048) return null;
+    let abiertos = 0;
+    for (const t of tokens) {
+      if (t.tipo === "abre" && ++abiertos > 64) return null;
+      if (t.tipo === "cierra") abiertos--;
+    }
+    const a = new Analizador(tokens, perfil);
+    const expresion = a.analizarExpresion();
+    return a.terminado ? { expresion, procedencia: Object.freeze({ tipo: "texto-exacto", texto, perfil }) } : null;
+  } catch (error) {
+    if (error instanceof ErrorDeLectura || error instanceof SyntaxError || error instanceof RangeError) return null;
+    throw error;
+  }
+}
+
+/** Lower already normalized scalar syntax using this same lexer/parser. The
+ * exact AST is not subsequently flattened into numerical operations: parse
+ * annotations retain the original operands and direct divisions instead.
+ * No normal-result cache and no symbolic algebra during numerical sampling. */
+export function leerProgramaNumerico(texto: string): ProgramaNumerico | null {
+  const r = leerProgramaNumericoAcotado(texto);
+  return r.estado === "calculado" ? r.valor : null;
+}
+
+/** The historical reader caps are unchanged. Larger caller requests are first
+ * validated, then capped; a shared parent can only reduce these resources. */
+export const LIMITES_LECTURA_NUMERICA = /* @__PURE__ */ Object.freeze({
+  milisegundos: plazoSeguridad(24), bits: 4096, nodos: 2048, profundidad: 64,
+});
+
+/** Preparation status is separate from the eventual numerical value/domain.
+ * This uses the existing lexer, parser, annotations and exact exponent service.
+ * No additional grammar, result cache or MathJS retry is introduced here. */
+export function leerProgramaNumericoAcotado(texto: string, opciones: OpcionesExactas = {}): ResultadoOperacionExacta<ProgramaNumerico> {
+  return ejecutarConRecursos({ ...opciones, presupuesto: { ...LIMITES_LECTURA_NUMERICA, ...opciones.presupuesto } }, padre => {
+    const recursos = new RecursosExactos({ recursos: padre, presupuesto: LIMITES_LECTURA_NUMERICA });
+    const programa = leerProgramaConRecursos(texto, recursos);
+    recursos.paso(0);
+    return programa;
+  });
+}
+
+function leerProgramaConRecursos(texto: string, recursos: RecursosExactos): ProgramaNumerico {
+  if (typeof texto !== "string" || !texto.trim()) throw new FalloProveedor("entrada-invalida", "expresión numérica vacía");
+  if (texto.length > 4096) recursos.limite("caracteres");
+  // This admission gate does not interpret expressions. Only explicit scalar
+  // tokens/calls enter the normalized profile; general MathJS syntax falls back.
+  const re = /\s+|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[A-Za-z][A-Za-z0-9]*|[()+*/^,\-]/gy;
+  const piezas: string[] = []; let posicion = 0;
+  while (posicion < texto.length) {
+    recursos.paso();
+    re.lastIndex = posicion; const m = re.exec(texto);
+    if (!m) throw new FalloProveedor("no-soportado", "sintaxis fuera del perfil numérico");
+    posicion = re.lastIndex;
+    if (!/^\s+$/.test(m[0])) piezas.push(m[0]);
+  }
+  for (let i = 0; i < piezas.length; i++) {
+    recursos.paso();
+    const s = piezas[i];
+    const previo = piezas[i - 1];
+    const empieza = /^[A-Za-z\d.]/.test(s) || s === "(";
+    const termina = previo && (/^[A-Za-z\d.]/.test(previo) || previo === ")");
+    if (empieza && termina && !(s === "(" && (conocida(previo) || ["pm", "mp", "pm2", "mp2", "dom"].includes(previo))))
+      throw new FalloProveedor("no-soportado", "yuxtaposición fuera del perfil numérico");
+    if (/^[\d.]/.test(s)) {
+      if (Math.abs(Number(s.split(/[eE]/)[1] ?? 0)) > 4096) recursos.limite("exponente literal");
+      if (!Number.isFinite(Number(s))) throw new FalloProveedor("no-soportado", "literal fuera de binary64 finito");
+    }
+    if (!/^[A-Za-z]/.test(s)) continue;
+    if (["mod", "Infinity", "NaN"].includes(s)) throw new FalloProveedor("no-soportado", "nombre fuera del perfil numérico");
+    const funcion = conocida(s) || ["pm", "mp", "pm2", "mp2", "dom"].includes(s);
+    if (piezas[i + 1] === "(" ? !funcion : funcion) throw new FalloProveedor("no-soportado", "llamada fuera del perfil numérico");
+  }
+  try {
+    const tokens = tokenizar(texto, true);
+    if (tokens.length > 2048) recursos.limite("tokens numéricos");
+    recursos.reservar(tokens.length);
+    let profundidad = 0;
+    for (const t of tokens) {
+      recursos.paso();
+      if (t.tipo === "abre" && ++profundidad > Math.min(48, recursos.p.profundidad)) recursos.limite("agrupación numérica");
+      if (t.tipo === "cierra") profundidad--;
+    }
+    const instrucciones = new WeakMap<Expresion, InstruccionNumerica>();
+    const a = new Analizador(tokens, "matematico", instrucciones), expresion = a.analizarExpresion();
+    recursos.paso(0);
+    if (!a.terminado) throw new FalloProveedor("entrada-invalida", "expresión numérica incompleta");
+    let nodos = 0;
+    function bajar(e: Expresion, nivel: number): ProgramaNumerico {
+      recursos.paso();
+      if (++nodos > recursos.p.nodos || nivel > recursos.p.profundidad) recursos.limite("IR numérica");
+      const h = (x: Expresion) => bajar(x, nivel + 1), instruccion = instrucciones.get(e);
+      if (instruccion?.clase === "numero") return instruccion;
+      if (instruccion?.clase === "unaria") return { clase: "unaria", operador: instruccion.operador, argumento: h(instruccion.argumento) };
+      if (instruccion?.clase === "binaria") {
+        const exponenteExacto = instruccion.operador === "^" && simbolosDe(instruccion.derecha).length === 0
+          ? constanteRacionalConRecursos(instruccion.derecha, recursos) : undefined;
+        return { clase: "binaria", operador: instruccion.operador, izquierda: h(instruccion.izquierda), derecha: h(instruccion.derecha),
+          fraccionEscrita: instruccion.fraccionEscrita, exponenteExacto };
+      }
+      switch (e.clase) {
+        case "literal":
+          if (e.numero.clase !== "racional") throw new FalloProveedor("no-soportado", "literal numérico");
+          return { clase: "numero", valor: Number(e.numero.valor.n) / Number(e.numero.valor.d) };
+        case "simbolo": case "constante": return { clase: "nombre", nombre: e.nombre };
+        case "aplicacion": return { clase: "funcion", nombre: e.funcion, argumentos: e.args.map(h) };
+        case "rama": return h(e.alternativas[0]);
+        case "condicionado":
+          if (e.condicion.tipo === "noNegativo") return { clase: "funcion", nombre: "dom", argumentos: [h(e.cuerpo), h(e.condicion.expr)] };
+          break;
+        case "producto": case "suma": {
+          // Only synthetic unary-sign operands need this path. Original source
+          // arithmetic always has an instruction, including its association.
+          const hs = e.clase === "producto" ? e.factores : e.sumandos;
+          return hs.map(h).reduce((izquierda, derecha) => ({ clase: "binaria", operador: e.clase === "producto" ? "*" : "+", izquierda, derecha }));
+        }
+      }
+      throw new FalloProveedor("no-soportado", "fuera de IR numérica");
+    }
+    return bajar(expresion, 1);
+  } catch (e) {
+    if (e instanceof ErrorDeLectura || e instanceof SyntaxError) throw new FalloProveedor("entrada-invalida", e.message);
+    if (e instanceof RangeError) recursos.limite("rango de lectura numérica");
+    throw e;
   }
 }
 

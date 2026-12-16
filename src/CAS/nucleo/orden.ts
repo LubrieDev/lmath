@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// núcleo · El orden TOTAL sobre expresiones (PURO)
-// ─────────────────────────────────────────────
+// El orden TOTAL sobre expresiones (PURO)
 //
 // La piedra angular. Con un orden total sobre expresiones:
 //

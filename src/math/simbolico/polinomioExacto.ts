@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// simbólico · Evaluar un polinomio de ℚ[x] en un número algebraico (PURO)
-// ─────────────────────────────────────────────
+// Evaluar un polinomio de ℚ[x] en un número algebraico (PURO)
 //
 // La pieza que convierte una abscisa exacta en una ORDENADA exacta.
 //

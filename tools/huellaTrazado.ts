@@ -4,7 +4,7 @@
 //
 // El criterio de aceptación de este proyecto para tocar el motor es "la imagen no
 // cambia", y la suite en verde NO lo demuestra: ya ocurrió que un presupuesto de
-// evaluaciones pasara las 345 pruebas mientras se comía dos tercios de las ramas.
+// evaluaciones pasara toda la suite mientras se comía dos tercios de las ramas.
 // Esta herramienta comprueba justo eso, sobre el trazador REAL:
 //
 //   1. se registra la HUELLA del repertorio ANTES de tocar nada  (--registrar)
@@ -28,11 +28,11 @@
 //
 // NB Windows: `node`, no `npm run huella -- …` (cmd.exe corrompe ^ y paréntesis).
 
-import { TrazadorExplicitoAdaptativo } from "../src/core/tracing/explicit/TrazadorExplicitoAdaptativo";
-import { crearFuncionReal } from "../src/core/fields/funcionRealMathjs";
-import { crearViewport } from "../src/core/scene/viewport-utils";
-import { analizarPuntosNotables } from "../src/core/analysis/puntosNotablesDeRama";
-import type { Rama, Viewport } from "../src/core/contracts";
+import { TrazadorExplicitoAdaptativo } from "../src/engine/tracing/explicit/TrazadorExplicitoAdaptativo";
+import { crearFuncionReal } from "../src/engine/fields/funcionRealMathjs";
+import { crearViewport } from "../src/engine/scene/viewport-utils";
+import { analizarPuntosNotables } from "../src/engine/analysis/puntosNotablesDeRama";
+import type { Rama, Viewport } from "../src/engine/contracts";
 
 /** Grosor real del trazo (`composicion.ts`): fija cuántos píxeles marca cada segmento. */
 const PLUMA = 2;

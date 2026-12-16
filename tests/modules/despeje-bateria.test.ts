@@ -9,11 +9,11 @@
 // Se carga desde `tests/motor.test.ts`, que es quien imprime el resumen.
 
 import { describe, test, assert, igual } from "../runner";
-import { despejarEcuaciones } from "../../src/despejar";
-import { simplificarEcuaciones } from "../../src/simplificar";
-import { crearFuncionReal } from "../../src/core/fields/funcionRealMathjs";
-import { bloqueALatex } from "../../src/latex";
-import { expandirDobleSigno } from "../../src/core/parsing/dobleSigno";
+import { despejarEcuaciones } from "../../src/solver/despejar";
+import { simplificarEcuaciones } from "../../src/algebra/simplificar";
+import { crearFuncionReal } from "../../src/engine/fields/funcionRealMathjs";
+import { bloqueALatex } from "../../src/algebra/latex";
+import { expandirDobleSigno } from "../../src/engine/parsing/dobleSigno";
 
 // ─────────────────────────────────────────────
 // Símbolos de entrada: doble signo (±, ∓) y comandos LaTeX

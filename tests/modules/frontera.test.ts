@@ -83,10 +83,10 @@ describe("frontera · la fachada de src/CAS/", () => {
   test("el resolutor de rutas relativas funciona", () => {
     // Si `resolver` devolviera siempre null, la prueba de la fachada no vería ninguna infracción
     // aunque las hubiera. Se comprueba con la forma exacta que tendría una infracción real.
-    igual(resolver("src/host-obsidian/ui/paneles.ts", "../../CAS/nucleo/expresion"),
+    igual(resolver("src/host/ui/paneles.ts", "../../CAS/nucleo/expresion"),
       "src/CAS/nucleo/expresion", "sube dos niveles y baja al núcleo");
-    igual(resolver("src/despejar.ts", "./CAS/api"), "src/CAS/api", "hermano");
-    igual(resolver("src/despejar.ts", "mathjs"), null, "un paquete no es una ruta relativa");
+    igual(resolver("src/solver/despejar.ts", "../CAS/api"), "src/CAS/api", "carpeta hermana");
+    igual(resolver("src/solver/despejar.ts", "mathjs"), null, "un paquete no es una ruta relativa");
   });
 
   test("desde fuera de CAS/ solo se importa CAS/api", () => {
@@ -108,13 +108,14 @@ describe("frontera · la fachada de src/CAS/", () => {
 
   test("el núcleo no depende de la interfaz ni del motor de dibujo", () => {
     // La dirección de la dependencia es la que define la arquitectura: `CAS/` es el que no sabe
-    // que existe un plano, un canvas, una nota ni un idioma. En cuanto importe algo de `host-`,
-    // `core/`, `engines/` o `i18n/`, deja de ser un núcleo y pasa a ser otra capa de la interfaz.
-    const prohibidos = ["host-obsidian", "engines/", "i18n/", "core/rendering", "core/interaction"];
+    // que existe un plano, un canvas, una nota ni un idioma. Importar el host, la cámara,
+    // el renderizado o i18n lo convertiría en otra capa de la interfaz.
+    const prohibidos = ["src/host/", "src/i18n/", "src/engine/rendering/", "src/engine/interaction/"];
     const infracciones: string[] = [];
     for (const archivo of fuentes(CAS)) {
       for (const esp of importados(archivo)) {
-        if (prohibidos.some((p) => esp.includes(p))) infracciones.push(`${archivo} → ${esp}`);
+        const destino = resolver(archivo, esp);
+        if (destino && prohibidos.some((p) => destino.startsWith(p))) infracciones.push(`${archivo} → ${esp}`);
       }
     }
     assert(
@@ -135,14 +136,17 @@ describe("frontera · la fachada de src/CAS/", () => {
     // directamente: la fachada existiría y no la usaría nadie, y el dia que una capacidad se
     // mude al nucleo habria que tocar los quince sitios que la piden en vez de una linea.
     //
-    // `core/` NO esta en esta lista a proposito: `core/parsing/` todavia mezcla lectura, algebra
+    // `engine/` NO esta en esta lista a proposito: `engine/parsing/` todavia mezcla lectura, algebra
     // y composicion (queda anotado en la revision de arquitectura), y encaminarlo por la fachada
-    // crearia un ciclo real —`core/parsing` → fachada → `integral` → `core/parsing`—. Se ordena
+    // crearia un ciclo real —`engine/parsing` → fachada → `integral` → `engine/parsing`—. Se ordena
     // cuando esa carpeta se parta, no antes.
-    const CONSUMIDORES = ["src/host-obsidian/", "src/engines/", "src/trig/", "src/vector/"];
+    const CONSUMIDORES = ["src/host/", "src/trig/", "src/vector/"];
+    for (const carpeta of CONSUMIDORES)
+      assert(fuentes(carpeta.slice(0, -1)).length > 0, `la frontera no está leyendo ${carpeta}`);
     const DEL_CAS = [
-      "parser", "latex", "simplificar", "despejar", "despejeInverso", "derivar", "integrar",
-      "integral", "condiciones", "formatoExpr", "evaluador", "degeneradas",
+      "algebra/parser", "algebra/latex", "algebra/simplificar", "algebra/formato",
+      "algebra/evaluador", "algebra/degeneradas", "solver/despejar", "solver/despejeInverso",
+      "solver/derivar", "solver/integrar", "solver/integral", "solver/condiciones",
     ];
     const infracciones: string[] = [];
     for (const archivo of fuentes(RAIZ)) {
@@ -152,7 +156,7 @@ describe("frontera · la fachada de src/CAS/", () => {
         if (destino === null) continue;
         const hoja = destino.replace(/^src\//, "");
         const esDelCas = DEL_CAS.includes(hoja) || hoja.startsWith("math/")
-          || hoja.startsWith("expr/") || hoja.startsWith("despeje/") || hoja.startsWith("latex/");
+          || hoja.startsWith("algebra/expr/") || hoja.startsWith("solver/despeje/") || hoja.startsWith("algebra/latex/");
         if (esDelCas) infracciones.push(`${archivo} -> ${esp}`);
       }
     }
@@ -160,5 +164,26 @@ describe("frontera · la fachada de src/CAS/", () => {
       infracciones.length === 0,
       "piden el CAS por dentro en vez de por la fachada:\n      " + infracciones.join("\n      ")
     );
+  });
+});
+
+describe("frontera · organización de src/", () => {
+  test("las responsabilidades tienen carpeta y no quedan módulos en las rutas retiradas", () => {
+    for (const carpeta of ["host", "engine", "algebra", "solver", "math", "CAS", "trig", "vector", "i18n", "tools"])
+      assert(fuentes(`src/${carpeta}`).length > 0, `falta el código de src/${carpeta}`);
+    const sueltos = fs.readdirSync(RAIZ, { withFileTypes: true })
+      .filter((e) => !e.isDirectory() && e.name.endsWith(".ts"));
+    igual(sueltos.length, 0, "los módulos se agrupan por responsabilidad");
+    for (const vieja of ["core", "host-obsidian", "expr", "despeje", "latex", "engines", "render"])
+      assert(!fs.existsSync(`src/${vieja}`), `queda la carpeta retirada src/${vieja}`);
+    assert(fs.existsSync("main.ts"), "la entrada de Obsidian sigue en la raíz");
+    assert(fs.existsSync("tests/referencia/muestreoExplicito.ts"), "se conserva el oráculo histórico del trazado");
+  });
+
+  test("Obsidian solo se importa desde el host", () => {
+    const infracciones = fuentes(RAIZ)
+      .filter((a) => !a.startsWith("src/host/"))
+      .filter((a) => importados(a).some((e) => e === "obsidian" || e.startsWith("obsidian/")));
+    assert(infracciones.length === 0, `importan Obsidian fuera del host: ${infracciones.join(", ")}`);
   });
 });

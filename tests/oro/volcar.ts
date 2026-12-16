@@ -23,14 +23,14 @@
 // El determinismo está comprobado: tres generaciones seguidas dan ficheros byte-idénticos.
 // Es la condición sin la cual todo esto no serviría de nada.
 
-import { simplificarEcuaciones } from "../../src/simplificar";
-import { despejarEcuaciones } from "../../src/despejar";
-import { derivarExpr } from "../../src/derivar";
-import { integrarExpr } from "../../src/integrar";
-import { bloqueALatex, exprALatex } from "../../src/latex";
-import { normalizarEntrada } from "../../src/parser";
-import { insertarProductoImplicito } from "../../src/core/parsing/productoImplicito";
-import { expandirDobleSigno } from "../../src/core/parsing/dobleSigno";
+import { simplificarEcuaciones } from "../../src/algebra/simplificar";
+import { despejarEcuaciones } from "../../src/solver/despejar";
+import { derivarExpr } from "../../src/solver/derivar";
+import { integrarExpr } from "../../src/solver/integrar";
+import { bloqueALatex, exprALatex } from "../../src/algebra/latex";
+import { normalizarEntrada } from "../../src/algebra/parser";
+import { insertarProductoImplicito } from "../../src/engine/parsing/productoImplicito";
+import { expandirDobleSigno } from "../../src/engine/parsing/dobleSigno";
 import { ECUACIONES, EXPRESIONES } from "./corpus";
 import { VACIO } from "./oraculo";
 

@@ -12,7 +12,7 @@ import { describe, test, assert, igual } from "../runner";
 import {
   restriccionesDe, puntosDeQuiebre, fueraDeDominio, mismaFuncion, variablesLibresDe,
 } from "../../src/math/dominio";
-import { simplificarEcuaciones } from "../../src/simplificar";
+import { simplificarEcuaciones } from "../../src/algebra/simplificar";
 
 /** Las condiciones como texto ordenado y comparable: `noCero:x`. */
 const conds = (e: string): string =>
@@ -41,6 +41,14 @@ describe("dominio · las condiciones se leen del ÁRBOL", () => {
     igual(conds("sqrt(x - 1)/(x - 2)"), "noCero:x - 2 | noNegativo:x - 1");
     igual(conds("1/x + 1/x"), "noCero:x", "la misma condición dos veces es una");
     igual(conds("sqrt(sqrt(x))"), "noNegativo:sqrt(x) | noNegativo:x", "también las anidadas");
+  });
+  test("la rama de una potencia procede de su sintaxis, sin aproximar fracciones", () => {
+    for(const s of ["x^0.2","x^(1/100)","x^((1/3)+0)"])
+      igual(conds(s),"noNegativo:x",s);
+    for(const s of ["x^(1/101)","x^(100000/100001)"])
+      igual(conds(s),"",s);
+    assert(!mismaFuncion("0*x^0.2","0"),"un cero no amplía una potencia decimal al semieje negativo");
+    assert(mismaFuncion("0*x^(1/101)","0"),"fracción impar positiva definida en ambos semiejes");
   });
 
   test("un polinomio no necesita nada, y una condición sin variables no es condición", () => {
@@ -170,5 +178,46 @@ describe("dominio · lo que el simplificador hace y deja de hacer", () => {
     igual(simp("sin(x)^2 + cos(x)^2"), "1");
     igual(simp("asin(sin(x))"), "asin(sin(x))", "falsa fuera de [−π/2, π/2]");
     igual(simp("sqrt(x)*sqrt(x - 1)"), "sqrt(x) * sqrt(x - 1)", "juntarlas ampliaría el dominio");
+  });
+});
+
+describe("dominio · BUG-001: exponentes calculados y el exponente cero", () => {
+  // La sustitución de parámetros (v1.4.0) escribe cada valor entre paréntesis: `Ax^{A-1}`
+  // con `A = 0` llega como `x^{(0) - 1}`. Ese `-` binario de constantes no se plegaba y la
+  // condición de las potencias negativas no se emitía —el agujero del origen desaparecía—.
+  // Y el exponente CERO no decía nada: `u^0` exige u ≠ 0 porque en u=0 es 0^0.
+
+  test("la aritmética constante del exponente se pliega, venga como venga", () => {
+    igual(conds("x^(0 - 1)"), "noCero:x", "menos binario de constantes:");
+    igual(conds("x^((0)-1)"), "noCero:x", "la forma que escribe la sustitución de sliders:");
+    igual(conds("x^(2*3)"), "", "entero positivo no condiciona:");
+    igual(conds("x^(1+1/2)"), "noNegativo:x", "una suma que da raíz par también se ve:");
+    igual(conds("x^(1/0)"), "", "división por cero: no se pliega, no se afirma");
+    igual(conds("x^(pi - pi)"), "", "un símbolo no es plegable:");
+  });
+
+  test("`x^0` exige base ≠ 0: en la base cero está la forma indeterminada 0^0", () => {
+    igual(conds("x^0"), "noCero:x");
+    igual(conds("(x - 2)^0"), "noCero:x - 2");
+    igual(conds("2^0"), "", "una base sin variables no condiciona nada");
+    igual(fueraDeDominio("x^0", { x: 0 }), true);
+    igual(fueraDeDominio("x^0", { x: 5 }), false);
+    igual(puntosDeQuiebre("x^0", "x").join(","), "0", "y el quiebre está justo en el origen");
+  });
+
+  test("el guardián rechaza rellenar el agujero del origen", () => {
+    assert(!mismaFuncion("1", "x^0"), "x^0 no está definida en 0 y 1 sí");
+    assert(!mismaFuncion("2", "(x + 4)^0"), "también aquí");
+    // Las dos formas sustituidas de la reproducción del issue:
+    assert(!mismaFuncion("0", "(0)*x^((0)-1)"), "caso 1: 0·x^{-1}");
+    assert(!mismaFuncion("0", "(0)*x^((0))"), "caso 2: 0·x^0");
+    // Lo que sí vale sigue valiendo:
+    assert(mismaFuncion("x^(-1)", "x^((0)-1)"), "las dos exigen x ≠ 0: sí son la misma");
+  });
+
+  test("Simplificar ya no fabrica la recta y=0 sobre formas indefinidas", () => {
+    igual(simp("0*x^(-1)"), "0*x^(-1)", "exponente directo:");
+    igual(simp("(0)*x^((0)-1)"), "(0)*x^((0)-1)", "exponente que llegó de un slider:");
+    igual(simp("0*x^0"), "0*x^0", "y el caso 0^0:");
   });
 });

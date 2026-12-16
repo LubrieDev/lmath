@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// simbólico · Constantes que resultan ser racionales EXACTOS (PURO)
-// ─────────────────────────────────────────────
+// Constantes que resultan ser racionales EXACTOS (PURO)
 //
 // `nthRoot(64, 3)` es 4. `√(16/9)` es 4/3. `8^(2/3)` es 4. Son racionales escritos con radicales,
 // y el lector de polinomios los rechazaba a todos por la forma en que están escritos: veía un
@@ -24,65 +22,14 @@
 // represente, así que devolver `null` es la única respuesta cierta.
 
 import {
-  type Racional, cociente, desdeDecimal, desdeNumero, esCero, negado, potencia,
-  producto, rac, resta, signo, suma,
+  type Racional, cociente, desdeDecimal, desdeNumero, esCero, negado,
+  producto, resta, signo, suma,
 } from "../racional";
-import type { Nodo } from "../../expr/nodo";
+import type { Nodo } from "../../algebra/expr/nodo";
+import { exponenteRacional as fraccionEscrita } from "../../algebra/potenciaRacional";
 
-/** Índice y exponente máximos que se intentan. Más allá, los enteros crecen sin que el resultado
- *  gane nada: nadie escribe una raíz 65-ésima esperando verla simplificada. */
-const GRADO_MAXIMO = 64;
-
-/** Numerador/denominador máximos que se aceptan al buscar una raíz entera. Acota el coste del
- *  tanteo binario, que es logarítmico pero sobre enteros que pueden ser enormes. */
-const ENTERO_MAXIMO = 1n << 256n;
-
-/** La raíz k-ésima entera EXACTA de n (n ≥ 0, k ≥ 1), o `null` si no existe.
- *  Búsqueda binaria sobre enteros: sin coma flotante, así que no hay ningún cuadrado perfecto
- *  que se escape por el redondeo del último bit. */
-export function raizEnteraK(n: bigint, k: number): bigint | null {
-  if (n < 0n || k < 1) return null;
-  if (n < 2n) return n;
-  let lo = 1n, hi = 2n;
-  while (hi ** BigInt(k) <= n) hi *= 2n;
-  while (lo < hi) {
-    const medio = (lo + hi + 1n) / 2n;
-    if (medio ** BigInt(k) <= n) lo = medio; else hi = medio - 1n;
-  }
-  return lo ** BigInt(k) === n ? lo : null;
-}
-
-/** La raíz k-ésima EXACTA de un racional, o `null`. El signo solo se admite negativo con índice
- *  impar, que es donde la raíz real existe (`∛−8 = −2`, `√−4` no es real). */
-function raizRacional(v: Racional, k: number): Racional | null {
-  if (k < 1 || k > GRADO_MAXIMO) return null;
-  const negativo = signo(v) < 0;
-  if (negativo && k % 2 === 0) return null;
-  const n = negativo ? -v.n : v.n;
-  if (n > ENTERO_MAXIMO || v.d > ENTERO_MAXIMO) return null;
-  const rn = raizEnteraK(n, k);
-  const rd = raizEnteraK(v.d, k);
-  if (rn === null || rd === null) return null;
-  return rac(negativo ? -rn : rn, rd);
-}
-
-/** El exponente como fracción exacta `p/q`, o `null`. Cubre `x^2`, `x^(1/3)`, `x^(2/3)` y el
- *  menos unario delante de cualquiera de ellos. */
-function exponenteRacional(n: Nodo): Racional | null {
-  return constanteExacta(n);
-}
-
-/** `v^(p/q)` exacto: primero la raíz q-ésima (que es donde se decide si existe) y luego la
- *  potencia p-ésima. En ese orden los enteros intermedios son mucho más pequeños. */
-function potenciaRacionalExacta(base: Racional, e: Racional): Racional | null {
-  if (e.d > BigInt(GRADO_MAXIMO)) return null;
-  const raiz = e.d === 1n ? base : raizRacional(base, Number(e.d));
-  if (raiz === null) return null;
-  const p = e.n;
-  if (p > BigInt(GRADO_MAXIMO) || p < -BigInt(GRADO_MAXIMO)) return null;
-  if (p < 0n && esCero(raiz)) return null;                    // 0 elevado a negativo
-  return potencia(raiz, Number(p));
-}
+import { potenciaRacionalExacta, raizRacional } from "./aritmeticaConstante";
+export { raizEnteraK } from "./aritmeticaConstante";
 
 /**
  * El racional EXACTO que vale este subárbol, o `null` si no lo hay.
@@ -117,7 +64,10 @@ export function constanteExacta(nodo: Nodo): Racional | null {
       const a = constanteExacta(nodo.args[0]);
       if (a === null) return null;
       if (nodo.op === "^") {
-        const e = exponenteRacional(nodo.args[1]);
+        const e = constanteExacta(nodo.args[1]);
+        // El evaluador real solo extiende las bases negativas a fracciones
+        // escritas, nunca a un exponente decimal (p. ej. (-32)^0.2).
+        if (a.n < 0n && e && e.d !== 1n && !fraccionEscrita(nodo.args[1])) return null;
         return e === null ? null : potenciaRacionalExacta(a, e);
       }
       const b = constanteExacta(nodo.args[1]);

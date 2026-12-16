@@ -1,0 +1,4 @@
+{
+  "latex": "-\\frac{x^{7}e^{\\cos\\left(x^{2}\\right)}\\ln\\left(\\left(x^{3}+\\sqrt{x}\\right)\\sin\\left(x^{4}+1\\right)\\right)}{\\ln\\left(\\left(x^{2}+\\pi\\right)\\sqrt[5]{x^{7}+e^{x}}\\right)\\left(6\\pi^{\\pi}+948^{\\frac{e^{\\pi}}{100}}x^{10}+e^{-\\pi^{2}}x^{10}\\right)}",
+  "provenance": "User-supplied desired simplification; original input remains unchanged in integrando-fraccion-compuesta.json. Real-domain equivalence must be proved separately."
+}

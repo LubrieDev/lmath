@@ -12,14 +12,14 @@
 
 import { describe, test, assert, igual, aprox } from "../runner";
 import { despejeCorrecto } from "./comun";
-import { despejarEcuaciones, despejarY } from "../../src/despejar";
-import { clasificarDespeje, tieneFamilia } from "../../src/despejeInverso";
-import { simplificarEcuaciones } from "../../src/simplificar";
-import { costeExpansion, rationalizeSeguro, LIMITE_EXPANSION, type Nodo } from "../../src/formatoExpr";
-import { crearFuncionReal } from "../../src/core/fields/funcionRealMathjs";
-import { bloqueALatex } from "../../src/latex";
+import { despejarEcuaciones, despejarY } from "../../src/solver/despejar";
+import { clasificarDespeje, tieneFamilia } from "../../src/solver/despejeInverso";
+import { simplificarEcuaciones } from "../../src/algebra/simplificar";
+import { costeExpansion, rationalizeSeguro, LIMITE_EXPANSION, type Nodo } from "../../src/algebra/formato";
+import { crearFuncionReal } from "../../src/engine/fields/funcionRealMathjs";
+import { bloqueALatex } from "../../src/algebra/latex";
 import { parse } from "mathjs";
-import { expandirDobleSigno } from "../../src/core/parsing/dobleSigno";
+import { expandirDobleSigno } from "../../src/engine/parsing/dobleSigno";
 
 describe("Despejar y: raíz impar + cuadrática general (familia del corazón)", () => {
   test("corazón (x²+y²−1)³=x²y³ → y = (∛(x²) ± √(∛(x⁴)+4−4x²))/2, COMPLETO", () => {
@@ -68,12 +68,16 @@ describe("Despejar y: raíz impar + cuadrática general (familia del corazón)",
     if (/^y = /.test(s)) despejeCorrecto("(x+y)^2=x^2", (x, y) => (x + y) ** 2 - x * x);
   });
 
-  test("cuadrática general en y: los seis casos de manual", () => {
+  test("cuadrática general en y: casos de manual y coeficiente degenerado", () => {
     igual(despejarEcuaciones(["x^2+y^2=2*x*y+4"])[0], "y = x + pm(2)", "x²+y²=2xy+4 ⇒ y=x±2");
     despejeCorrecto("3*y^2+2*x*y+x^2-4=0", (x, y) => 3 * y * y + 2 * x * y + x * x - 4);
     despejeCorrecto("y^2-2*x*y+x^2-9=0", (x, y) => (y - x) ** 2 - 9);
-    // A(x) NO constante y dominio ESTRECHO (|x|≤½): la muestra de validación debe alcanzarlo.
-    despejeCorrecto("x*y^2+y+x=0", (x, y) => x * y * y + y + x);
+    // La fórmula dividida por x perdía (0,0). Una muestra de ramas fuera del
+    // origen no demuestra completitud; la relación debe conservarse implícita.
+    const degenerada = despejarY("x*y^2+y+x=0");
+    assert(degenerada !== null && !degenerada.completo, "conserva el punto degenerado, sin falsa completitud");
+    // Coeficiente variable probadamente no nulo: mantiene la ruta explícita.
+    despejeCorrecto("(x^2+1)*y^2+y+x=0", (x, y) => (x*x+1)*y*y+y+x);
     // Lineal en y² con coeficiente en x → y=±√((4−x²)/(x²+1)).
     despejeCorrecto("x^2*y^2+x^2+y^2=4", (x, y) => x * x * y * y + x * x + y * y - 4);
     // Potencia par (`y⁴`): la raíz par ya da NaN donde el radicando es <0 → fiel sin guarda.

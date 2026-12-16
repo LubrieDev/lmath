@@ -20,7 +20,7 @@ import {
 } from "../../src/math/racional";
 import {
   type Polinomio, raicesReales, raicesEnIntervalo, libreDeCuadrados, mcdPol, dividir,
-  productoPol, sumaPol, derivada, evaluar, cotaCauchy, grado, componer, aTextoPol,
+  productoPol, derivada, cotaCauchy, grado, componer, aTextoPol,
 } from "../../src/math/polinomio";
 import {
   type Polinomio2, NULO2, suma2, termino2, sustituirY, sustituirX, resultanteY, compartenComponente,
@@ -28,10 +28,10 @@ import {
 import { resolverSistema, resolverBloque } from "../../src/math/resolverSistema";
 import { resolverNumerico } from "../../src/math/numerico";
 import { ramasDe } from "../../src/math/ramas";
-import { infinitasPorPeriodicidad } from "../../src/host-obsidian/info/infinitasPeriodicas";
+import { infinitasPorPeriodicidad } from "../../src/host/info/infinitasPeriodicas";
 import {
   solucionALatex, solucionATexto, decimalALatex,
-} from "../../src/host-obsidian/info/latexSolucion";
+} from "../../src/host/info/latexSolucion";
 import {
   type ValorExacto, aLatexE, aNumeroE, aTextoE, cocienteE, exacto, igualesE, productoE,
   raizCuadrada, racionalDe, restaE, sumaE,
@@ -42,9 +42,9 @@ import {
   constanteExacta, raizEnteraK,
 } from "../../src/math/simbolico/constanteExacta";
 import { parse } from "mathjs";
-import { normalizarEntrada } from "../../src/parser";
-import { insertarProductoImplicito } from "../../src/core/parsing/productoImplicito";
-import type { Nodo as NodoTest } from "../../src/expr/nodo";
+import { normalizarEntrada } from "../../src/algebra/parser";
+import { insertarProductoImplicito } from "../../src/engine/parsing/productoImplicito";
+import type { Nodo as NodoTest } from "../../src/algebra/expr/nodo";
 
 /** Un polinomio a partir de coeficientes enteros, de menor a mayor grado. */
 const P = (...c: number[]): Polinomio => c.map((k) => rac(BigInt(k)));
@@ -807,7 +807,7 @@ describe("mate · fronteras de cada transformación (adversariales)", () => {
 
   test("I) un valor absoluto cuya rama NO tiene solución no ensucia el resultado", () => {
     igual(puntos("x + |y| = 3", "x - y = 0"), "(1.5, 1.5)");
-    igual(puntos("|y| = -1", "y = x"), "noResoluble", "ni se enumera: NO es «no hay»");
+    igual(puntos("|y| = -1", "y = x"), "", "ausencia demostrada por rango y preimagen verificada");
   });
 
   test("J) raíces de índice PAR e IMPAR se distinguen en su dominio", () => {
@@ -816,7 +816,7 @@ describe("mate · fronteras de cada transformación (adversariales)", () => {
     igual(puntos("nthRoot(y, 3) = -2", "x = y"), "(-8, -8)");
     // Par: solo donde el radicando es ≥ 0, y su resultado nunca es negativo.
     igual(puntos("y^{1/2} = 3", "x = y"), "(9, 9)");
-    igual(puntos("sqrt(y) = -1", "y = x"), "noResoluble");
+    igual(puntos("sqrt(y) = -1", "y = x"), "", "raíz principal no negativa: ausencia demostrada");
   });
 
   test("exponentes racionales p/q, con las dos ramas cuando toca", () => {
@@ -897,7 +897,7 @@ describe("mate · fronteras de cada transformación (adversariales)", () => {
     assert(r.tipo === "puntos", `las dos rectas se resuelven, dio ${r.tipo}`);
     if (r.tipo !== "puntos") return;
     igual(r.puntos.length, 0, "las dos rectas no se cortan");
-    igual(r.parcial, true, "pero de la tercera no se sabe nada: la lista es PARCIAL");
+    igual(r.parcial, false, "dos condiciones incompatibles bastan: la tercera no puede crear soluciones");
   });
 
   test("el intervalo que se anuncia es el que de verdad se ha barrido", () => {

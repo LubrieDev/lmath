@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// números · Algebraicos reales: (polinomio, intervalo aislante) (PURO)
-// ─────────────────────────────────────────────
+// Algebraicos reales: (polinomio, intervalo aislante) (PURO)
 //
 // La planta que le faltaba a la torre. Hasta ahora una cantidad exacta era un racional o, como
 // mucho, un `a + b√d`; todo lo demás salía como decimal. `y = x³ − 2 ∩ y = 0` imprimía
@@ -49,6 +47,8 @@ import {
   type Racional, CERO, UNO, aNumero, comparar as compararRac, cociente, esCero,
   iguales as igualesRac, negado, producto, rac, resta, suma,
 } from "../../math/racional";
+import { LimiteExacto } from "./error";
+import type { PolinomiosExactos } from "../transformar/exactos/polinomios";
 
 /**
  * Un número algebraico real: la ÚNICA raíz de `polinomio` dentro de `(a, b]`.
@@ -93,15 +93,72 @@ export function desdeRacional(q: Racional): Algebraico {
   return { polinomio: [negado(q), UNO], a: resta(q, UNO), b: q };
 }
 
-/** Si el algebraico es en realidad un racional, cuál. `null` si es irracional. */
-export function racionalDe(v: Algebraico): Racional | null {
-  // Un racional r es raíz de `polinomio` si `p(r) = 0`. Se busca entre las raíces racionales
-  // dentro del intervalo, que son finitas y se calculan exactas.
+/** Reconstrucción racional certificada, sin factorizar ni enumerar divisores.
+ * El denominador de una raíz racional divide al coeficiente principal después
+ * de limpiar denominadores. Un intervalo de ancho < 1/(2 B²) permite recuperarla
+ * entre los convergentes del punto medio. La evaluación exacta la certifica.
+ * `null` demuestra irracionalidad; agotar el refinamiento lanza LimiteExacto. */
+/** Optional bounded arithmetic/refinement supplied by certified consumers.
+ * The historical one-argument contract and its 400-step limit are unchanged. */
+export interface ControlReconstruccionRacional {
+  readonly polinomios: PolinomiosExactos;
+  readonly refinar: (v: Algebraico, tolerancia: Racional) => Algebraico;
+}
+export function racionalDe(v: Algebraico, control?: ControlReconstruccionRacional): Racional | null {
+  const recursos=control?.polinomios.r;
+  const paso=()=>recursos?.paso();
+  const fraccion=(n:bigint,d=1n)=>recursos?recursos.racional(n,d):rac(n,d);
+  const multiplicar=(a:bigint,b:bigint)=>recursos?recursos.multiplicarEnteros(a,b):a*b;
+  const sumar=(a:Racional,b:Racional)=>recursos?recursos.suma(a,b):suma(a,b);
+  const dividir=(a:Racional,b:Racional)=>recursos?recursos.cociente(a,b):cociente(a,b);
+  const comparar=(a:Racional,b:Racional)=>recursos?recursos.comparar(a,b):compararRac(a,b);
+  const evalua=(q:Racional)=>control?control.polinomios.evaluar(v.polinomio,q):evaluar(v.polinomio,q);
+  paso();
   if (grado(v.polinomio) === 1) {
     const p = normalizar(v.polinomio);
-    return cociente(negado(p[0]), p[1]);
+    return dividir(negado(p[0]), p[1]);
+  }
+  if (esCero(evalua(v.b))) return v.b;
+  const p = normalizar(v.polinomio);
+  if (p.length < 2) throw new RangeError("algebraico sin polinomio no constante");
+  let denominador = 1n;
+  for (const c of p) {paso();denominador=multiplicar(denominador/mcdEntero(denominador,c.d,paso),c.d);}
+  const enteros = p.map(c => multiplicar(c.n,denominador/c.d));
+  const contenido = enteros.reduce((a,b)=>mcdEntero(a,b,paso),0n);
+  const principal = enteros[enteros.length - 1] / contenido;
+  const B = principal < 0n ? -principal : principal;
+  const limite = fraccion(1n,multiplicar(2n,multiplicar(B,B)));
+  let r = v;
+  const anchoDe=(v:Algebraico)=>sumar(v.b,negado(v.a));
+  for (let i = 0; comparar(anchoDe(r), limite) >= 0; i++) {
+    paso();
+    if (i >= 400) throw new LimiteExacto("reducción racional de algebraico");
+    // The optional refiner reuses the existing certified root refinement, with
+    // the same resources. It may reach the requested width in a single call.
+    r = control ? control.refinar(r,dividir(limite,fraccion(2n))) : refinar(r);
+    if (esCero(evalua(r.b))) return r.b;
+  }
+  const centro = dividir(sumar(r.a,r.b),fraccion(2n));
+  let n = centro.n, d = centro.d;
+  let h0 = 0n, h1 = 1n, k0 = 1n, k1 = 0n;
+  while (d !== 0n) {
+    paso();
+    const a = n / d - (n < 0n && n % d !== 0n ? 1n : 0n);
+    const h = multiplicar(a,h1)+h0, k = multiplicar(a,k1)+k0;
+    if(recursos){recursos.comprobarBits((h<0n?-h:h).toString(2).length);recursos.comprobarBits(k.toString(2).length);}
+    if (k > B) break;
+    const candidato = fraccion(h,k);
+    if (comparar(r.a,candidato)<0 && comparar(candidato,r.b)<=0 && esCero(evalua(candidato))) return candidato;
+    [h0, h1, k0, k1] = [h1, h, k1, k];
+    [n, d] = [d, n - multiplicar(a,d)];
   }
   return null;
+}
+
+function mcdEntero(a: bigint, b: bigint, paso:()=>void=()=>{}): bigint {
+  let x = a < 0n ? -a : a, y = b < 0n ? -b : b;
+  while (y !== 0n) { paso();[x, y] = [y, x % y]; }
+  return x;
 }
 
 // ─────────────────────────────────────────────
@@ -131,7 +188,19 @@ export function refinarHasta(v: Algebraico, eps: Racional, maximo = 200): Algebr
 /** LA FRONTERA: el valor en coma flotante. Refina hasta el límite de un `double` y devuelve el
  *  centro. Es el único sitio de este archivo donde se pierde exactitud. */
 export function aproximarA(v: Algebraico): number {
+  // Reconocer un racional es una MEJORA de la frontera, no una condición: si la reducción agota
+  // su presupuesto (coeficientes enormes), se aproxima por refinamiento como siempre. Esta
+  // función es total; quien pinta o formatea no espera una excepción de aquí.
+  let racional: Racional | null = null;
+  try { racional = racionalDe(v); } catch (e) { if (!(e instanceof LimiteExacto)) throw e; }
+  if (racional !== null) return aNumero(racional);
   const escala = Math.max(1, Math.abs(aNumero(v.a)), Math.abs(aNumero(v.b)));
+  if (!Number.isFinite(escala)) {
+    // Intervalos enormes pueden cruzar cero; no inferir infinito de un solo
+    // extremo. El punto medio sigue siendo una aproximación explícita.
+    const r = refinarHasta(v, UNO);
+    return aNumero(medio(r.a, r.b));
+  }
   const eps = cociente(rac(BigInt(Math.ceil(escala))), rac(10n ** 18n));
   const r = refinarHasta(v, eps);
   return aNumero(medio(r.a, r.b));
@@ -174,9 +243,9 @@ export function igualesA(u: Algebraico, v: Algebraico): boolean {
 /**
  * Orden total sobre los algebraicos: −1, 0 o 1.
  *
- * Si no son iguales, los intervalos se refinan hasta separarse. Termina siempre porque dos
- * algebraicos distintos están a una distancia positiva, y cada refinamiento divide el ancho por
- * dos: en unos pocos cientos de pasos la separación se alcanza con muchísimo margen.
+ * Si no son iguales, se refinan hasta separarse. La separación existe, pero no
+ * tiene por qué alcanzarse dentro de 400 pasos: entonces lanza LimiteExacto,
+ * sin inventar una comparación. La relación es total; su cálculo está acotado.
  */
 export function compararA(u: Algebraico, v: Algebraico): -1 | 0 | 1 {
   if (igualesA(u, v)) return 0;
@@ -186,9 +255,7 @@ export function compararA(u: Algebraico, v: Algebraico): -1 | 0 | 1 {
     if (compararRac(q.b, p.a) <= 0) return 1;
     p = refinar(p); q = refinar(q);
   }
-  // Inalcanzable en la práctica; si se llegara, comparar los centros es lo más honesto que queda
-  // y no puede afirmar una igualdad (que ya se ha descartado arriba).
-  return compararRac(medio(p.a, p.b), medio(q.a, q.b)) < 0 ? -1 : 1;
+  throw new LimiteExacto("comparación algebraica");
 }
 
 // ─────────────────────────────────────────────
@@ -254,16 +321,17 @@ function aislarEn(
   let p = u, q = v;
   for (let i = 0; i < 200; i++) {
     const iv = intervaloDe(p, q);
-    // Se ensancha un pelo por la izquierda: `raicesEnIntervalo` cuenta en (a, b], y el resultado
-    // podría caer justo en el extremo izquierdo del intervalo calculado.
-    const a = resta(iv.a, cociente(UNO, rac(1n << 40n)));
+    // El margen debe tender a cero con los intervalos. Un epsilon fijo impide
+    // aislar resultados próximos a otra raíz, por mucho que se refine.
+    const margen = suma(ancho(p), ancho(q));
+    const a = resta(iv.a, margen);
     if (raicesEnIntervalo(libre, a, iv.b) === 1) return { polinomio: libre, a, b: iv.b };
     p = refinar(p); q = refinar(q);
   }
   return null;
 }
 
-/** `u + v`, exacto. `null` si no se consigue aislar (no debería ocurrir con entradas sanas). */
+/** `u + v`, exacto. `null` si no se consigue aislar en 200 pasos, incluso con entradas válidas. */
 export function sumaA(u: Algebraico, v: Algebraico): Algebraico | null {
   const R = resultanteY(enY(u.polinomio), enXmenosY(v.polinomio));
   return aislarEn(R, u, v, (p, q) => ({ a: suma(p.a, q.a), b: suma(p.b, q.b) }));
@@ -278,25 +346,25 @@ export function productoA(u: Algebraico, v: Algebraico): Algebraico | null {
 /** `−u`, exacto y sin resultantes: si `p(x)` anula a u, `p(−x)` anula a −u. */
 export function negadoA(u: Algebraico): Algebraico {
   const p = normalizar(u.polinomio).map((c, k) => (k % 2 === 0 ? c : negado(c)));
-  return { polinomio: p, a: negado(u.b), b: negado(u.a) };
+  // -(a,b] = [-b,-a): si b es la raíz, no podemos excluirla al cambiar
+  // mecánicamente los extremos. En ese caso la raíz es racional demostrada.
+  if (esCero(evaluar(u.polinomio, u.b))) return desdeRacional(negado(u.b));
+  let r = u;
+  // Si a era otra raíz EXCLUIDA, -a no puede convertirse en raíz incluida.
+  for (let i = 0; esCero(evaluar(r.polinomio, r.a)); i++) {
+    if (i >= 400) throw new LimiteExacto("negación algebraica");
+    r = refinar(r);
+    if (esCero(evaluar(r.polinomio, r.b))) return desdeRacional(negado(r.b));
+  }
+  return { polinomio: p, a: negado(r.b), b: negado(r.a) };
 }
 
 /** El signo del número: −1, 0 o 1, decidido con el intervalo y con Sturm, sin decimales. */
 export function signoA(u: Algebraico): -1 | 0 | 1 {
-  if (esCero(evaluar(u.polinomio, CERO)) && raicesEnIntervalo(u.polinomio, u.a, u.b) === 1) {
-    // El 0 podría ser LA raíz aislada: solo lo es si está dentro del intervalo.
-    if (compararRac(u.a, CERO) < 0 && compararRac(CERO, u.b) <= 0) {
-      const izq = raicesEnIntervalo(u.polinomio, u.a, CERO);
-      if (izq === 1) return 0;
-    }
-  }
-  let r = u;
-  for (let i = 0; i < 400; i++) {
-    if (compararRac(r.a, CERO) >= 0) return 1;
-    if (compararRac(r.b, CERO) <= 0) return -1;
-    r = refinar(r);
-  }
-  return 0;
+  if (compararRac(u.a, CERO) >= 0) return 1;
+  if (compararRac(u.b, CERO) < 0) return -1;
+  if (esCero(evaluar(u.polinomio, CERO))) return 0;
+  return raicesEnIntervalo(u.polinomio, u.a, CERO) === 1 ? -1 : 1;
 }
 
 // ─────────────────────────────────────────────
@@ -318,7 +386,9 @@ export function comoRadical(v: Algebraico): { radicando: Racional; indice: numbe
   if (n < 2) return null;
   for (let i = 1; i < n; i++) if (!esCero(p[i])) return null;
   if (esCero(p[n]) || esCero(p[0])) return null;
-  const radicando = cociente(negado(p[0]), p[n]);
+  const c = cociente(negado(p[0]), p[n]);
+  // El signo viaja separado: para índice impar y c<0, -root(|c|,n).
+  const radicando = c.n < 0n ? negado(c) : c;
   const signo = signoA(v);
   if (signo === 0) return null;
   return { radicando, indice: n, signo };

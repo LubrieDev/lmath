@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// mate · De la ecuación ESCRITA al polinomio exacto (PURO)
-// ─────────────────────────────────────────────
+// De la ecuación ESCRITA al polinomio exacto (PURO)
 //
 // La frontera entre lo que el usuario teclea y el motor matemático. Recorre el árbol que produce
 // mathjs y devuelve un polinomio con coeficientes racionales EXACTOS, o `null` si la expresión no
@@ -32,14 +30,14 @@
 //
 // La separación no es estética. Mientras las dos cosas estaban en el mismo archivo, cualquiera
 // que quisiera polinomios exactos —el núcleo de `CAS/` entre otros— se llevaba en su grafo de
-// dependencias el parser entero, `formatoExpr` y `expr/` completo, y el invariante de que el
+// dependencias el parser entero, `algebra/formato.ts` y `algebra/expr/` completo, y el invariante de que el
 // núcleo no depende de la lectura del texto era falso sin que ninguna prueba lo notara.
 
-// `Nodo` se toma de donde está DEFINIDO (`expr/nodo.ts`, que solo depende de mathjs) y no de
-// `formatoExpr.ts`, que lo reexporta. La diferencia no es de estilo: `formatoExpr` arrastra
-// `expr/` entero, y con ello media docena de módulos de presentación entraban en el grafo de
+// `Nodo` se toma de donde está DEFINIDO (`algebra/expr/nodo.ts`, que solo depende de mathjs) y no de
+// `algebra/formato.ts`, que lo reexporta. La diferencia no es de estilo: `algebra/formato.ts` arrastra
+// `algebra/expr/` entero, y con ello media docena de módulos de presentación entraban en el grafo de
 // dependencias de quien solo quería un tipo.
-import { type Nodo } from "../expr/nodo";
+import { desParen, type Nodo } from "../algebra/expr/nodo";
 import { desdeDecimal, desdeNumero, type Racional } from "./racional";
 import {
   type Polinomio2, X2, Y2, constante2, esNulo2, gradoX, gradoY, negado2, potencia2,
@@ -61,12 +59,6 @@ export const entera = (p: Polinomio2): Fraccion => ({ num: p, den: constante2(UN
  *  instantáneo, y un panel que tarda tres segundos en abrirse es un panel roto. Por encima de
  *  este grado se cae al camino numérico, que no se inmuta. */
 const GRADO_MAXIMO = 8;
-
-/** El nodo sin sus paréntesis envolventes (`y^{3}` normaliza a `y^(3)`, cuyo exponente es un
- *  ParenthesisNode y no un ConstantNode). Mismo desenvuelto que usa el despejador. */
-function desParen(n: Nodo): Nodo {
-  return n.type === "ParenthesisNode" ? desParen(n.content) : n;
-}
 
 /**
  * El racional exacto de un nodo constante.

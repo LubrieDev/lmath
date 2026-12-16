@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// puente · Leer TEXTO como `Expresion` (transitorio, se retira en E4)
-// ─────────────────────────────────────────────
+// Leer TEXTO como `Expresion` (transitorio, se retira en E4)
 //
 // El único sitio del núcleo donde entra una cadena. Encadena lo que ya existe —el preprocesado de
 // la notación de LMath, el parser de mathjs y el puente— para producir una `Expresion`:
@@ -22,9 +20,9 @@
 // enteran: la firma es la misma.
 
 import { parse } from "mathjs";
-import { type Nodo } from "../../expr/nodo";
-import { normalizarEntrada } from "../../parser";
-import { insertarProductoImplicito } from "../../core/parsing/productoImplicito";
+import { type Nodo } from "../../algebra/expr/nodo";
+import { normalizarEntrada } from "../../algebra/parser";
+import { insertarProductoImplicito } from "../../engine/parsing/productoImplicito";
 import { type Expresion, resta, simbolo } from "../nucleo/expresion";
 import { deMathjs } from "./mathjs";
 
@@ -49,7 +47,7 @@ export function leerExpresion(texto: string): Expresion | null {
 }
 
 /** Los dos lados de una ecuación escrita. Sin `=`, se lee como `y = expr`, que es lo que
- *  significa una expresión suelta en obs-graph. */
+ *  significa una expresión suelta en _graph. */
 export function leerEcuacion(texto: string): { izq: Expresion; der: Expresion } | null {
   const partes = texto.split("=");
   if (partes.length > 2) return null;

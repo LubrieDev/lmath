@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// mate · Polinomios de DOS variables sobre ℚ, y eliminación (PURO)
-// ─────────────────────────────────────────────
+// Polinomios de DOS variables sobre ℚ, y eliminación (PURO)
 //
 // Un polinomio en x e y, guardado como sus coeficientes en y: `coefY[j]` es el polinomio en x
 // que multiplica a `y^j`. Es decir, p(x,y) = Σⱼ coefY[j](x)·yʲ.
@@ -19,11 +17,9 @@
 // completa (`polinomio.ts`). La resultante es el teorema que lo permite: `Res_y(p, q)` es un
 // polinomio SOLO en x que se anula exactamente en las x donde p y q comparten alguna raíz en y.
 //
-// Es lo contrario de lo que hacía el motor hasta ahora. Cruzar las polilíneas trazadas es
-// preguntarle al DIBUJO dónde se tocan las curvas, y el dibujo solo sabe de la ventana que está
-// mirando. La resultante no mira ninguna ventana: sale de los coeficientes, así que las
-// soluciones de un sistema son las mismas con cualquier zoom, que es la propiedad que se venía
-// a arreglar.
+// Cruzar las polilíneas trazadas sería preguntarle al DIBUJO dónde se tocan las curvas, y el
+// dibujo solo sabe de la ventana que está mirando. La resultante sale de los coeficientes, así
+// que las soluciones de un sistema son las mismas con cualquier zoom.
 
 import {
   type Racional, CERO, UNO, esCero, rac, negado, producto, suma,

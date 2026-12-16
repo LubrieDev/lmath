@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// números · EL CAMINO DE VUELTA: de un número exacto a una expresión (PURO)
-// ─────────────────────────────────────────────
+// EL CAMINO DE VUELTA: de un número exacto a una expresión (PURO)
 //
 // La pieza que cierra la fuga que motivaba toda la reforma.
 //

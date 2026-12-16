@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// núcleo · `Expresion`: el árbol propio, cerrado, inmutable y con hash (PURO)
-// ─────────────────────────────────────────────
+// `Expresion`: el árbol propio, cerrado, inmutable y con hash (PURO)
 //
 // El tipo que sustituye al AST de mathjs mirado a través de `Nodo`. No es «lo mismo con otros
 // nombres»: la mitad del valor de este archivo está en lo que DEJA DE EXISTIR.
@@ -24,9 +22,10 @@
 // dos expresiones matemáticamente idénticas son datos distintos según cómo se escribieran.
 //
 // ── Suma y Producto son n-arios ──────────────────────────────────────────────────────────
-// `a+b+c` es UNA suma de tres sumandos, no dos sumas de dos. Con árboles binarios, la
+// En árboles exactos, `a+b+c` es UNA suma de tres sumandos, no dos sumas de dos. Con árboles binarios, la
 // asociatividad no está representada y hay que reconstruirla en cada uso; con n-arios ordenados,
 // asociatividad y conmutatividad salen gratis y la forma canónica pasa a ser estructural.
+// Los flotantes conservan sus agrupaciones; las listas aproximadas se leen de izquierda a derecha.
 //
 // ── Ramas, condiciones y familias son DATOS ──────────────────────────────────────────────
 // `Rama`, `Condicionado` y `Familia` ocupan el sitio de los centinelas `pm`/`mp`/`pm2`/`mp2`,
@@ -199,18 +198,15 @@ function hashNumero(n: Numero, h: number): number {
   h = mezclar(h, RANGO_NUMERO[n.clase]);
   if (n.clase === "racional") return hashBigInt(n.valor.d, hashBigInt(n.valor.n, h));
   if (n.clase === "algebraico") {
-    // Un algebraico se identifica por su polinomio y su intervalo. OJO: dos algebraicos IGUALES
-    // pueden llevar polinomios distintos (uno reducible y otro no) y por tanto hashes distintos.
-    // No es un fallo del hash: es que el hash FILTRA y la igualdad la decide `igualesA`, con
-    // Sturm. Aquí solo hace falta que sea determinista y estable, y lo es.
-    let acc = h;
-    for (const c of n.valor.polinomio) acc = hashBigInt(c.d, hashBigInt(c.n, acc));
-    acc = hashBigInt(n.valor.a.d, hashBigInt(n.valor.a.n, acc));
-    return hashBigInt(n.valor.b.d, hashBigInt(n.valor.b.n, acc));
+    // La igualdad es por valor, independiente del polinomio y del intervalo.
+    // Sin polinomio mínimo usamos un bucket común: más colisiones, nunca falsos
+    // negativos. La confirmación exacta sigue decidiendo, también en padres.
+    return h;
   }
   // Un `double` se mezcla por sus bits, que es la única lectura que no depende del formateo.
   const buf = new DataView(new ArrayBuffer(8));
-  buf.setFloat64(0, n.valor);
+  // Todos los payloads NaN representan el mismo átomo estructural.
+  buf.setFloat64(0, Number.isNaN(n.valor) ? NaN : n.valor);
   return mezclar(mezclar(h, buf.getUint32(0)), buf.getUint32(4));
 }
 
@@ -298,13 +294,18 @@ export const potencia = (base: Expresion, exponente: Expresion): Potencia =>
 /** Aplana los hijos de la misma clase: la asociatividad no se representa. */
 const aplanar = <C extends "suma" | "producto">(
   es: readonly Expresion[], clase: C, sacar: (e: Expresion) => readonly Expresion[]
-): Expresion[] => es.flatMap((e) => (e.clase === clase ? sacar(e) : [e]));
+): Expresion[] => es.every(esExacta)
+  ? es.flatMap((e) => (e.clase === clase ? sacar(e) : [e])) : [...es];
 
 /**
  * Suma n-aria. Cero sumandos es 0 y uno solo es él mismo: no son simplificaciones, son la
  * lectura correcta de una lista (la suma vacía es el neutro, y sumar una cosa es esa cosa).
  */
 export function suma(sumandos: readonly Expresion[]): Expresion {
+  // Una lista aproximada se interpreta de izquierda a derecha y guarda esa
+  // agrupación explícitamente. Las agrupaciones suministradas no se borran.
+  if (sumandos.length > 2 && !sumandos.every(esExacta))
+    return sumandos.slice(1).reduce((a, b) => suma([a, b]), sumandos[0]);
   const planos = aplanar(sumandos, "suma", (e) => (e as Suma).sumandos);
   if (planos.length === 0) return CERO_E;
   if (planos.length === 1) return planos[0];
@@ -313,6 +314,8 @@ export function suma(sumandos: readonly Expresion[]): Expresion {
 
 /** Producto n-ario. Cero factores es 1, y uno solo es él mismo. */
 export function producto(factores: readonly Expresion[]): Expresion {
+  if (factores.length > 2 && !factores.every(esExacta))
+    return factores.slice(1).reduce((a, b) => producto([a, b]), factores[0]);
   const planos = aplanar(factores, "producto", (e) => (e as Producto).factores);
   if (planos.length === 0) return UNO_E;
   if (planos.length === 1) return planos[0];
@@ -344,7 +347,7 @@ export const cociente = (a: Expresion, b: Expresion): Expresion => producto([a, 
 // ─────────────────────────────────────────────
 
 /** Los hijos DIRECTOS de un nodo, en orden estable. Lo usan el recorrido, la sustitución y la
- *  comparación, para no repetir el `switch` sobre las diez clases en cada uno. */
+ *  comparación, para no repetir el `switch` sobre todas las clases en cada uno. */
 export function hijos(e: Expresion): readonly Expresion[] {
   switch (e.clase) {
     case "literal": case "simbolo": case "constante": return [];

@@ -2,7 +2,7 @@
 // tests · Trazado: samplers, continuación y lectura de geometría
 // ─────────────────────────────────────────────
 //
-// Paridad del sampler explícito con `src/render/muestreoExplicito`, continuación
+// Paridad del sampler explícito con `tests/referencia/muestreoExplicito`, continuación
 // implícita (incluidas singularidades), caché de geometría, `yEnRamas`, puntos
 // notables y la batería de robustez/auditoría.
 //
@@ -10,23 +10,67 @@
 
 import { describe, test, assert, igual, aprox } from "../runner";
 import { VP, TOL_FINAL, TOL_INT, fr, ce, clampBanda } from "./comun";
-import { crearViewport } from "../../src/core/scene/viewport-utils";
-import { TrazadorExplicitoAdaptativo } from "../../src/core/tracing/explicit/TrazadorExplicitoAdaptativo";
-import { TrazadorContinuacion } from "../../src/core/tracing/continuation/TrazadorContinuacion";
-import { DescubrimientoMuestreado } from "../../src/core/discovery/sampled/DescubrimientoMuestreado";
-import { ProveedorConCache } from "../../src/core/providers/ProveedorConCache";
-import { yEnRamas } from "../../src/core/analysis/lecturaRama";
-import { analizarPuntosNotables, resumenPuntosNotables } from "../../src/core/analysis/puntosNotablesDeRama";
-import { estadoGrupo } from "../../src/analisis";
-import { trazar } from "../../src/tools/trazador";
-import { muestrearFuncion } from "../../src/render/muestreoExplicito";
-import { construirObjeto } from "../../src/core/parsing/construirObjeto";
-import { crearProveedor } from "../../src/core/app/composicion";
-import type { CampoEscalar, Rama, Geometria, ObjetoExplicito } from "../../src/core/contracts";
+import { crearViewport } from "../../src/engine/scene/viewport-utils";
+import { TrazadorExplicitoAdaptativo } from "../../src/engine/tracing/explicit/TrazadorExplicitoAdaptativo";
+import { TrazadorContinuacion } from "../../src/engine/tracing/continuation/TrazadorContinuacion";
+import { DescubrimientoMuestreado } from "../../src/engine/discovery/sampled/DescubrimientoMuestreado";
+import { ProveedorConCache } from "../../src/engine/providers/ProveedorConCache";
+import { yEnRamas } from "../../src/engine/analysis/lecturaRama";
+import { analizarPuntosNotables, resumenPuntosNotables } from "../../src/engine/analysis/puntosNotablesDeRama";
+import { estadoGrupo } from "../../src/solver/analisis";
+import { muestrearFuncion } from "../referencia/muestreoExplicito";
+import { construirObjeto } from "../../src/engine/parsing/construirObjeto";
+import { crearProveedor } from "../../src/engine/app/composicion";
+import { separarParametros, sustituirParametros } from "../../src/engine/parsing/parametros";
+import type { CampoEscalar, Rama, Geometria, ObjetoExplicito } from "../../src/engine/contracts";
+
+describe("Sampler explícito: polos lentos al mover parámetros", () => {
+  const declarado = separarParametros("Ax^{AB}\nA=1\nB=1");
+  for (const [A, B] of [[0.01, -2.18], [-0.01, 2.18]]) {
+    const fuente = sustituirParametros(declarado.source, declarado.parametros, new Map([["A", A], ["B", B]]));
+    for (const domX of [[-12, 12], [-11.93, 12.07], [-0.19, 0.21], [0, 12]] as const) {
+      for (const pasada of ["interactiva", "final"] as const) {
+        test(`A=${A}, B=${B}, x=${domX}, ${pasada}: la rama alcanza el borde junto al eje y`, () => {
+          const vp = crearViewport(domX, [-7, 7], 554, 320, 1);
+          for (const expr of [fuente, `${A}x^{-0.0218}`]) {
+            const objeto = construirObjeto(expr, "polo-lento");
+            assert(objeto.tipo === "explicita", "sigue siendo una función explícita");
+            const g = crearProveedor(objeto).geometria(vp, { ...TOL_FINAL, pasada });
+            igual(g.ramas.length, 1, "una única rama en el dominio positivo");
+            const p = g.ramas[0].puntos;
+            let llega = false;
+            for (let k = 0; k + 3 < p.length; k += 2) {
+              assert(p[k] >= 0, "no añade puntos al dominio negativo");
+              if (Math.max(A > 0 ? p[k + 1] : -p[k + 1], A > 0 ? p[k + 3] : -p[k + 3]) >= 7 &&
+                  Math.min(Math.abs(p[k + 1]), Math.abs(p[k + 3])) < 1 &&
+                  Math.max(Math.abs(p[k]), Math.abs(p[k + 2])) * vp.anchoPx / (domX[1] - domX[0]) < 0.25) llega = true;
+            }
+            assert(llega, "el trazo casi vertical cubre el borde visible a menos de un cuarto de píxel del eje");
+            if (pasada === "final") assert(g.asintotas.some(a => a.tipo === "vertical" && typeof a.valor === "number" && Math.abs(a.valor) < 1e-5), "conserva el polo en cero");
+          }
+        });
+      }
+    }
+  }
+  test("un borde finito y un overflow persistente conservan su geometría", () => {
+    for (const expr of ["sqrt(x)", "0.01x^{0.0218}", "exp(x)", "x^1000"]) {
+      const vp = crearViewport([-12, 12], [-7, 7], 554, 320, 1);
+      const g = crearProveedor(construirObjeto(expr, "sin-polo")).geometria(vp, TOL_FINAL);
+      igual(g.asintotas.length, 0, `${expr}: no inventa una asíntota`);
+      if (expr === "sqrt(x)" || expr === "0.01x^{0.0218}") {
+        assert(g.ramas.every(r => Array.from(r.puntos).every((v, i) => i % 2 !== 0 || v >= 0)), "respeta el dominio");
+        assert(g.ramas.some(r => r.puntos[0] === 0 && r.puntos[1] === 0), "llega al extremo finito (0,0)");
+      }
+    }
+    const vp = crearViewport([0, 1500], [-7, 7], 554, 320, 1);
+    const g = crearProveedor(construirObjeto("exp(x) {x<=1000}", "overflow-acotado")).geometria(vp, TOL_FINAL);
+    igual(g.asintotas.length, 0, "el final de dominio tras un overflow tampoco es un polo");
+  });
+});
 
 // ════════════════════════════════════════════════
 // ════════════════════════════════════════════════
-// PARIDAD con el sampler LEGADO (`src/render/muestreoExplicito.ts`).
+// PARIDAD con el sampler LEGADO (`tests/referencia/muestreoExplicito.ts`).
 //
 // Qué se compara, y por qué se cambió (2026-07-22). Antes esta prueba exigía igualdad
 // VÉRTICE A VÉRTICE: mismo número de puntos y misma `x` exacta que la copia legada. Eso

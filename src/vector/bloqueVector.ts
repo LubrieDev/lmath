@@ -1,9 +1,15 @@
-// ─────────────────────────────────────────────
-// vector · Parser del bloque obs-vector (PURO)
-// ─────────────────────────────────────────────
+import { separarPar } from "./parVector";
+import { normalizarEntrada } from "../CAS/api-legado";
+import { insertarProductoImplicito } from "../engine/parsing/productoImplicito";
+import { leerRacionalConstante, racionales, type Expresion, type OpcionesExactas } from "../CAS/api";
+import { NOMBRE_VECTOR as NOMBRE, desnudarFlecha } from "./nombresVector";
+import { resolverOperacionesVectoriales, type DefinicionVectorial, type ConsultaVectorial,
+  type ExpresionVectorial, type IncidenciaVectorial, type CoordenadasVectoriales } from "./operacionesVector";
+type Racional = racionales.Racional;
+// Parser del bloque _vector (PURO)
 //
 // **Una línea = una expresión = una tarjeta.** El bloque no se configura: no tiene claves, ni
-// modos, ni capas que encender —la misma ausencia que sostiene a `obs-trig`, y por la misma
+// modos, ni capas que encender —la misma ausencia que sostiene a `_trig`, y por la misma
 // razón: sin sintaxis de opciones no hay dónde colgar la siguiente.
 //
 // Lo único que este parser decide es QUÉ ES cada línea, y lo decide por la forma en que está
@@ -27,7 +33,7 @@
 // `\frac{1}{2}`, `2\pi`, `\sqrt{2}`, `-3`.
 
 import { evaluarConstante } from "../CAS/api-legado";
-import { numeroATexto } from "../core/analysis/formatoNumero";
+import { numeroATexto } from "../engine/analysis/formatoNumero";
 
 /**
  * QUÉ es una línea con nombre. Se deduce de cómo está escrito el nombre (ver la cabecera), no de
@@ -37,6 +43,12 @@ export type Genero = "vector" | "punto" | "campo";
 
 /** Un par ordenado tal y como se escribió, más su valor si resultó ser numérico. */
 export interface Par {
+  /** Own computed expressions and checked rational provenance, never inferred
+   * from drawing coordinates. Written declarations keep their existing path. */
+  readonly componentesPropias?: readonly [Expresion, Expresion];
+  readonly racionalesExactas?: readonly [Racional, Racional];
+  /** A calculated approximation is not a fresh written rational literal. */
+  readonly procedenciaAproximada?: boolean;
   /** Las dos componentes, CRUDAS: es lo que se tipografía (`-y`, `\frac{1}{2}`). */
   readonly x: string;
   readonly y: string;
@@ -50,6 +62,11 @@ export interface Par {
 
 /** Una línea del bloque, ya interpretada. */
 export type Entrada =
+  | (CoordenadasVectoriales & {
+      readonly tipo: "coordenadas";
+      readonly nombre?: string;
+      readonly texto: string;
+    })
   | {
       readonly tipo: "declaracion";
       readonly genero: Genero;
@@ -67,6 +84,14 @@ export type Entrada =
       readonly par: Par;
     }
   | {
+      /** Explicitly requested sum, difference or rational scalar combination. */
+      readonly tipo: "operacion";
+      readonly nombre?: string;
+      readonly texto: string;
+      readonly arbol: ExpresionVectorial;
+      readonly par: Par;
+    }
+  | {
       /** Cualquier otra cosa. Se tipografía y ya está: el bloque no la interpreta. */
       readonly tipo: "libre";
       readonly texto: string;
@@ -74,17 +99,10 @@ export type Entrada =
 
 export interface BloqueVector {
   readonly entradas: readonly Entrada[];
+  readonly incidencias?: readonly IncidenciaVectorial[];
 }
 
 // ── Léxico ────────────────────────────────────────────────────────────────────────────────
-//
-// Un NOMBRE es una letra seguida de letras o dígitos, con un subíndice opcional (`v_1`, `v_{12}`)
-// y las primas que hagan falta (`u'`, `A''`). Es deliberadamente estrecho: todo lo que no encaje
-// cae a línea libre, que se pinta igual de bien y no obliga a inventar reglas para cada caso.
-const NOMBRE = /^[A-Za-z][A-Za-z0-9]*(?:_(?:\{[A-Za-z0-9+-]*\}|[A-Za-z0-9]))?'*$/;
-
-/** Los dos pares de delimitadores con los que se escribe un par ordenado. */
-const DELIMITADORES: ReadonlyArray<readonly [string, string]> = [["(", ")"], ["[", "]"]];
 
 /**
  * Evalúa UNA componente a número, o `null` si no lo es.
@@ -96,39 +114,7 @@ const DELIMITADORES: ReadonlyArray<readonly [string, string]> = [["(", ")"], ["[
  */
 export const evaluarComponente = evaluarConstante;
 
-/**
- * Divide `(a, b)` en sus dos componentes, o `null` si el texto no es un par ordenado.
- *
- * La coma se busca a NIVEL 0 y contando profundidad, no con una expresión regular: `(f(1,2), 3)`
- * tiene tres comas y solo una de ellas separa las componentes del par. Y el delimitador de
- * apertura tiene que envolver TODO el texto, para que `(1,2)+(3,4)` —que empieza y acaba como
- * haría falta— no se cuele como si fuera un par.
- */
-export function separarPar(texto: string): readonly [string, string] | null {
-  // `\left(`/`\right)` es tipografía, no estructura: se retira antes de mirar los delimitadores
-  // para que un par copiado de una fórmula LaTeX se lea igual que uno escrito a mano.
-  const s = texto.replace(/\\left|\\right/g, "").trim();
-  const par = DELIMITADORES.find(([a, b]) => s.startsWith(a) && s.endsWith(b));
-  if (!par || s.length < 4) return null;
-
-  let prof = 0;
-  let coma = -1;
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (c === "(" || c === "[" || c === "{") prof++;
-    else if (c === ")" || c === "]" || c === "}") {
-      // El delimitador inicial se cerró antes del final: no envuelve todo el texto.
-      if (--prof === 0 && i < s.length - 1) return null;
-    } else if (c === "," && prof === 1) {
-      if (coma !== -1) return null;      // tres componentes o más: no es un par del plano
-      coma = i;
-    }
-  }
-  if (coma === -1) return null;
-  const x = s.slice(1, coma).trim();
-  const y = s.slice(coma + 1, -1).trim();
-  return x && y ? [x, y] : null;
-}
+export { separarPar } from "./parVector";
 
 /** El par con sus componentes ya evaluadas (`valor` null si alguna no es un número). */
 function construirPar(x: string, y: string): Par {
@@ -141,17 +127,6 @@ function construirPar(x: string, y: string): Par {
 function generoDeNombre(nombre: string): Genero {
   return /^[A-Z]/.test(nombre) ? "punto" : "vector";
 }
-
-/**
- * La decoración de flecha alrededor de un nombre (`\vec{v}`, `\overrightarrow{AB}`), retirada.
- *
- * Se retira en vez de rechazarse porque quien la escribe está diciendo exactamente lo que el
- * bloque ya deduce: que eso es un vector. Es la misma convergencia que hace `leerExtremos` con
- * `AB` / `A->B` / `\vec{AB}` —una sola idea, varias formas de teclearla—, y evita el peor
- * resultado posible: que escribir la notación CORRECTA a mano sea justo lo que apague el bloque.
- */
-const desnudarFlecha = (s: string): string =>
-  s.replace(/^\\(?:vec|overrightarrow)\s*\{([^{}]*)\}$/, "$1").trim();
 
 /**
  * Lee el lado izquierdo de una declaración: `v`, `v_1`, `F(x,y)`, `\vec{v}`. Devuelve el nombre y
@@ -204,15 +179,24 @@ function leerExtremos(linea: string): readonly [string, string] | null {
  * el lector quiere ver: `\vec{AB} = (4, 2)`, no `(5-1, 4-2)`—; si alguno es simbólico se compone
  * la resta y se pinta tal cual, que sigue siendo cierta.
  *
- * El texto del número lo escribe `numeroATexto`, el mismo que redacta los paneles ⓘ: sin él,
- * `String(0.3-0.1)` dejaría `0.19999999999999998` a la vista de todo el mundo. El `valor` que se
- * dibuja sigue siendo la resta EXACTA en coma flotante; lo que se redondea es lo que se lee.
+ * Las coordenadas racionales se restan antes de proyectarlas a binary64. La
+ * tipografía decimal habitual solo se conserva si sus dígitos releídos dan
+ * exactamente esa diferencia. Las otras aproximaciones mantienen su procedencia.
  */
 function parDiferencia(desde: Par, hasta: Par): Par {
   if (desde.valor && hasta.valor) {
+    const a = parExacto(desde), b = parExacto(hasta);
+    if (a && b) {
+      const x = racionales.resta(b[0], a[0]), y = racionales.resta(b[1], a[1]);
+      const mostrar = (q: Racional): string => {
+        const candidata = numeroATexto(racionales.aNumero(q)), leida = racionales.desdeDecimal(candidata);
+        return leida && racionales.iguales(leida, q) ? candidata : racionales.aTexto(q);
+      };
+      return { x: mostrar(x), y: mostrar(y), valor: [racionales.aNumero(x), racionales.aNumero(y)] };
+    }
     const dx = hasta.valor[0] - desde.valor[0];
     const dy = hasta.valor[1] - desde.valor[1];
-    return { x: numeroATexto(dx), y: numeroATexto(dy), valor: [dx, dy] };
+    return { x: numeroATexto(dx), y: numeroATexto(dy), valor: [dx, dy], procedenciaAproximada: true };
   }
   return construirPar(`(${hasta.x})-(${desde.x})`, `(${hasta.y})-(${desde.y})`);
 }
@@ -225,27 +209,31 @@ function parDiferencia(desde: Par, hasta: Par): Par {
  * que el usuario tendría que recordar sin que nada en pantalla se la recuerde. Con las
  * declaraciones ya recogidas, resolver los extremos no depende de dónde estén escritos.
  */
-export function parsearBloqueVector(source: string): BloqueVector {
+export function parsearBloqueVector(source: string, opciones: OpcionesExactas = {}): BloqueVector {
   const lineas = source.split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== "");
 
   // ── 1ª pasada: las declaraciones (es lo único a lo que otra línea puede referirse) ──
   const puntos = new Map<string, Par>();
   const declarado: Array<{ indice: number; entrada: Entrada }> = [];
+  const definiciones: DefinicionVectorial[] = [];
   for (let i = 0; i < lineas.length; i++) {
     const corte = lineas[i].indexOf("=");
     if (corte < 0) continue;
     const cabeza = leerNombre(lineas[i].slice(0, corte));
     if (!cabeza) continue;
     const componentes = separarPar(lineas[i].slice(corte + 1));
-    if (!componentes) continue;
-
-    const par = construirPar(componentes[0], componentes[1]);
     // Con argumentos es un CAMPO, tenga el nombre la caja que tenga: `F(x,y)` y `f(x,y)` son
     // los dos una regla que asigna un vector a cada punto, no un vector ni un punto. Sin
     // argumentos manda la flecha escrita, y si no la hay, la caja de la primera letra.
     const genero: Genero = cabeza.parametros.length > 0 ? "campo"
       : cabeza.conFlecha ? "vector"
       : generoDeNombre(cabeza.nombre);
+    if (!componentes) {
+      definiciones.push({ indice:i, nombre:cabeza.nombre, genero, expresion:lineas[i].slice(corte+1) });
+      continue;
+    }
+    const par = construirPar(componentes[0], componentes[1]);
+    definiciones.push({ indice:i, nombre:cabeza.nombre, genero, par });
     if (genero === "punto") puntos.set(cabeza.nombre, par);
     declarado.push({
       indice: i,
@@ -256,6 +244,7 @@ export function parsearBloqueVector(source: string): BloqueVector {
   // ── 2ª pasada: el resto, ya con los puntos a la vista ──
   const porIndice = new Map(declarado.map((d) => [d.indice, d.entrada]));
   const entradas: Entrada[] = [];
+  const consultas: ConsultaVectorial[] = [];
   for (let i = 0; i < lineas.length; i++) {
     const yaLeida = porIndice.get(i);
     if (yaLeida) { entradas.push(yaLeida); continue; }
@@ -273,9 +262,22 @@ export function parsearBloqueVector(source: string): BloqueVector {
       continue;
     }
     entradas.push({ tipo: "libre", texto: lineas[i] });
+    const definicion = definiciones.find(d => d.indice === i);
+    if (definicion?.genero === "vector")
+      consultas.push({indice:i,nombre:definicion.nombre,texto:definicion.expresion??""});
+    else if (!lineas[i].includes("=")) consultas.push({indice:i,texto:lineas[i]});
   }
-
-  return { entradas };
+  const resueltas = resolverOperacionesVectoriales(definiciones, consultas, opciones);
+  for (const consulta of consultas) {
+    const relativa = resueltas.coordenadas.get(consulta.indice);
+    if (relativa) {
+      entradas[consulta.indice] = {tipo:"coordenadas",nombre:consulta.nombre,texto:consulta.texto,...relativa};
+      continue;
+    }
+    const calculada = resueltas.operaciones.get(consulta.indice);
+    if (calculada) entradas[consulta.indice] = {tipo:"operacion",nombre:consulta.nombre,texto:consulta.texto,...calculada};
+  }
+  return resueltas.incidencias.length ? {entradas,incidencias:resueltas.incidencias} : {entradas};
 }
 
 // ── Lo que el PLANO puede dibujar ─────────────────────────────────────────────────────────
@@ -286,6 +288,9 @@ export function parsearBloqueVector(source: string): BloqueVector {
 
 /** Una flecha: de dónde sale, adónde llega y con qué nombre se rotula. */
 export interface Flecha {
+  /** Suppress rational inference from internal approximate coordinates. */
+  readonly procedenciaAproximada?: boolean;
+  readonly componentesExactas?: readonly [Racional, Racional];
   readonly desde: readonly [number, number];
   readonly hasta: readonly [number, number];
   readonly etiqueta: string;
@@ -295,6 +300,8 @@ export interface Flecha {
 
 /** Un punto suelto: un disco con su nombre al lado. */
 export interface Marca {
+  readonly procedenciaAproximada?: boolean;
+  readonly coordenadasExactas?: readonly [Racional, Racional];
   readonly en: readonly [number, number];
   readonly etiqueta: string;
   readonly rol: number;
@@ -306,6 +313,16 @@ export interface DibujoVector {
 }
 
 const ORIGEN = [0, 0] as const;
+function parExacto(par: Par): readonly [Racional, Racional] | undefined {
+  if (par.racionalesExactas) return par.racionalesExactas;
+  if (par.componentesPropias) return undefined;
+  if (par.procedenciaAproximada) return undefined;
+  try {
+    const leer = (s: string) => leerRacionalConstante(insertarProductoImplicito(normalizarEntrada(s)));
+    const x = leer(par.x), y = leer(par.y);
+    return x && y ? [x, y] : undefined;
+  } catch { return undefined; }
+}
 
 /**
  * Las flechas y marcas de un bloque. Cada género se dibuja como lo que ES, y esa es toda la
@@ -323,22 +340,33 @@ export function dibujoDeBloque(bloque: BloqueVector): DibujoVector {
   const flechas: Flecha[] = [];
   const marcas: Marca[] = [];
   bloque.entradas.forEach((e, rol) => {
-    if (e.tipo === "libre") return;
+    if (e.tipo === "libre" || e.tipo === "coordenadas") return;
     if (e.tipo === "diferencia") {
       // La flecha entre puntos necesita, además del vector, SU ORIGEN: es lo único que la
       // distingue de la misma flecha dibujada desde (0,0).
       const desde = puntoDeclarado(bloque, e.desde);
       const hasta = puntoDeclarado(bloque, e.hasta);
       if (desde && hasta) {
-        flechas.push({ desde, hasta, etiqueta: `${e.desde}${e.hasta}`, rol });
+        const componentesExactas = parExacto(e.par);
+        flechas.push({ desde, hasta, componentesExactas, procedenciaAproximada: !componentesExactas, etiqueta: `${e.desde}${e.hasta}`, rol });
+      }
+      return;
+    }
+    if (e.tipo === "operacion") {
+      if (e.par.valor) {
+        const componentesExactas = parExacto(e.par);
+        flechas.push({desde:ORIGEN,hasta:e.par.valor,componentesExactas,
+          procedenciaAproximada:!componentesExactas,etiqueta:e.nombre??e.texto,rol});
       }
       return;
     }
     if (!e.par.valor) return;             // campo, o componentes que no son números
     if (e.genero === "vector") {
-      flechas.push({ desde: ORIGEN, hasta: e.par.valor, etiqueta: e.nombre, rol });
+      const componentesExactas = parExacto(e.par);
+      flechas.push({ desde: ORIGEN, hasta: e.par.valor, componentesExactas, procedenciaAproximada: !componentesExactas, etiqueta: e.nombre, rol });
     } else if (e.genero === "punto") {
-      marcas.push({ en: e.par.valor, etiqueta: e.nombre, rol });
+      const coordenadasExactas = parExacto(e.par);
+      marcas.push({ en: e.par.valor, coordenadasExactas, procedenciaAproximada: !coordenadasExactas, etiqueta: e.nombre, rol });
     }
   });
   return { flechas, marcas };

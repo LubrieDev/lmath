@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// trig · Valores exactos de los ángulos notables (PURO)
-// ─────────────────────────────────────────────
+// Valores exactos de los ángulos notables (PURO)
 //
 // El diferenciador del bloque: donde otros muestran `0.866`, aquí se lee `√3/2`. No hay CAS
 // detrás — es una TABLA canónica más una reducción al primer cuadrante.
@@ -72,8 +70,7 @@ const V = {
 /**
  * TABLA CANÓNICA: los notables del primer cuadrante, indexados por múltiplos de 15°
  * (0 → 0°, 1 → 15°, … 6 → 90°). Verificada numéricamente en la suite de pruebas: cada casilla
- * se evalúa y se compara con `Math.sin/cos/tan` a 1e-12, así que "confía en la tabla" es
- * "está probado".
+ * se evalúa y se compara con `Math.sin/cos/tan`.
  */
 const PRIMER_CUADRANTE: readonly RazonesExactas[] = [
   // 0°

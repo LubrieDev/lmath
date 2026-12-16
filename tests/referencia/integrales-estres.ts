@@ -1,0 +1,3 @@
+export const INTEGRAL_ESTRES_LOG_SIGNO = String.raw`\int_{1}^{5}\frac{\frac{e^{\cos{\left(x^{2}\right)}}\cdot\ln{\left(x^{3}+\sqrt{x}\right)\cdot\sin{\left(x^{4}+1\right)}}}{x^{-10}\left(6\pi^{\pi}\right)+\sqrt[100]{948^{e^{\pi}}}+e^{-\pi^{2}}}}{-\left(x^{3}\cdot\ln{\left(x^{2}+\pi\right)\cdot\sqrt[5]{x^{7}+e^{x}}}\right)}\,dx`;
+export const INTEGRANDO_ESTRES_ASCII = "(exp(cos(x^2))*log((x^3+sqrt(x))*sin(x^4+1),e)/(x^(-10)*(6*pi^pi)+nthRoot(948^(e^pi),100)+exp(-pi^2)))/(-(x^3*log((x^2+pi)*nthRoot(x^7+exp(x),5),e)))";
+export const INTEGRANDO_ESTRES_REAL = INTEGRANDO_ESTRES_ASCII.replace("sin(x^4+1)", "(2+sin(x^4+1))");

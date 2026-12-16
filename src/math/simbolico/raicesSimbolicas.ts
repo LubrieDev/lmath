@@ -1,11 +1,8 @@
-// ─────────────────────────────────────────────
-// simbólico · Forma cerrada de las raíces reales de un polinomio (PURO)
-// ─────────────────────────────────────────────
+// Forma cerrada de las raíces reales de un polinomio (PURO)
 //
 // `raicesReales` (polinomio.ts) encuentra TODAS las raíces reales y ninguna de más, y devuelve
-// la forma exacta solo cuando la raíz es racional. Este módulo recupera la que falta: la de las
-// raíces que viven en un cuerpo cuadrático, que se escriben `(7 − √13)/2` y hasta ahora se
-// enseñaban como `1.6972243622680054`.
+// la forma exacta solo cuando la raíz es racional. Este módulo recupera la de las raíces que
+// viven en un cuerpo cuadrático, que se escriben `(7 − √13)/2`.
 //
 // ── El procedimiento, y por qué es SOUND ──────────────────────────────────────────────────
 // Una raíz irracional de grado 2 nunca viene sola: si `p` tiene coeficientes racionales y

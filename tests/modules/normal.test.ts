@@ -20,15 +20,16 @@ import {
   type Expresion, aplicacion, constante, entero, esExacta, literal, opuesto,
   potencia, producto, simbolo, suma, cociente, resta,
 } from "../../src/CAS/nucleo/expresion";
-import { desdeTexto, numFlotante, textoN } from "../../src/CAS/nucleo/numero";
+import { desdeTexto, numFlotante } from "../../src/CAS/nucleo/numero";
 import { iguales } from "../../src/CAS/nucleo/igualdad";
 import { normalizar } from "../../src/CAS/normal/canonica";
 import { siempreDefinida } from "../../src/CAS/dominio/definicion";
+import { fichaDe } from "../../src/CAS/registro/catalogo";
 import { aMathjs, deMathjs } from "../../src/CAS/puente/mathjs";
-import { type Nodo } from "../../src/expr/nodo";
-import { compilarExpresion } from "../../src/evaluador";
-import { normalizarEntrada } from "../../src/parser";
-import { insertarProductoImplicito } from "../../src/core/parsing/productoImplicito";
+import { type Nodo } from "../../src/algebra/expr/nodo";
+import { compilarExpresion } from "../../src/algebra/evaluador";
+import { normalizarEntrada } from "../../src/algebra/parser";
+import { insertarProductoImplicito } from "../../src/engine/parsing/productoImplicito";
 import { ECUACIONES, EXPRESIONES } from "../oro/corpus";
 
 // ─────────────────────────────────────────────
@@ -58,6 +59,30 @@ function evaluar(e: Expresion, scope: Record<string, number>): number {
 /** Puntos de prueba: anodinos, más los enteros pequeños donde viven los ceros y los polos —que
  *  es justo donde una normalización descuidada cambia el dominio sin que nadie la vea—. */
 const PUNTOS = [-3, -2, -1, -0.5, 0, 0.5, 1, 2, 3, -7.3, -1.2, 0.4, 2.7, 5.8];
+
+describe("normal · gamma y factorial conservan sus polos", () => {
+  for (const nombre of ["gamma", "factorial"]) {
+    test(`${nombre} no permite cancelar una expresión de dominio parcial`, () => {
+      const f = aplicacion(nombre, [simbolo("x")]);
+      assert(!siempreDefinida(f), `${nombre} tiene polos reales`);
+      for (const original of [producto([entero(0), f]), resta(f, f)]) {
+        const normal = normalizar(original);
+        assert(!iguales(normal, entero(0)), "normalizar no rellena los polos con cero");
+        assert(!Number.isFinite(evaluar(normal, { x: -1 })), "x=-1 sigue fuera del dominio");
+        igual(evaluar(normal, { x: 3 }), 0, "en el dominio sí vale cero");
+      }
+    });
+  }
+  test("el catálogo reconoce los polos exactos y mantiene los valores regulares", () => {
+    const gamma = fichaDe("gamma")!.evaluar;
+    const factorial = fichaDe("factorial")!.evaluar;
+    for (const x of [0, -1, -2, -10]) assert(Number.isNaN(gamma([x])), `gamma(${x})`);
+    for (const x of [-1, -2, -10]) assert(Number.isNaN(factorial([x])), `${x}!`);
+    assert(Math.abs(gamma([5]) - 24) < 1e-10, "gamma(5)=24");
+    assert(Math.abs(gamma([0.5]) - Math.sqrt(Math.PI)) < 1e-10, "gamma(1/2)=sqrt(pi)");
+    assert(Math.abs(factorial([0]) - 1) < 1e-10, "0!=1");
+  });
+});
 
 /** ¿Coinciden dos expresiones en un punto, incluida su NO definición? */
 function coinciden(a: Expresion, b: Expresion, scope: Record<string, number>): boolean {

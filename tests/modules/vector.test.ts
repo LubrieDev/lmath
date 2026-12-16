@@ -224,9 +224,23 @@ describe("obs-vector · lo que se deduce del bloque (panel ⓘ)", () => {
     igual(analisis("v=(2,2)")?.vectores[0].modulo.exacto, "2√2", "con el factor fuera:");
   });
 
-  test("sin componentes enteras no se finge una forma cerrada", () => {
+  test("productos y áreas conservan las componentes racionales", () => {
+    const A = analisis("v=(1/2,1/3)\nw=(1/4,-1/2)");
+    igual(A?.vectores[0].modulo.exacto, "√13/6");
+    igual(A?.par?.escalar.exacto, "-1/24");
+    igual(A?.par?.determinante.exacto, "-1/3");
+    igual(A?.par?.areaTriangulo.exacto, "1/6");
+  });
+
+  test("distancia y punto medio no heredan ruido decimal", () => {
+    const A = analisis("A=(0.1,0.2)\nB=(0.3,0.4)");
+    igual(A?.puntos?.distancia.exacto, "√2/5");
+    igual(A?.puntos?.medioExacto?.join(","), "1/5,3/10");
+  });
+
+  test("las componentes decimales escritas conservan su módulo exacto", () => {
     const A = analisis("v=(0.5,1.3)");
-    igual(A?.vectores[0].modulo.exacto, null, "exacto:");
+    igual(A?.vectores[0].modulo.exacto, "√194/10", "exacto:");
     assert((A?.vectores[0].modulo.valor ?? 0) > 1.39, "pero el decimal sí está");
   });
 

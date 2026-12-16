@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────
-// mate · Camino NUMÉRICO: sistemas que no son polinómicos (PURO)
-// ─────────────────────────────────────────────
+// Camino NUMÉRICO: sistemas que no son polinómicos (PURO)
 //
 // Lo que resuelve `y = sin x` contra `y = x/2`: sistemas para los que no existe eliminación
 // algebraica y por tanto tampoco una respuesta exacta. Aquí no se promete lo que allí: se
@@ -24,9 +22,9 @@
 // doble (toca el eje sin cruzarlo) o dos más juntas que el paso: son las dos cosas que el camino
 // exacto sí garantiza y este no, y por eso el exacto va siempre primero.
 
-import { compilarFuncion } from "../evaluador";
-import { normalizarEntrada } from "../parser";
-import { insertarProductoImplicito } from "../core/parsing/productoImplicito";
+import { compilarFuncion } from "../algebra/evaluador";
+import { normalizarEntrada } from "../algebra/parser";
+import { insertarProductoImplicito } from "../engine/parsing/productoImplicito";
 
 /**
  * Intervalo que se explora, en x. **Es una constante, no la vista**: ahí está toda la gracia.
@@ -39,8 +37,8 @@ import { insertarProductoImplicito } from "../core/parsing/productoImplicito";
  */
 export const DOMINIO_X: readonly [number, number] = [-100, 100];
 
-/** Muestras del barrido. 40000 sobre 200 unidades = un paso de 0.005: por debajo de la
- *  resolución de cualquier pantalla, y unos pocos milisegundos de una función compilada. */
+/** Muestras del barrido sobre DOMINIO_X: un paso por debajo de la resolución de cualquier
+ *  pantalla, y unos pocos milisegundos de una función compilada. */
 const MUESTRAS = 40000;
 
 /** Una solución numérica. Nunca trae forma exacta: si la tuviera, la habría resuelto el otro
@@ -93,7 +91,7 @@ function formaExplicita(ecuacion: string): FormaExplicita | null {
   let aislada: "x" | "y";
   let otra: string;
   if (partes.length === 1) {
-    // Expresión suelta: en obs-graph significa `y = expr`.
+    // Expresión suelta: en _graph significa `y = expr`.
     aislada = "y";
     otra = partes[0];
   } else if (partes.length === 2) {

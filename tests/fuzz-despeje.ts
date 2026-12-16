@@ -18,11 +18,11 @@
 // CORRELACIONADAS, la convención de LaTeX). Se evalúa con `compilarExpresion` (mismo scope:
 // acot/asec/acsc, floor/ceil rápidas, pm=+u).
 
-import { despejarEcuaciones, despejarY } from "../src/despejar";
-import { normalizarEntrada } from "../src/parser";
-import { insertarProductoImplicito } from "../src/core/parsing/productoImplicito";
-import { expandirDobleSigno } from "../src/core/parsing/dobleSigno";
-import { compilarExpresion } from "../src/evaluador";
+import { despejarEcuaciones, despejarY } from "../src/solver/despejar";
+import { normalizarEntrada } from "../src/algebra/parser";
+import { insertarProductoImplicito } from "../src/engine/parsing/productoImplicito";
+import { expandirDobleSigno } from "../src/engine/parsing/dobleSigno";
+import { compilarExpresion } from "../src/algebra/evaluador";
 
 declare const process: { argv: string[]; exit(code: number): never; exitCode?: number };
 
@@ -329,9 +329,10 @@ for (const nombreGen of Object.keys(GENERADORES)) {
 // Tabla resumen.
 console.log("familia               total  completo   ok  UNSOUND  vacuo  error");
 console.log("─".repeat(70));
-let totalUnsound = 0;
+let totalUnsound = 0, totalErrores = 0;
 for (const [fam, s] of porFamilia) {
   totalUnsound += s.unsound;
+  totalErrores += s.error;
   const marca = s.unsound > 0 ? "  ⚠" : "";
   console.log(
     `${fam.padEnd(20)} ${String(s.total).padStart(6)} ${String(s.completo).padStart(9)} ` +
@@ -343,7 +344,7 @@ for (const [fam, s] of porFamilia) {
 // Detalle: por cada familia con fallos, la ecuación UNSOUND más corta + un (x,y,d).
 console.log(`\n${"═".repeat(70)}`);
 if (totalUnsound === 0) {
-  console.log("Sin fallos de soundness: toda despejada `completo:true` satisface la original.");
+  console.log("Sin contraejemplos en las comparaciones no vacuas; consultar parciales, vacuos y errores.");
 } else {
   console.log(`FALLOS DE SOUNDNESS (${totalUnsound}). Reproductor más corto por familia:\n`);
   for (const [fam, s] of porFamilia) {
@@ -356,4 +357,5 @@ if (totalUnsound === 0) {
   }
 }
 
-if (totalUnsound > 0) process.exitCode = 1;
+if (totalErrores > 0) console.log(`ERRORES DE EJECUCIÓN: ${totalErrores}`);
+if (totalUnsound > 0 || totalErrores > 0) process.exitCode = 1;

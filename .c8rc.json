@@ -1,0 +1,11 @@
+{
+  "all": true,
+  "src": ["."],
+  "include": ["src/**/*.ts", "main.ts"],
+  "exclude": ["**/*.d.ts"],
+  "extension": [".ts"],
+  "exclude-after-remap": true,
+  "reporter": ["text-summary", "html", "json-summary", "json", "lcovonly"],
+  "reports-dir": "coverage",
+  "temp-directory": "coverage/.v8"
+}

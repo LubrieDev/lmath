@@ -11,34 +11,31 @@
 
 import { describe, test, assert, igual, aprox } from "../runner";
 import { VP, TOL_FINAL, ce } from "./comun";
-import { crearViewport } from "../../src/core/scene/viewport-utils";
-import { TrazadorExplicitoAdaptativo } from "../../src/core/tracing/explicit/TrazadorExplicitoAdaptativo";
-import { TrazadorContinuacion } from "../../src/core/tracing/continuation/TrazadorContinuacion";
-import { DescubrimientoMuestreado } from "../../src/core/discovery/sampled/DescubrimientoMuestreado";
-import { ProveedorImplicitoSeparable } from "../../src/core/providers/ProveedorImplicitoSeparable";
+import { crearViewport } from "../../src/engine/scene/viewport-utils";
+import { TrazadorExplicitoAdaptativo } from "../../src/engine/tracing/explicit/TrazadorExplicitoAdaptativo";
+import { TrazadorContinuacion } from "../../src/engine/tracing/continuation/TrazadorContinuacion";
+import { DescubrimientoMuestreado } from "../../src/engine/discovery/sampled/DescubrimientoMuestreado";
+import { ProveedorImplicitoSeparable } from "../../src/engine/providers/ProveedorImplicitoSeparable";
 import {
   despejarRamas, tienePolos, separarTrigY, ramasMonomioY, localizarPolos,
-} from "../../src/core/analysis/separarImplicita";
-import { detectarPeriodos } from "../../src/core/analysis/periodicidadCampo";
-import { ProveedorImplicitoPeriodico } from "../../src/core/providers/ProveedorImplicitoPeriodico";
-import { yEnRamas } from "../../src/core/analysis/lecturaRama";
-import { trazar } from "../../src/tools/trazador";
-import { bloqueALatex } from "../../src/latex";
-import { construirObjeto } from "../../src/core/parsing/construirObjeto";
-import { insertarProductoImplicito } from "../../src/core/parsing/productoImplicito";
-import { crearProveedor, construirObjetosEscena } from "../../src/core/app/composicion";
-import { ProveedorExplicito } from "../../src/core/providers/ProveedorExplicito";
-import { ProveedorImplicitoRasterizado } from "../../src/core/providers/ProveedorImplicitoRasterizado";
-import { contornosMarchingSquares } from "../../src/core/tracing/raster/marchingSquares";
+} from "../../src/engine/analysis/separarImplicita";
+import { detectarPeriodos } from "../../src/engine/analysis/periodicidadCampo";
+import { ProveedorImplicitoPeriodico } from "../../src/engine/providers/ProveedorImplicitoPeriodico";
+import { bloqueALatex } from "../../src/algebra/latex";
+import { construirObjeto } from "../../src/engine/parsing/construirObjeto";
+import { insertarProductoImplicito } from "../../src/engine/parsing/productoImplicito";
+import { crearProveedor, construirObjetosEscena } from "../../src/engine/app/composicion";
+import { ProveedorImplicitoRasterizado } from "../../src/engine/providers/ProveedorImplicitoRasterizado";
+import { contornosMarchingSquares } from "../../src/engine/tracing/raster/marchingSquares";
 import type {
   CampoEscalar, Tolerancia, Rama, Geometria, ObjetoExplicito, ObjetoImplicito, ProveedorGeometria, Estilo,
-} from "../../src/core/contracts";
-import { interseccionesDeGeometrias, MAX_PUNTOS } from "../../src/core/analysis/interseccionesRamas";
-import { campoTranspuesto } from "../../src/core/analysis/separarImplicita";
-import { Escena } from "../../src/core/scene/Escena";
-import { Overlay } from "../../src/core/rendering/overlay/Overlay";
-import { RendererCanvas2D } from "../../src/core/rendering/RendererCanvas2D";
-import { Crosshair } from "../../src/core/rendering/Crosshair";
+} from "../../src/engine/contracts";
+import { interseccionesDeGeometrias, MAX_PUNTOS } from "../../src/engine/analysis/interseccionesRamas";
+import { campoTranspuesto } from "../../src/engine/analysis/separarImplicita";
+import { Escena } from "../../src/engine/scene/Escena";
+import { Overlay } from "../../src/engine/rendering/overlay/Overlay";
+import { RendererCanvas2D } from "../../src/engine/rendering/RendererCanvas2D";
+import { Crosshair } from "../../src/engine/rendering/Crosshair";
 
 // ════════════════════════════════════════════════
 // Consolidación implícita (Etapa 5): familias de curvas + límites de muestreo.

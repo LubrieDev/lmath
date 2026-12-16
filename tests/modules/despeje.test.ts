@@ -12,14 +12,14 @@
 // Se carga desde `tests/motor.test.ts`, que es quien imprime el resumen.
 
 import { describe, test, assert, igual, aprox } from "../runner";
-import { despejarEcuaciones } from "../../src/despejar";
-import { simplificarCondiciones } from "../../src/condiciones";
-import { simplificarEcuaciones } from "../../src/simplificar";
-import { derivadaLatex, derivarExpr } from "../../src/derivar";
-import { crearFuncionReal } from "../../src/core/fields/funcionRealMathjs";
-import { bloqueALatex, exprALatex } from "../../src/latex";
-import { compilarFuncion } from "../../src/evaluador";
-import { construirObjeto } from "../../src/core/parsing/construirObjeto";
+import { despejarEcuaciones } from "../../src/solver/despejar";
+import { simplificarCondiciones } from "../../src/solver/condiciones";
+import { simplificarEcuaciones } from "../../src/algebra/simplificar";
+import { derivadaLatex, derivarExpr } from "../../src/solver/derivar";
+import { crearFuncionReal } from "../../src/engine/fields/funcionRealMathjs";
+import { bloqueALatex, exprALatex } from "../../src/algebra/latex";
+import { compilarFuncion } from "../../src/algebra/evaluador";
+import { expandirDobleSigno } from "../../src/engine/parsing/dobleSigno";
 
 // ════════════════════════════════════════════════
 // Transformaciones del panel (strings re-parseables → LaTeX): Despejar y / Simplificar.
@@ -75,7 +75,7 @@ describe("Transformaciones del panel: Despejar y / Simplificar", () => {
     // La condición se reduce quitando el factor constante: `x/2 ≥ 0` ⇔ `x ≥ 0` (mismo conjunto).
     igual(despLatex("2|y| = x"), "y=\\pm \\frac{x}{2},\\quad x \\ge 0", "2|y|=x → y=±x/2, x≥0");
     // Con constante NEGATIVA la desigualdad se invierte: `−x/2 ≥ 0` ⇔ `x ≤ 0`.
-    igual(despLatex("2|y| = -x"), "y=\\pm \\frac{- x}{2},\\quad x \\le 0", "2|y|=−x → y=±(−x/2), x≤0");
+    igual(despLatex("2|y| = -x"), "y=\\pm\\left(-\\frac{x}{2}\\right),\\quad x \\le 0", "2|y|=−x → y=±(−x/2), x≤0");
     igual(despLatex("|y|^{2} = x"), "y=\\pm \\sqrt{x},\\quad x \\ge 0", "|y|²=x → y=±√x, x≥0");
     // El argumento del ± con una SUMA necesita paréntesis: `\pm x-1` se leería `(\pm x)-1`.
     igual(despLatex("|y| = x - 1"), "y=\\pm\\left( x-1\\right),\\quad x \\ge 1", "|y|=x−1 → y=±(x−1), x≥1");
@@ -166,9 +166,11 @@ describe("Transformaciones del panel: Despejar y / Simplificar", () => {
       const D = Math.pow(x * x + y * y, 2) - 2 * (x * x - y * y);
       aprox(D, 0, 1e-9, `(x²+y²)²−2(x²−y²)=0 en x=${x}`);
     }
-    // Bicuadrática con DOS ramas reales → forma compacta anidada `±√(±√disc − p)`, correcta.
+    // The two signs are independent: a repeated pm would silently lose -2, +1.
     const dos = despejarEcuaciones(["y^4 - 5*y^2 + 4 = 0"])[0];
-    assert(/pm\(sqrt\(pm\(/.test(dos), `dos ramas → ± anidado: ${dos}`);
+    const soluciones = expandirDobleSigno(dos.replace(/^y\s*=\s*/, ""))
+      .map(s => crearFuncionReal(s).eval(0)).sort((a,b) => a-b);
+    igual(soluciones.join(","), "-2,-1,1,2", "las cuatro raíces reales, sin correlacionar signos");
     // Sin solución real → no se fuerza el despeje (queda la forma implícita).
     assert(!/pm|sqrt/.test(despejarEcuaciones(["y^4 + y^2 + 1 = 0"])[0]),
       "y⁴+y²+1=0 (sin raíz real) no se despeja");
@@ -281,7 +283,7 @@ describe("Transformaciones del panel: Despejar y / Simplificar", () => {
     igual(simpLatex("x/2 + x/3"), "f(x)=\\frac{5x}{6}", "combina fracciones: x/2+x/3 → 5x/6");
     igual(simpLatex("2x/6"), "f(x)=\\frac{x}{3}", "reduce: 2x/6 → x/3");
     igual(simpLatex("100x/25"), "f(x)=4x", "reduce a entero: 100x/25 → 4x");
-    igual(simpLatex("-x/3 - x/3"), "f(x)=\\frac{-2x}{3}", "negativo: -x/3-x/3 → -2x/3 (num con signo)");
+    igual(simpLatex("-x/3 - x/3"), "f(x)=-\\frac{2x}{3}", "negativo: signo delante de la fracción");
     igual(simpLatex("(x+2)/2"), "f(x)=\\frac{x}{2}+1", "distribuye: (x+2)/2 → x/2 + 1");
     igual(simpLatex("1/2 + 1/2"), "f(x)=1", "constantes: 1/2+1/2 → 1");
     igual(simpLatex("sin(x)/2"), "f(x)=\\frac{\\sin x}{2}", "función/constante intacta: sin(x)/2");
@@ -352,10 +354,9 @@ describe("Transformaciones del panel: Despejar y / Simplificar", () => {
     igual(simpLatex("x^{5/64}"), "f(x)=x^{\\frac{5}{64}}", "índice 64: potencia, no radical");
     igual(simpLatex("x^{7/32}"), "f(x)=x^{\\frac{7}{32}}", "índice 32: ídem");
     igual(simpLatex("x^{5/9}"), "f(x)=\\sqrt[9]{x^{5}}", "índice IMPAR: se queda radical");
-    // Índice PAR con exponente PAR: `⁴√(x⁶)` vale |x|^{3/2} y es positiva en todo su dominio;
-    // sacar el factor daría `x·⁴√(x²)`, negativa en x<0. El valor absoluto que lleva dentro
-    // la raíz de índice par se perdería, así que no se toca.
-    igual(simpLatex("x^{6/4}"), "f(x)=\\sqrt[4]{x^{6}}", "índice par con exponente par: intacto");
+    // Reducir 6/4 a 3/2 primero: x^(3/2) solo existe para x>=0.
+    // La antigua raíz cuarta de x^6 inventaba la rama negativa.
+    igual(simpLatex("x^{6/4}"), "f(x)=x\\sqrt{x}", "exponente reducido antes del radical");
   });
 
   test("Radicales: el exponente IRRACIONAL se queda como potencia", () => {
@@ -490,7 +491,7 @@ describe("Transformaciones del panel: Despejar y / Simplificar", () => {
       "y^{0.5637}=x → y=x^{1/0.5637}");
     // Coeficiente irracional: el panel del despeje era el único de los cuatro que no
     // recuperaba la forma exacta y mostraba `y = 0.22360679774997896x`.
-    igual(despLatex("sqrt(20)*y = x"), "y=\\frac{\\sqrt{5}}{10}x", "√20·y=x → y=(√5/10)x, no 0.2236…");
+    igual(despLatex("sqrt(20)*y = x"), "y=\\frac{x\\sqrt{5}}{10}", "√20·y=x → y=(√5/10)x, no 0.2236…");
   });
 
   test("Despejar: coeficiente FRACCIONARIO y reducción (y/2=x → y=2x, no y=x2)", () => {
@@ -501,7 +502,7 @@ describe("Transformaciones del panel: Despejar y / Simplificar", () => {
     igual(despLatex("-y/2 = x"), "y=-2x", "-y/2=x → y=-2x (menos en la y)");
     igual(despLatex("2y/3 = x"), "y=\\frac{3x}{2}", "2y/3=x → y=3x/2");
     igual(despLatex("4y = 2x"), "y=\\frac{x}{2}", "reduce: 4y=2x → y=x/2 (¡no 2x/4!)");
-    igual(despLatex("-2y = x"), "y=\\frac{- x}{2}", "coef negativo: -2y=x → y=-x/2 (no x/-2)");
+    igual(despLatex("-2y = x"), "y=-\\frac{x}{2}", "coef negativo: -2y=x → y=-x/2 (no x/-2)");
     igual(despLatex("2y = x"), "y=\\frac{x}{2}", "2y=x → y=x/2");
     igual(despLatex("x*y = 6"), "y=\\frac{6}{x}", "coef simbólico intacto: xy=6 → y=6/x");
     // Coeficiente ±1 (forma canónica directa) SIN cambios de regresión.
@@ -512,14 +513,14 @@ describe("Transformaciones del panel: Despejar y / Simplificar", () => {
   test("Derivada (obs-derivate): fracción ÚNICA, no anidada (d/dx √x → 1/(2√x))", () => {
     // El bug reportado: `derivative` serializa `d/dx √x` como `(1/2)/√x` → fracción
     // ANIDADA `\frac{\frac{1}{2}}{\sqrt{x}}`. `racionalizarFracciones` la colapsa.
-    igual(derivadaLatex(["sqrt(x)"]), "f'\\left(x\\right) = \\frac{1}{2\\sqrt{x}}",
+    igual(derivadaLatex(["sqrt(x)"]), "f'\\left(x\\right) = \\frac{1}{2\\sqrt{x}}\\quad\\text{si }x > 0",
       "d/dx √x → 1/(2√x), no fracción anidada");
-    igual(derivadaLatex(["sqrt(x)/2"]), "f'\\left(x\\right) = \\frac{1}{4\\sqrt{x}}",
+    igual(derivadaLatex(["sqrt(x)/2"]), "f'\\left(x\\right) = \\frac{1}{4\\sqrt{x}}\\quad\\text{si }x > 0",
       "d/dx √x/2 → 1/(4√x)");
-    igual(derivadaLatex(["3*sqrt(x)"]), "f'\\left(x\\right) = \\frac{3}{2\\sqrt{x}}",
+    igual(derivadaLatex(["3*sqrt(x)"]), "f'\\left(x\\right) = \\frac{3}{2\\sqrt{x}}\\quad\\text{si }x > 0",
       "d/dx 3√x → 3/(2√x)");
     // Regresión: derivadas SIN fracción decimal quedan como las da mathjs (menos fuera).
-    igual(derivadaLatex(["1/x"]), "f'\\left(x\\right) = -\\frac{1}{x^{2}}",
+    igual(derivadaLatex(["1/x"]), "f'\\left(x\\right) = -\\frac{1}{x^{2}}\\quad\\text{si }x \\ne 0",
       "d/dx 1/x → -1/x² (menos FUERA, sin tocar)");
     igual(derivadaLatex(["x^2"]), "f'\\left(x\\right) = 2x", "d/dx x² → 2x (intacta)");
     igual(derivadaLatex(["sin(x)"]), "f'\\left(x\\right) = \\cos x", "d/dx sin x → cos x");
@@ -532,19 +533,19 @@ describe("Transformaciones del panel: Despejar y / Simplificar", () => {
     // en una sola fracción. Solo se adopta si es numéricamente EQUIVALENTE a la cruda
     // (mismos valores y mismo dominio en la muestra) y más corta.
     igual(derivadaLatex(["atan(sqrt(x+1)/(x^2+1))"]),
-      "f'\\left(x\\right) = \\frac{-3x^{2}-4x+1}{2\\sqrt{x+1}\\left( x+1+{\\left(x^{2}+1\\right)}^{2}\\right)}",
+      "f'\\left(x\\right) = \\frac{-3x^{2}-4x+1}{2\\sqrt{x+1}\\left[ x+1+{\\left(x^{2}+1\\right)}^{2}\\right]}\\quad\\text{si }\\left(1+x\\right) > 0",
       "derivada de arctan compuesta → una sola fracción compacta");
     // Cociente: fracción combinada con el denominador al cuadrado (regla del cociente).
     igual(derivadaLatex(["x/(x^2+1)"]),
-      "f'\\left(x\\right) = \\frac{1-x^{2}}{{\\left(x^{2}+1\\right)}^{2}}",
+      "f'\\left(x\\right) = \\frac{-x^{2}+1}{{\\left(x^{2}+1\\right)}^{2}}",
       "d/dx x/(x²+1) → (1−x²)/(x²+1)²");
     // Fracción anidada del cociente: (2x − x²/(x+1))/(x+1) → (x²+2x)/(x+1)².
     igual(derivadaLatex(["x^2/(x+1)"]),
-      "f'\\left(x\\right) = \\frac{x^{2}+2x}{{\\left( x+1\\right)}^{2}}",
+      "f'\\left(x\\right) = \\frac{x^{2}+2x}{{\\left( x+1\\right)}^{2}}\\quad\\text{si }\\left(1+x\\right) \\ne 0",
       "d/dx x²/(x+1): fracción anidada colapsada");
     // Las derivadas ya compactas quedan INTACTAS (la candidata no es más corta).
     igual(derivadaLatex(["x^2"]), "f'\\left(x\\right) = 2x", "2x intacta");
-    igual(derivadaLatex(["1/x^2"]), "f'\\left(x\\right) = -\\frac{2}{x^{3}}", "-2/x³ intacta");
+    igual(derivadaLatex(["1/x^2"]), "f'\\left(x\\right) = -\\frac{2}{x^{3}}\\quad\\text{si }x \\ne 0", "-2/x³ conserva su exclusión");
   });
 
   test("Derivada (obs-derivate): producto DISTRIBUIDO en vez de fracción de fracciones", () => {
@@ -553,14 +554,14 @@ describe("Transformaciones del panel: Despejar y / Simplificar", () => {
     // aplica la regla del producto por términos y limpia cada uno por separado, dando términos
     // PLANOS (menos anidamiento de fracciones), que `simplificarDerivada` prefiere.
     igual(derivadaLatex(["arccot(x^2)*sqrt(x)"]),
-      "f'\\left(x\\right) = \\frac{\\operatorname{arccot}\\left(x^{2}\\right)}{2\\sqrt{x}}-\\frac{2x\\sqrt{x}}{x^{4}+1}",
+      "f'\\left(x\\right) = \\frac{\\operatorname{arccot}\\left(x^{2}\\right)}{2\\sqrt{x}}-\\frac{2x\\sqrt{x}}{x^{4}+1}\\quad\\text{si }x > 0",
       "arccot(x²)·√x → términos planos, no fracción de fracciones");
     // La regla del producto también compacta lo que se cancela: d/dx(x·ln x) = ln x + 1.
     igual(derivarExpr("x*ln(x)"), "log(x, e) + 1", "d/dx(x·ln x) = ln x + 1");
     // Un cociente NO se reparte (sería la regla del cociente, que mathjs ya combina bien):
     // se conserva la fracción única del test anterior.
     igual(derivadaLatex(["x/(x^2+1)"]),
-      "f'\\left(x\\right) = \\frac{1-x^{2}}{{\\left(x^{2}+1\\right)}^{2}}",
+      "f'\\left(x\\right) = \\frac{-x^{2}+1}{{\\left(x^{2}+1\\right)}^{2}}",
       "cociente: sigue en fracción única (no se distribuye)");
   });
 

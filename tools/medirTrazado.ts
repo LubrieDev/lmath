@@ -26,10 +26,10 @@
 //
 // NB Windows: `node`, no `npm run medir -- …` (cmd.exe corrompe ^ y paréntesis).
 
-import { TrazadorExplicitoAdaptativo } from "../src/core/tracing/explicit/TrazadorExplicitoAdaptativo";
-import { crearFuncionReal } from "../src/core/fields/funcionRealMathjs";
-import { crearViewport } from "../src/core/scene/viewport-utils";
-import type { Rama, Viewport } from "../src/core/contracts";
+import { TrazadorExplicitoAdaptativo } from "../src/engine/tracing/explicit/TrazadorExplicitoAdaptativo";
+import { crearFuncionReal } from "../src/engine/fields/funcionRealMathjs";
+import { crearViewport } from "../src/engine/scene/viewport-utils";
+import type { Rama, Viewport } from "../src/engine/contracts";
 
 const PLUMA = 2;                          // `grosorPx` real del trazo
 const MARGEN = Math.ceil(PLUMA / 2) + 1;  // radio de pluma + 1 px de antialias
