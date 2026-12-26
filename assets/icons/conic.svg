@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Conic</title>
+  <path d="M3.8,12A10.2,7.2 0 1,0 24.2,12A10.2,7.2 0 1,0 3.8,12Z"/>
+  <path fill="currentColor" d="M8.2,12A1,1 0 1,0 10.2,12A1,1 0 1,0 8.2,12Z"/>
+  <path fill="currentColor" d="M17.8,12A1,1 0 1,0 19.8,12A1,1 0 1,0 17.8,12Z"/>
+</svg>

@@ -733,8 +733,9 @@ The definite-integral panel uses an additional host presentation worker, built
 from [worker.ts](../../src/host/cas/worker.ts) and embedded in `main.js`.
 It consumes the public CAS facades; the mathematical kernel acquires no host
 dependency. [The scheduler](../../src/host/cas/planificador.ts) reuses the generic
-`ServicioSimbolicoWorker` transport, with two execution slots, at most 32 admitted
-clients and a two-second deadline including FIFO queue time. Its host request is
+`ServicioSimbolicoWorker` transport, with two execution slots and a FIFO
+queue. Blocks are never refused, since each one holds at most one request, and the safety deadline
+covers the run but not the wait behind other blocks. Its host request is
 distinct from the forty-two typed mathematical jobs below. Compatibility formula
 presentation and numerical area computation run in the worker too.
 

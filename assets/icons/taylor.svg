@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Taylor polynomial</title>
+  <path d="M4.5,10.77C5.5,9.71 6.5,8.19 7.5,7C8.5,5.8 9.5,5 10.5,5C11.9,5 13.3,6.67 14.7,8.53C16.13,10.44 17.57,12.2 19,12.2C20.5,12.2 22,10.26 23.5,8.27"/>
+  <path d="M4.2,20Q10.5,-10 16.8,20"/>
+  <path fill="currentColor" d="M9.5,5A1,1 0 1,0 11.5,5A1,1 0 1,0 9.5,5Z"/>
+</svg>

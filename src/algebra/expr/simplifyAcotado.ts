@@ -83,7 +83,7 @@ export function dentroDePresupuesto(m: MedidaSimplify): boolean {
 
 /**
  * Observador opcional de cada llamada (medida, si se simplificó, ms). Solo lo instalan las
- * sondas de calibración (`tmp/riesgo`); en producción es null y no se mide ningún tiempo.
+ * sondas de calibración; en producción es null y no se mide ningún tiempo.
  */
 export const observadorSimplify: { f: ((m: MedidaSimplify, simplificada: boolean, ms: number, nodo: MathNode) => void) | null } = { f: null };
 

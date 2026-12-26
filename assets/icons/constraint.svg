@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Constrained extrema</title>
+  <path d="M3.5,18C3.5,-1.5 24.5,-1.5 24.5,18C20,21.5 8,21.5 3.5,18Z"/>
+  <path d="M4.6,12.6C6.56,10.2 8.53,9 10.24,9C14.15,9 13.85,15 17.76,15C19.47,15 21.44,13.8 23.4,12"/>
+  <path fill="currentColor" d="M9.24,9A1,1 0 1,0 11.24,9A1,1 0 1,0 9.24,9Z"/>
+  <path fill="currentColor" d="M16.76,15A1,1 0 1,0 18.76,15A1,1 0 1,0 16.76,15Z"/>
+</svg>

@@ -81,12 +81,12 @@ describe("Derivada · restricciones del original tras simplificar", () => {
   });
   test("la fórmula publicada incluye la exclusión de la curva", () => {
     const tex=derivadaLatex(["x^2/x"]);
-    assert(tex.includes(String.raw`x \ne 0`) && !tex.includes("dom"),tex);
+    assert(tex.includes(String.raw`x\ne 0`) && !tex.includes("dom"),tex);
     const d=derivarExpr("x^2/x")!;
     assert(ecuacionALatex(`y=${d}`).includes(String.raw`x \ne 0`),"misma condición en una ecuación");
     // The certified differentiator states a sufficient open domain. It does
     // not claim a two-sided derivative at the original's boundary x=0.
-    assert(derivadaLatex(["sqrt(x)^2"]).includes(String.raw`x > 0`),"abierto real visible");
+    assert(derivadaLatex(["sqrt(x)^2"]).includes(String.raw`x> 0`),"abierto real visible");
   });
   test("evaluadores general y nativo conservan las mismas restricciones", () => {
     for(const s of ["x^2/x","0*sqrt(x)","log(x)/log(x)","floor(x^2/x)"]) {
@@ -235,4 +235,19 @@ describe("Derivada · funciones parciales y procedencia de exponentes", () => {
       aprox(f(x) as number,diferencia,1e-9,`x=${x}`);
     }
   });
+});
+
+describe("derivada · tangentes y secantes de un número", () => {
+  const G = Math.PI / 180;
+  for (const [fuente, x, esperado] of [
+    ["x*tan(2)", 1.3, Math.tan(2 * G)], ["x*sec(1+1)", 1.3, 1 / Math.cos(2)], ["x*cot(2)", 1.3, 1 / Math.tan(2 * G)],
+    ["x*csc(pi/5)", 1.3, 1 / Math.sin(Math.PI / 5)], ["x+tan(2)", 1.3, 1], ["x^2*tan(sqrt(2))", 1.3, 2.6 * Math.tan(Math.SQRT2)],
+    ["tan(2)/x", 1.3, -Math.tan(2 * G) / 1.69], ["x*sec(pi/2+1/1000000)", 1.3, 1 / Math.cos(Math.PI / 2 + 1e-6)],
+  ] as const) test(fuente, () => {
+    const d = derivarExpr(fuente);
+    assert(d !== null, "tiene derivada");
+    aprox(Number(compilarExpresion(normalizarEntrada(d!))({ x })), esperado, 1e-6 * (1 + Math.abs(esperado)));
+  });
+  for (const fuente of ["x*tan(90)", "x*tan(pi/2)", "x*sec(pi/2)", "x*csc(0)", "x*cot(180)", "x*tan(ln(-2))"])
+    test(`${fuente} no existe y no tiene derivada`, () => igual(derivarExpr(fuente), null));
 });

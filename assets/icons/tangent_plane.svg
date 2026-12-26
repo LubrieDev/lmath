@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Tangent plane</title>
+  <path d="M9.5,3.5H24.5L18.5,12.8H3.5Z"/>
+  <path d="M5,20.5C5,4.1 23,4.1 23,20.5"/>
+  <path fill="currentColor" d="M13,8.2A1,1 0 1,0 15,8.2A1,1 0 1,0 13,8.2Z"/>
+</svg>

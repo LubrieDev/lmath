@@ -41,6 +41,10 @@ export const DOMINIO_X: readonly [number, number] = [-100, 100];
  *  pantalla, y unos pocos milisegundos de una función compilada. */
 const MUESTRAS = 40000;
 
+/** Con valores así, `e^x` y `e^x+1` son el mismo número: una resta nula no prueba un cruce. */
+const ENORME = 1e9;
+const soloRedondeo = (resta: number, talla: number): boolean => Math.abs(resta) <= 4e-15 * talla;
+
 /** Una solución numérica. Nunca trae forma exacta: si la tuviera, la habría resuelto el otro
  *  camino. */
 export interface SolucionNumerica {
@@ -173,7 +177,7 @@ function pulir(h: (x: number) => number, x0: number): number {
  * diferencian en cuál es esa variable y en cómo se reconstruye el punto. Compartir el barrido
  * hace que las tres tengan exactamente las mismas garantías.
  */
-function raicesDe(h: (t: number) => number): number[] {
+function raicesDe(h: (t: number) => number, talla: (t: number) => number): number[] {
   const [t0, t1] = DOMINIO_X;
   const paso = (t1 - t0) / MUESTRAS;
 
@@ -196,7 +200,7 @@ function raicesDe(h: (t: number) => number): number[] {
   const out: number[] = [];
   for (const cruda of crudas) {
     const t = pulir(h, cruda);
-    if (!Number.isFinite(t)) continue;
+    if (!Number.isFinite(t) || (talla(t) > ENORME && [t - paso, t, t + paso].every((s) => soloRedondeo(h(s), talla(s))))) continue;
     // Deduplicado: dos cruces separados por menos que el paso son el mismo punto encontrado dos
     // veces (una tangencia que roza el eje y vuelve).
     if (out.some((p) => Math.abs(p - t) <= 10 * paso)) continue;
@@ -241,7 +245,7 @@ export function resolverNumerico(
     const h = (t: number): number => a.f(t) - b.f(t);
     const variable = a.aislada === "y" ? "x" : "y";
     const puntos: SolucionNumerica[] = [];
-    for (const t of raicesDe(h)) {
+    for (const t of raicesDe(h, (s) => Math.max(Math.abs(a.f(s)), Math.abs(b.f(s))))) {
       const otro = a.f(t);
       if (!Number.isFinite(otro)) continue;
       puntos.push(a.aislada === "y" ? { x: t, y: otro } : { x: otro, y: t });
@@ -256,7 +260,7 @@ export function resolverNumerico(
   const explX = a.aislada === "x" ? a : b;      // x = g(y)
   const h = (y: number): number => explY.f(explX.f(y)) - y;
   const puntos: SolucionNumerica[] = [];
-  for (const y of raicesDe(h)) {
+  for (const y of raicesDe(h, Math.abs)) {
     const x = explX.f(y);
     if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
     puntos.push({ x, y });

@@ -137,7 +137,7 @@ describe("M6 · derivación escalar productiva exacta", () => {
   test("el panel declara el abierto certificado y actualiza el exponente sin reutilizar otra curva", () => {
     for (const k of [1.01, 1.2, -0.75, 1.01]) {
       const s = `x^(${k})`, d = derivarExpr(s)!;
-      assert(d !== null && derivadaLatex([s]).includes("x > 0"), "condición visible");
+      assert(d !== null && derivadaLatex([s]).includes("x> 0"), "condición visible");
       aprox(f(d)(2) as number, k * 2 ** (k - 1), 1e-12);
       assert(!Number.isFinite(f(d)(-1)), "rama negativa excluida");
     }

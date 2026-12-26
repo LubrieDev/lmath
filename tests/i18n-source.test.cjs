@@ -10,7 +10,9 @@ function contrato(idioma) {
   const fuente = ts.createSourceFile(archivo, readFileSync(archivo, 'utf8'), ts.ScriptTarget.Latest, true);
   const funciones = {};
   function visitar(nodo, ruta = []) {
-    if (ts.isPropertyAssignment(nodo)) {
+    if (ts.isVariableDeclaration(nodo) && nodo.initializer && ts.isArrowFunction(nodo.initializer)) {
+      visitar(nodo.initializer.body, ruta);
+    } else if (ts.isPropertyAssignment(nodo)) {
       visitar(nodo.initializer, [...ruta, nodo.name.text]);
     } else if (ts.isArrowFunction(nodo)) {
       const placeholders = [];
@@ -35,7 +37,7 @@ const base = contrato('en');
 for (const idioma of ['es', 'pt', 'de', 'zh-CN', 'hi', 'ru', 'id', 'ja', 'ko', 'fr', 'ar', 'it', 'tr']) {
   test(`${idioma}: parámetros y expresiones de interpolación coinciden con el catálogo base`, () => {
     const traducido = contrato(idioma);
-    assert.ok(Object.keys(base).length > 0, 'La extracción debe encontrar funciones');
+    assert.ok(Object.keys(base).length > 50, 'La extracción debe encontrar funciones');
     assert.deepEqual(Object.keys(traducido).sort(), Object.keys(base).sort());
     for (const ruta of Object.keys(base)) {
       assert.deepEqual(traducido[ruta], base[ruta], `${idioma}.${ruta}`);

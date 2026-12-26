@@ -24,7 +24,6 @@ import { aMathjs } from "../puente/mathjs";
 import {
   type EcuacionPolinomica, type Fraccion, fraccionDe, polinomicaDeFracciones,
 } from "../../math/extraerNodo";
-import { type Polinomio2, normalizar2 } from "../../math/polinomio2";
 
 export type { EcuacionPolinomica };
 
@@ -56,20 +55,6 @@ export function ecuacionPolinomicaDe(izq: Expresion, der: Expresion): EcuacionPo
   return b === null ? null : polinomicaDeFracciones(a, b);
 }
 
-/**
- * La expresión como POLINOMIO (denominador 1), o `null` si tiene denominador o no es polinómica.
- *
- * Distinto de `fraccionDeExpresion`: aquí `1/x` es `null`, porque quien pide un polinomio no
- * puede hacer nada con una fracción y prefiere enterarse.
- */
-export function polinomio2De(e: Expresion): Polinomio2 | null {
-  const f = fraccionDeExpresion(e);
-  if (f === null) return null;
-  const den = normalizar2(f.den);
-  // Denominador constante 1: el único caso en que la fracción ES un polinomio.
-  const esUno = den.length === 1 && den[0].length === 1 && den[0][0].n === 1n && den[0][0].d === 1n;
-  return esUno ? normalizar2(f.num) : null;
-}
 
 /** `expr = 0` como polinomio, que es lo que pide un buscador de raíces. Pasa por el mismo camino
  *  que cualquier otra ecuación: no hay un atajo aparte que pudiera desviarse del general. */

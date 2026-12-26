@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Factorize over the reals</title>
+  <path d="M4.3,4Q1.9,12 4.3,20 M8.5,4Q10.9,12 8.5,20"/>
+  <path d="M13.6,4Q10.6,12 13.6,20 M23.4,4Q26.4,12 23.4,20"/>
+  <path d="M14.6,12.6L16.6,16.6L18.3,7.8H22.2"/>
+  <path fill="currentColor" d="M5.8,12A0.6,0.6 0 1,0 7,12A0.6,0.6 0 1,0 5.8,12Z"/>
+</svg>

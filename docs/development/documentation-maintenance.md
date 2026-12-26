@@ -60,8 +60,6 @@ does not implement that preparation.
 Keep maintained prose and filenames in English. Preserve Spanish identifiers,
 literal input, translated UI labels and historical quotations. Third-party font
 license/readme text is upstream material and should retain its license wording.
-The root temporary symbolic plan remains a labeled local record, not a source of
-current public contracts.
 
 ## Separate measurements from promises
 

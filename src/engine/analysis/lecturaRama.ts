@@ -303,3 +303,20 @@ export function yEnRamas(ramas: readonly Rama[], worldX: number): number | null 
   }
   return null;
 }
+
+/** Distancia en píxeles de (px, py) a la polilínea más cercana. */
+export function distanciaARamas(ramas: readonly Rama[], px: number, py: number, vp: Viewport): number {
+  const kx = vp.anchoPx / (vp.domX[1] - vp.domX[0]), ky = vp.altoPx / (vp.domY[1] - vp.domY[0]);
+  let mejor = Infinity;
+  for (const { puntos } of ramas) {
+    for (let i = 0; i + 3 < puntos.length; i += 2) {
+      const ax = (puntos[i] - vp.domX[0]) * kx - px, ay = (vp.domY[1] - puntos[i + 1]) * ky - py;
+      const bx = (puntos[i + 2] - vp.domX[0]) * kx - px, by = (vp.domY[1] - puntos[i + 3]) * ky - py;
+      const dx = bx - ax, dy = by - ay, largo = dx * dx + dy * dy;
+      const s = largo === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / largo));
+      const d = Math.hypot(ax + s * dx, ay + s * dy);
+      if (d < mejor) mejor = d;
+    }
+  }
+  return mejor;
+}

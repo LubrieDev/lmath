@@ -12,7 +12,8 @@ import { estiloBotonPanel, estiloBotonOpciones } from "./estilos";
 import { ponerTooltip, crearBotonOpciones, iconoBotonOpciones, montarEtiquetaMath } from "./controles";
 import { montarCajaMandos } from "./deslizador";
 import { montarIcono } from "./controles";
-import { baseAutomatica } from "../analysis/transformaciones";
+import { baseAutomatica, salvoDesigualdades } from "../analysis/transformaciones";
+import { leerDesigualdad } from "../../engine/parsing/desigualdad";
 import { prepararPresentacionParametros } from "../analysis/presentacionParametros";
 import {
   derivadaOperadorLatex, derivadaOperadorSimplificadoLatex, derivadaLatex,
@@ -25,6 +26,8 @@ import { despejarEcuaciones } from "../../CAS/api-legado";
 import { t } from "../../i18n";
 import type { Parametro } from "../../engine/parsing/parametros";
 import { IntegralRemota } from "../analysis/integralRemota";
+import { panelRemoto } from "../info/panelRemoto";
+import type { ModoCalculo } from "../analysis/calculo";
 import type { ResultadoCASHost } from "../cas/contrato";
 
 export type RefrescoPanel = (() => Promise<void>) & { invalidar?: () => void };
@@ -48,6 +51,8 @@ export async function montarPanelVistas(
   limpieza: MarkdownRenderChild,
   reparto: Reparto,
   config: {
+    /** Con la que se abre el panel; sin decirlo, el operador. */
+    readonly vistaInicial?: "resultado";
     /** La fórmula de partida (`d/dx(f)`, `∫ₐᵇ f dx`), vista por defecto. */
     readonly operador: string | readonly string[];
     /** La fórmula evaluada (`f'(x)=…`, `[F(x)]ₐᵇ = …`), o varias. */
@@ -104,6 +109,7 @@ export async function montarPanelVistas(
     v === "operador" ? operador : v === "resultado" ? resultado : [...operador, ...resultado];
   // Firma comparable de una vista, para saber si una opción cambiaría lo mostrado.
   const firmaDe = (v: Vista): string => latexDe(v).join(" ");
+  const disponible = (v: Vista): boolean => v === "operador" || resultado.length > 0;
 
   const { barra, menu, caja, itemEstilo } = crearMenuDesplegable(panelLatex);
   const btnOriginal = barra.createDiv();
@@ -112,7 +118,7 @@ export async function montarPanelVistas(
   const btnMandos = cajaMandos ? barra.createDiv() : null;
   if (btnMandos) {
     ponerTooltip(btnMandos, t().botones.parametros);
-    montarIcono(btnMandos, "deslizadores", 16);
+    montarIcono(btnMandos, "sliders", 16);
   }
   const btnOpciones = crearBotonOpciones(barra, config.tooltipOpciones);
 
@@ -123,7 +129,7 @@ export async function montarPanelVistas(
     return el;
   });
 
-  let vista: Vista = "operador";
+  let vista: Vista = config.vistaInicial ?? "operador";
   let abierto = false;
   // La vista combinada solo existe si hay sitio para las dos fórmulas: en flotante cada tarjeta
   // quedaría ilegible. Depende del ancho, no del dispositivo, como todo lo que es reparto.
@@ -137,7 +143,7 @@ export async function montarPanelVistas(
     const actual = firmaDe(vista);
     items.forEach((el, i) => {
       const v = config.opciones[i].vista;
-      itemEstilo(el, firmaDe(v) !== actual);
+      itemEstilo(el, disponible(v) && firmaDe(v) !== actual);
       // `itemEstilo` reescribe el `cssText` entero: el `display` va después.
       el.style.display = sobra(v) ? "none" : "";
     });
@@ -154,7 +160,7 @@ export async function montarPanelVistas(
     abierto = false;
     verMandos(false);
     const v = config.opciones[i].vista;
-    if (firmaDe(v) !== firmaDe(vista)) { vista = v; await renderLatex(latexDe(vista)); }
+    if (disponible(v) && firmaDe(v) !== firmaDe(vista)) { vista = v; await renderLatex(latexDe(vista)); }
     sincronizar();
   };
   btnOriginal.addEventListener("click", () => void (async () => {
@@ -176,7 +182,7 @@ export async function montarPanelVistas(
   });
 
   sincronizar();
-  await renderLatex(operador);
+  await renderLatex(latexDe(vista));
   const refrescar: RefrescoPanel = async () => {
     const actualVersion = ++version;
     if (cerrado) return;
@@ -208,7 +214,9 @@ export async function montarPanelLatex(
   mandos?: {
     parametros: readonly Parametro[];
     alCambiar: (nombre: string, valor: number) => void;
-  }
+  },
+  /** Una fórmula ya escrita, que el panel enseña tal cual en lugar de las ecuaciones. */
+  fija?: string | null
 ): Promise<void> {
   const { panelLatex, zona, renderLatex } =
     crearScrollerLatex(motor.plugin, contenedor, ctx, limpieza, reparto);
@@ -225,7 +233,7 @@ export async function montarPanelLatex(
   // «Original» vuelve a ella.
   const ajustes = motor.obtenerAjustes();
   const presentacion = prepararPresentacionParametros(ecuaciones, mandos?.parametros ?? []);
-  const latex = (lineas: readonly string[]) => presentacion.latex(lineas, motor.sistema);
+  const latex = (lineas: readonly string[]) => fija ?? presentacion.latex(lineas, motor.sistema || lineas.every((l) => leerDesigualdad(l) !== null));
   const base = baseAutomatica(presentacion.ecuaciones, ajustes);
   const original = latex(base);
   // Sin ninguna transformación manual no hay nada que alternar y se omite la barra.
@@ -233,12 +241,12 @@ export async function montarPanelLatex(
     etiqueta: string; tex: string; auto: boolean; fn: (e: readonly string[]) => string[];
   }> = [
     // `etiqueta` es el título accesible; `tex`, el glifo que se renderiza en el botón.
-    { etiqueta: t().botones.despejarY, tex: "y=f(x)", auto: ajustes.despejarAuto, fn: despejarEcuaciones },
+    { etiqueta: t().botones.despejarY, tex: "y=f(x)", auto: ajustes.despejarAuto, fn: salvoDesigualdades(despejarEcuaciones) },
   ];
   const transformaciones = todas.filter((t) => !t.auto);
 
   // La barra existe si hay algo que alternar: una transformación manual o la vista de mandos.
-  const hayTransformaciones = ecuaciones.length > 0 && transformaciones.length > 0;
+  const hayTransformaciones = !fija && ecuaciones.some((ec) => !leerDesigualdad(ec)) && transformaciones.length > 0;
   if (hayTransformaciones || cajaMandos) {
     // Estado encadenable: las transformaciones se aplican sobre la expresión mostrada.
     let estado: readonly string[] = base;
@@ -257,7 +265,7 @@ export async function montarPanelLatex(
     const btnMandos = cajaMandos ? barra.createDiv() : null;
     if (btnMandos) {
       ponerTooltip(btnMandos, t().botones.parametros);
-      montarIcono(btnMandos, "deslizadores", 16);
+      montarIcono(btnMandos, "sliders", 16);
     }
     let enMandos = false;
     const verMandos = (si: boolean) => {
@@ -338,6 +346,10 @@ export async function montarPanelDerivada(
   reparto: Reparto,
   mandos?: MandosParametros
 ): Promise<() => Promise<void>> {
+  const escribir = (source: string): string => derivadaLatex(source.split("\n"));
+  const remoto = panelRemoto(motor.plugin, limpieza, "derivada-panel", escribir, (r) => r.estado === "terminado" && r.tipo === "derivada-panel" ? r.vista : undefined);
+  let refrescar: RefrescoPanel | undefined, llegoAntes = false, escrita: string | null = null;
+  const alLlegar = () => { if (refrescar) void refrescar(); else llegoAntes = true; };
   const calcular = () => {
     const ecuaciones = typeof entrada === "function" ? entrada() : entrada;
     // El operador muestra la función ya simplificada (`d/dx(6x)`); la derivada evaluada no cambia.
@@ -345,9 +357,13 @@ export async function montarPanelDerivada(
     // Si el bloque no es explícito, cae al operador crudo `d/dx(f)`.
     const operador = operadorSimp ?? derivadaOperadorLatex(ecuaciones);
 
-    return { operador, resultado: derivadaLatex(ecuaciones) };
+    // Mientras llega la derivada nueva se deja la anterior: al mover un deslizador no parpadea.
+    const source = ecuaciones.join("\n"), estado = remoto.obtener(source, alLlegar);
+    if (estado.estado === "listo") escrita = estado.valor;
+    else if (estado.estado === "fallo") escrita = estado.causa === "error" ? escribir(source) : null;
+    return { operador, resultado: escrita === null ? [] : escrita };
   };
-  return montarPanelVistas(motor, contenedor, ctx, limpieza, reparto, {
+  refrescar = await montarPanelVistas(motor, contenedor, ctx, limpieza, reparto, {
     ...calcular(), actualizar: calcular, mandos,
     glifoOperador: "\\frac{d}{dx}\\left(f(x)\\right)",
     tooltipOperador: t().botones.operador,
@@ -361,6 +377,34 @@ export async function montarPanelDerivada(
         vista: "ambas",
       },
     ],
+  });
+  if (llegoAntes) await refrescar();
+  return refrescar;
+}
+
+const GLIFO_CALCULO: Record<ModoCalculo, { operador: string; resultado: string }> = {
+  limit: { operador: "\\lim f(x)", resultado: "\\lim f(x)=L" },
+  sum: { operador: "\\sum a_n", resultado: "\\sum a_n=S" },
+  taylor: { operador: "f(x)", resultado: "T_n(x)" },
+};
+
+/** Panel de _limit, _sum y _taylor: abre por el resultado, que ya lleva dentro la pregunta. */
+export function montarPanelCalculo(
+  motor: Motor,
+  contenedor: HTMLElement,
+  modo: ModoCalculo,
+  calculo: () => FormulasPanel,
+  ctx: MarkdownPostProcessorContext,
+  limpieza: MarkdownRenderChild,
+  reparto: Reparto,
+  mandos?: MandosParametros
+): Promise<RefrescoPanel> {
+  return montarPanelVistas(motor, contenedor, ctx, limpieza, reparto, {
+    ...calculo(), actualizar: calculo, mandos, vistaInicial: "resultado",
+    glifoOperador: GLIFO_CALCULO[modo].operador,
+    tooltipOperador: t().botones.operador,
+    tooltipOpciones: t().botones.resultado,
+    opciones: [{ etiqueta: t().botones.resultado, tex: GLIFO_CALCULO[modo].resultado, vista: "resultado" }],
   });
 }
 

@@ -29,6 +29,7 @@ export interface FuncionReal {
   /** Candidatos para el trazado, sin garantía de pertenecer al dominio.
    * El consumidor debe evaluar el oráculo y filtrar por vista/finitud. */
   readonly puntosDeInteres?: readonly number[];
+  readonly denominadores?: readonly ((x: number) => number)[];
 }
 
 /**

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Sidebar</title>
+  <path d="M7,4H21Q23.5,4 23.5,6.5V17.5Q23.5,20 21,20H7Q4.5,20 4.5,17.5V6.5Q4.5,4 7,4Z"/>
+  <path d="M11,4V20"/>
+</svg>

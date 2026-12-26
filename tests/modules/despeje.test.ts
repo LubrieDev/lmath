@@ -513,14 +513,14 @@ describe("Transformaciones del panel: Despejar y / Simplificar", () => {
   test("Derivada (obs-derivate): fracción ÚNICA, no anidada (d/dx √x → 1/(2√x))", () => {
     // El bug reportado: `derivative` serializa `d/dx √x` como `(1/2)/√x` → fracción
     // ANIDADA `\frac{\frac{1}{2}}{\sqrt{x}}`. `racionalizarFracciones` la colapsa.
-    igual(derivadaLatex(["sqrt(x)"]), "f'\\left(x\\right) = \\frac{1}{2\\sqrt{x}}\\quad\\text{si }x > 0",
+    igual(derivadaLatex(["sqrt(x)"]), "f'\\left(x\\right) = \\frac{1}{2\\sqrt{x}},\\quad x> 0",
       "d/dx √x → 1/(2√x), no fracción anidada");
-    igual(derivadaLatex(["sqrt(x)/2"]), "f'\\left(x\\right) = \\frac{1}{4\\sqrt{x}}\\quad\\text{si }x > 0",
+    igual(derivadaLatex(["sqrt(x)/2"]), "f'\\left(x\\right) = \\frac{1}{4\\sqrt{x}},\\quad x> 0",
       "d/dx √x/2 → 1/(4√x)");
-    igual(derivadaLatex(["3*sqrt(x)"]), "f'\\left(x\\right) = \\frac{3}{2\\sqrt{x}}\\quad\\text{si }x > 0",
+    igual(derivadaLatex(["3*sqrt(x)"]), "f'\\left(x\\right) = \\frac{3}{2\\sqrt{x}},\\quad x> 0",
       "d/dx 3√x → 3/(2√x)");
     // Regresión: derivadas SIN fracción decimal quedan como las da mathjs (menos fuera).
-    igual(derivadaLatex(["1/x"]), "f'\\left(x\\right) = -\\frac{1}{x^{2}}\\quad\\text{si }x \\ne 0",
+    igual(derivadaLatex(["1/x"]), "f'\\left(x\\right) = -\\frac{1}{x^{2}},\\quad x\\ne 0",
       "d/dx 1/x → -1/x² (menos FUERA, sin tocar)");
     igual(derivadaLatex(["x^2"]), "f'\\left(x\\right) = 2x", "d/dx x² → 2x (intacta)");
     igual(derivadaLatex(["sin(x)"]), "f'\\left(x\\right) = \\cos x", "d/dx sin x → cos x");
@@ -533,7 +533,7 @@ describe("Transformaciones del panel: Despejar y / Simplificar", () => {
     // en una sola fracción. Solo se adopta si es numéricamente EQUIVALENTE a la cruda
     // (mismos valores y mismo dominio en la muestra) y más corta.
     igual(derivadaLatex(["atan(sqrt(x+1)/(x^2+1))"]),
-      "f'\\left(x\\right) = \\frac{-3x^{2}-4x+1}{2\\sqrt{x+1}\\left[ x+1+{\\left(x^{2}+1\\right)}^{2}\\right]}\\quad\\text{si }\\left(1+x\\right) > 0",
+      "f'\\left(x\\right) = \\frac{-3x^{2}-4x+1}{2\\sqrt{x+1}\\left[ x+1+{\\left(x^{2}+1\\right)}^{2}\\right]},\\quad x> -1",
       "derivada de arctan compuesta → una sola fracción compacta");
     // Cociente: fracción combinada con el denominador al cuadrado (regla del cociente).
     igual(derivadaLatex(["x/(x^2+1)"]),
@@ -541,11 +541,11 @@ describe("Transformaciones del panel: Despejar y / Simplificar", () => {
       "d/dx x/(x²+1) → (1−x²)/(x²+1)²");
     // Fracción anidada del cociente: (2x − x²/(x+1))/(x+1) → (x²+2x)/(x+1)².
     igual(derivadaLatex(["x^2/(x+1)"]),
-      "f'\\left(x\\right) = \\frac{x^{2}+2x}{{\\left( x+1\\right)}^{2}}\\quad\\text{si }\\left(1+x\\right) \\ne 0",
+      "f'\\left(x\\right) = \\frac{x^{2}+2x}{{\\left( x+1\\right)}^{2}},\\quad x\\ne -1",
       "d/dx x²/(x+1): fracción anidada colapsada");
     // Las derivadas ya compactas quedan INTACTAS (la candidata no es más corta).
     igual(derivadaLatex(["x^2"]), "f'\\left(x\\right) = 2x", "2x intacta");
-    igual(derivadaLatex(["1/x^2"]), "f'\\left(x\\right) = -\\frac{2}{x^{3}}\\quad\\text{si }x \\ne 0", "-2/x³ conserva su exclusión");
+    igual(derivadaLatex(["1/x^2"]), "f'\\left(x\\right) = -\\frac{2}{x^{3}},\\quad x\\ne 0", "-2/x³ conserva su exclusión");
   });
 
   test("Derivada (obs-derivate): producto DISTRIBUIDO en vez de fracción de fracciones", () => {
@@ -554,7 +554,7 @@ describe("Transformaciones del panel: Despejar y / Simplificar", () => {
     // aplica la regla del producto por términos y limpia cada uno por separado, dando términos
     // PLANOS (menos anidamiento de fracciones), que `simplificarDerivada` prefiere.
     igual(derivadaLatex(["arccot(x^2)*sqrt(x)"]),
-      "f'\\left(x\\right) = \\frac{\\operatorname{arccot}\\left(x^{2}\\right)}{2\\sqrt{x}}-\\frac{2x\\sqrt{x}}{x^{4}+1}\\quad\\text{si }x > 0",
+      "f'\\left(x\\right) = \\frac{\\operatorname{arccot}\\left(x^{2}\\right)}{2\\sqrt{x}}-\\frac{2x\\sqrt{x}}{x^{4}+1},\\quad x> 0",
       "arccot(x²)·√x → términos planos, no fracción de fracciones");
     // La regla del producto también compacta lo que se cancela: d/dx(x·ln x) = ln x + 1.
     igual(derivarExpr("x*ln(x)"), "log(x, e) + 1", "d/dx(x·ln x) = ln x + 1");

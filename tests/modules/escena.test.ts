@@ -329,7 +329,7 @@ describe("Funciones escalón: floor y ceil (piso ⌊⌋ y techo ⌈⌉)", () => 
     const enNegativo = f(-4);
     assert(!(typeof enNegativo === "number" && Number.isFinite(enNegativo)),
       "en x<0 NO es un real finito (el motor lo trata como hueco)");
-    assert(derivadaLatex(["floor(x)"]).includes(String.raw`\ne 0`), "el panel publica la exclusión de los saltos");
+    assert(derivadaLatex(["floor(x)"]).includes(String.raw`x\ne k`), "el panel publica la exclusión de los saltos");
   });
 
   test("rendimiento: las mesetas NO disparan la búsqueda de asíntotas (presupuesto de evals)", () => {
@@ -417,9 +417,9 @@ describe("Funciones escalón: floor y ceil (piso ⌊⌋ y techo ⌈⌉)", () => 
     igual(raicesALatex([{ a: -0.00000001, b: 0.5, cerradoA: true, cerradoB: false }], []),
       "x\\in [0,0.5)", "números compactos (−0 → 0, sin ceros de relleno)");
     igual(raicesALatex([{ a: 1, b: Infinity, cerradoA: false, cerradoB: false }], []),
-      "x\\in (1,\\infty)", "⌊1/x⌋ → x∈(1,∞) (extremo no acotado)");
+      "x\\in (1,+\\infty)", "⌊1/x⌋ → x∈(1,∞) (extremo no acotado)");
     igual(raicesALatex([{ a: -Infinity, b: Infinity, cerradoA: false, cerradoB: false }], []),
-      "x\\in (-\\infty,\\infty)", "no acotado por ambos lados");
+      "x\\in (-\\infty,+\\infty)", "no acotado por ambos lados");
   });
 
   test("marcadores del plano: la meseta NO siembra puntos; queda SOLO la intersección Y", () => {

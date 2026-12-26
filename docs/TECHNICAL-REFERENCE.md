@@ -1,6 +1,6 @@
 # LMath — Internal Technical Reference
 
-**Technical guide for version 2.1.0.**
+**Technical guide for version 3.0.0.**
 
 This document describes the source tree **as it stands at one version**, and it is expected to
 go out of date: the plugin keeps growing, and a reference that claimed to be permanent would
@@ -27,7 +27,7 @@ the [CAS guide](modules/cas.md). Selected `CAS/api` helpers,
 including exact vector-constant handling, do run in production and contribute to
 `main.js`. A directory name alone does not establish runtime ownership.
 
-The 2.1.0 stabilization adds [exact/readable algebra and grouping](modules/algebra.md),
+The 2.1.0 stabilization added [exact/readable algebra and grouping](modules/algebra.md),
 parameterized calculus,
 [formula layout and lifecycle](development/ui-and-styles.md), fourteen interface languages,
 adaptive axis units and parenthesized graph headers. These focused guides carry
@@ -157,8 +157,10 @@ the first block to render calls; the promise is memoized, so concurrent blocks s
 Obsidian distributes a single `main.js`, so esbuild does not emit separate chunks: the engine
 subtree (mathjs, the symbolic path, renderers, block UI) stays in the same file, wrapped so that
 its module bodies are evaluated only when that `import()` runs. A vault with no LMath block open
-therefore never instantiates mathjs. When the load resolves, `cargarMotores()` creates the CAS
-host, starts `registrarFuenteLora(this)` without `await` (non-blocking font registration, §15.4)
+therefore never instantiates mathjs. The same promise waits for `styles.css` (`esperarEstilos`):
+Obsidian inserts it after `onload()`, and a block mounted earlier would be measured without styles
+and take the text color for its plane. When the load resolves, `cargarMotores()` creates the CAS
+host, starts `registrarFuentesFluvent()` for each window without `await` (non-blocking, §15.4)
 and builds one `MotorExperimental` per block type. A **single string discriminant** selects
 the mode; until 1.3.2 this was three positional booleans, which a fifth block would have
 turned into `(false, false, ajustes, false, true)`:
@@ -316,7 +318,7 @@ author wrote, and the panel needs it.
    (`contieneYLibre`, `algebra/parser.ts`), else explicit `y = expr`.
 
 The constructors compile the oracles immediately via `src/engine/fields/*` (§6.2). The
-contract types `ObjetoRelacion` (inequalities) and `ObjetoSistema` exist in
+contract types `ObjetoRelacion` and `ObjetoSistema` exist in
 `contracts/modelo.ts` but **have no producer or provider**: `construirObjeto` never emits
 them and `crearProveedor` does not handle them. Systems are realized instead as N
 independent scene objects (§7). The same holds for `HechosSimbolicos`, `CampoEscalar.gradiente`,
@@ -415,6 +417,18 @@ Two consequences elsewhere, both about not lying:
 there the veto still veils the block (`admiteRestriccion` in `clasificarBloque`). The panel writes
 the interval as a tail, `,\quad 0 \le x \le 2\pi`, composed from the **pieces as written** (§5.6).
 
+#### Piecewise functions: `src/engine/parsing/trozos.ts`
+
+`\begin{cases}` means two things. After an `=`, or when every row is `expression & condition`, it is
+one piecewise function; otherwise it is a system and `dividirEcuaciones` splits it as before. The
+group is masked as one token while the block is split, because it carries its own `\\` and `&`.
+
+`leerTrozos` turns each condition into intervals and the first row that holds wins, so the pieces
+never overlap. `composicion.ts` traces each interval on its own, which is what keeps a jump from being
+joined by a line, and `trozosCurva.ts` adds the filled and hollow points from the one-sided limits.
+A limit that does not converge is left undecided: the panel says *not continuous* and gives no number.
+A row that cannot be read veils the whole block instead of drawing the others.
+
 ### 4.2c Declared parameters: `src/engine/parsing/parametros.ts`
 
 The second half of issue #1. `separarParametros(source)` splits a block into its parameters and
@@ -425,9 +439,10 @@ is neither a curve nor garbage, and the line splitter only knows those two. Left
 classified as the implicit `A − 1 = 0` and — outside `_system`, where only the first equation
 is drawn — *becomes* the block's curve.
 
-A declaration is `name = constant`: the right-hand side must evaluate against an **empty scope**
-(`evaluarConstante`, §5.3), which settles two questions at once. `B = 2A` is not a declaration, so
-no dependency graph is needed (the same call as `w = u+v` in §14). And the exclusion list is just
+A declaration is `name = constant`: the right-hand side must evaluate against a scope that holds only
+the parameters declared **above** it (`evaluarConstante`, §5.3). `B = 2A` is therefore a dependent parameter:
+it has no slider and follows the one of `A`. Looking only upwards rules out cycles without a dependency
+graph, and `B = 2A` with no `A` above is still not a declaration. The exclusion list is just
 `COORDENADAS` = {`x`, `y`, `r`, `t`, `theta`}: everything else may be declared, and **declaring a
 name shadows any constant of that name** — the issue declares `\phi` as a phase, and `phi` is also
 mathjs's golden ratio.
@@ -506,7 +521,7 @@ integral slider interaction.
 
 `_graph(x1,x2:y1,y2)` supplies view limits in the Markdown fence header. The same header
 is read for every block with a plane (`MODOS_CON_CABECERA`: `_graph`, `_system`, `_derivate`,
-`_integral`), and its contents are a `;`-separated list: at most one range, one axis unit
+`_integral`, `_limit`, `_sum`, `_taylor`), and its contents are a `;`-separated list: at most one range, one axis unit
 (`numbers`, `pi`, `both`, `auto`) and one of `lock`/`free`, in any order. Unknown or repeated
 options report the typed error `opcion`. `separarLimitesVista` returns them as `opciones`
 (`unidad`, `bloqueo`, each `null` when absent so the global setting applies).
@@ -692,10 +707,17 @@ The main stages:
    the inverse's argument — and the name list is **not** `FUNCIONES_TRIG`, because that one
    drives the degree heuristic and a hyperbolic argument is not an angle: `\sinh{30}` is 30,
    `\sin{30}` is 30°.
+   Both spellings are read alike: with a backslash the argument goes in braces, `\sin{\pi x}`; without it, in
+   parentheses, `sin(\pi x)`. When neither is written, `agruparArgumentoSuelto` takes the whole product that follows,
+   so `\sin 2xy` is `\sin{2xy}`. `_algebra` writes products and fractions in braces.
 9. `\sqrt[n]{…}` → `nthRoot`, `\cdot → *`, and finally the residual sweep `\cmd → cmd`.
 10. Degree heuristic: pure numeric literals inside direct trig calls are converted to
     radians (`\sin(45) → sin(45*pi/180)`), including literal fractions; symbolic arguments
-    are untouched (`normalizarTrigonometria`).
+    are untouched (`normalizarTrigonometria`). The unit `\mathrm{rad}` (`leerRadianes`) becomes
+    a factor 1, which keeps the number out of the heuristic. Computed text is read again by later
+    stages, so a bare radian argument is stored as `sin(2*1)` (`conservarRadianes`) and every
+    LaTeX writer prints it as `\sin(2\,\mathrm{rad})`. The exact reader in `src/CAS` applies the
+    same rule to what is written, not to its value (`esNumeroSuelto`).
 
 Everything the residual sweep would silently destroy is guarded by
 `comandosNoSoportados(raw)` (`algebra/parser.ts`): a **whitelist** (`COMANDOS_SOPORTADOS`) of
@@ -1214,7 +1236,10 @@ A single un-cut branch whose endpoints coincide on screen is marked `cerrada`. E
 
 Grid sampling of F over the viewport (coarser grid on the interactive pass), emitting a
 seed on every cell edge with a sign change. `cruceReal` filters pole jumps (+∞→−∞ across a
-tan asymptote): a genuine zero crossing has |F(mid)| bounded by its endpoints.
+tan asymptote): a genuine zero crossing has |F(mid)| bounded by its endpoints. When the midpoint fails that
+test the edge is bisected before being rejected, because an oscillating field can peak inside a real crossing.
+The border of the view is sampled more finely (every 2 px, 5 px while interacting): an arc that only cuts a
+corner crosses the same grid edge twice and would leave no sign change.
 
 Because grid cells are pixel-tied but bounded curves have fixed world size, a curve zoomed
 out enough fits inside one cell and vanishes (differently per pass ⇒ flicker). The
@@ -1234,6 +1259,95 @@ found. `deduplicarSemillas` thins near-coincident seeds on a cloud-relative grid
 Singularity classification is not implemented — `singularidades` is always `[]`, and the
 continuation tracer ignores its `_singularidades` parameter (it detects trouble locally
 instead).
+
+### 8.4b Factors, points and holes
+
+An implicit equation goes through three exact readings before it is sampled:
+
+* `src/engine/analysis/zonasDeEcuacion.ts` finds equations that hold on a whole region, such as `|x|=x`, and the
+  scene fills it. `exponenteDespejado.ts` draws `x^y=2` as a function of `x`.
+* `src/engine/analysis/reescribirImplicita.ts` replaces an implicit equation with an equivalent one that is easier to
+  trace: `\sin(xy)=1` and `|y-x^2|=0` only touch zero, and `\tan(xy)=\tan x` changes sign at every pole. `\tan(x+y)=x` is drawn as one
+  branch repeated every period. It also adds the lines an absolute value touches without crossing, such as `x=0` in
+  `|xy|=x`. Rational equations are traced from their polynomial, and `singularesDe` returns the holes.
+* `src/engine/analysis/unaCantidad.ts` handles equations where `x` and `y` appear only through one quantity, such as
+  `\sin(xy)+\cos(xy)=\sqrt{2}`: the exact solver finds that quantity and each value is one curve.
+* `src/engine/analysis/contraste.ts` checks the pieces against the equation as it was written, and tells a pole from a
+  zero by bisection. `ProveedorRecortado` removes the parts that fail, or that lie inside a filled region.
+* `src/engine/analysis/factoresImplicita.ts` splits `F(x,y)=0` into the factors found by
+  `src/expresiones/polinomios.ts` (multivariate, by Hensel lifting) and gives each one its own provider;
+  `unirSinRepetir` joins them without drawing a repeated branch twice.
+* `src/solver/alcanceEcuacion.ts` tells "the whole plane", "no point" and "unknown" apart, and says whether the
+  answer is proved. The veil uses it for equations such as `x = x` or `x^2+y^2 = -1`.
+* `src/math/singulares.ts` solves `F = F_x = F_y = 0` and classifies each solution as an isolated point, a
+  crossing, a cusp or a multiple point. `ProveedorConPuntos` adds them to the geometry.
+
+`src/solver/huecos.ts` finds the removable holes of an explicit function. A candidate is accepted only when the
+function approaches the same finite value from both sides, also for denominators whose zero is proved: at a
+rounded pole the limit is a very large finite number. Results are cached, since every final pass asks again.
+
+One step away from a hole, `(x^2-9)/(x+3)` is only rounding: it gives −4 or −8 where the curve passes through −6. The
+tracer therefore does not evaluate there. `sinRedondeoEnHuecos` (`src/engine/tracing/explicit/huecos.ts`) looks at the
+zeros of each denominator and at the points where the function does not exist, and follows the curve marked by the
+points around them. It does so only if that curve also predicts a point it has not used, which no pole does.
+
+`src/solver/puntoExacto.ts` writes roots and extrema in closed form only when `src/expresiones/constantes.ts`
+proves that the closed form is the same number. Otherwise the text carries `≈`.
+
+### 8.4c Exact algebra
+
+`src/expresiones/` rewrites expressions without losing where they exist. It has no interface and does not import
+the engine.
+
+| File | Role |
+|---|---|
+| `arbol.ts` | Its own small tree and the reader from LaTeX. Unknown names throw `NoLegible` |
+| `cuerpo.ts` | Fractions of polynomials over letters, radicals, exponentials, logarithms, sines and cosines. Two equal expressions reduce to the same fraction, so comparing with zero is exact |
+| `condicionesEscritas.ts`, `condiciones.ts` | Conditions of the original expression, and how they are written: `x\ne -3`, `x\ge 0`, `x\ne \frac{\pi}{2}+k\pi` |
+| `formas.ts` | Candidate forms and the fixed cost that chooses one |
+| `ceros.ts` | Exact zeros in one letter, with false solutions and periodic families. `completo: false` means one may be missing |
+| `pasos.ts` | The lines between the original and the result |
+| `simplificar.ts` | Simplify, and `comprobada`, the check that every transformation ends with |
+| `factorizar.ts` | Factoring over the rationals by textbook methods, and on request with radicals or complex numbers |
+| `transformar.ts` | Expand, complete the square, one fraction, partial fractions, and the trigonometric and logarithmic rewrites |
+| `identidad.ts` | Whether `A = B` always holds |
+| `ecuacion.ts` | Solves an equation, or a formula for one of its letters. With letters it also gives the special values that change the answer, such as `a=0` in `\|x\| = x+a` |
+| `pasosEcuacion.ts` | The lines from an equation to its solutions |
+| `tramos.ts`, `rango.ts` | Splits the line where an absolute value or an even root changes sign, and proves which whole pieces satisfy the equation. The second bounds an expression over an interval |
+| `fino.ts` | The sign of a constant when floating point cannot decide it |
+| `numericos.ts`, `derivar.ts` | Approximate roots when there is no closed form |
+| `presentar.ts` | The shorter form that derivatives and antiderivatives show, or none when it does not improve them |
+| `resoluble.ts` | Proves that a polynomial of prime degree has no solution by radicals |
+
+A result is published only after three checks: the exact reduction of both sides is the same, both agree at fixed
+pseudo-random points, and the written LaTeX reads back as the same expression. If one fails, the original is
+returned unchanged. Conditions come from the original expression; a transformation can only add what it needs, such as
+`a \ne 0` when completing the square of `ax^2+bx+c`.
+
+`comprobarIdentidad` answers `demostrada`, `falsa` with a value where both sides differ, `sinDemostrar`, or `vacia` when
+the two sides never exist together. Agreeing at many points only serves to reject: a proof is always an exact reduction.
+It also says when both sides exist for different values, as in `\ln x^2` and `2\ln x`.
+
+`resolver` finds candidates with `ceros.ts` and keeps those that the original equation admits. The others are returned
+in `descartadas` with the reason: the equation does not exist there, the two sides differ, or the value is outside the
+requested interval. Its states are kept apart: `soluciones`, `conjunto` (whole intervals, as in `|x|=x`), `ninguna`, `todas`, `vacia` (the equation never exists)
+and `noSe`. With other letters, each solution carries its own conditions and the shared ones are listed once.
+When there is no solution for general letters, `enEspeciales` tries the values that make two cut points meet or a factor
+vanish: `x+a=x` holds for every `x` if `a=0`.
+
+Without a closed form, `numericos.ts` splits the line at the critical points. The function is monotone between two of
+them, so there is at most one root in each piece and the list is known to be complete. If it cannot be, the result
+carries `puedeFaltar`, or `ventana` with the interval searched. A sine and cosine equation is reduced to a polynomial
+in `\cos x`, whose real roots are all counted. "No solution by radicals" is only stated when it is proved: the degrees
+of the factors modulo a small prime rule out a solvable Galois group.
+
+Other subsystems use these results without changing their own. `presentarConCondiciones` rewrites a derivative only if
+it gets shorter, and adds the conditions that cancelling hides. `integralPrimitivaLatex` ends with the same rule.
+`src/host/cas/formasExactas.ts` runs in the CAS host worker and gives **ⓘ** the exact roots, extrema and
+intersections of `_graph` and `_system`; each one must match the value that the engine already found.
+
+Each line in `pasosEcuacion.ts` is checked against the published solutions. The first line that does not admit them
+ends the working, so a wrong line is never shown.
 
 ### 8.5 Geometry-based analysis: `src/engine/analysis/`
 
@@ -1323,7 +1437,8 @@ crosshair would be ambiguous, so they are not traversable; tan(x)'s disjoint ban
 A pure consumer of `Geometria` — the file states the rule that it never knows which
 algorithm produced a branch. Draw order per frame (fixed in `Escena.pintar`): overlay
 background → dashed asymptotes → integral region fill → branch strokes → notable-point
-markers → intersection markers → math crosshair → cursor cross. Branch coordinates are
+markers → intersection markers → math crosshair. The mouse pointer itself is a CSS cursor
+(`--lmath-puntero-*` in `styles.css`), not part of the scene. Branch coordinates are
 clamped to ±1e6 px (Canvas2D chokes on astronomical coordinates near poles; both axes,
 because transposed curves blow up in x). The integral region renderer splits each clipped
 polyline at y=0 crossings, fills to the axis with sign-coded translucent tints (cool above,
@@ -1640,6 +1755,414 @@ panel falls back to the numeric value. No `+C` (irrelevant under Barrow subtract
 
 ---
 
+### 12.4 Limits, sums and Taylor polynomials: `src/host/analysis/calculo.ts`
+
+`_limit`, `_sum` and `_taylor` share the curve motor. `describirCalculo` turns the source into one
+`Calculo`: operator and result LaTeX, curves to trace, marks (`src/engine/scene/marcas.ts`), an
+initial view and the ⓘ lines. The notation is read by `src/engine/parsing/operadorCalculo.ts`.
+
+* `src/solver/serieLocal.ts` expands an expression around a point (or infinity) as a truncated
+  series, and `limite.ts` reads the limit from its leading term. Outside its scope the limit is
+  estimated from values approaching the point, and marked `estimado`.
+* `src/solver/limiteExacto.ts` gives an exact form to a limit left as a decimal or undecided. It accepts two proofs:
+  continuity, when the function exists at the point, and the definition of the derivative for `0/0`.
+* `src/solver/sumatoria.ts` adds finite sums exactly when the terms are rational, and for a series
+  applies a convergence test before giving any value. No test, no claim.
+* `src/solver/taylor.ts` takes the coefficients from the same expansion.
+* `src/solver/valorExacto.ts` recognizes closed forms of a computed number for display.
+
+### 12.5 Directives: `src/engine/parsing/directivas.ts`
+
+`tangent: a`, `riemann: n, method`, `mark: roots|extrema|conic|<conic element>`, `area: a, b` and `plot: equation` are removed
+from the source before it is split into equations.
+`src/host/analysis/directivasPlano.ts` resolves them (`solver/tangente.ts`, `solver/riemann.ts`) into
+marks and ⓘ lines. A directive the block cannot honor raises the veil with the line as written.
+`plot:` equations become extra scene objects after the block's own equation; only `_graph` admits them.
+`src/host/analysis/curvasPlano.ts` reads each one like the main equation, so it has the same marks and ⓘ.
+A final `@n` applies a line to curve `n`; the block's own is 1, fitted curves come next and written `plot:` lines
+last. A misplaced suffix (`tangent@2: 1`) raises the veil instead of being ignored.
+`src/host/edicionFuente.ts` renumbers the suffixes when a curve is removed.
+
+Conics have their own path. `src/solver/conica.ts` reads the six coefficients of the block's equation,
+exactly when they are rational and by sampling when they contain roots or `π`, classifies the curve,
+including degenerate cases, and computes its elements as exact `Valor` numbers. A polar equation arrives there
+through `src/solver/conicaPolar.ts`, which writes it in `x` and `y` when `θ` only appears inside sines and cosines.
+`src/solver/desarrolloConica.ts` writes the standard form and the steps, and
+`src/host/analysis/conicaPlano.ts` turns the requested elements into marks, framing and ⓘ sections.
+With parameters, the conic is read again on every slider change.
+
+`data:` and `fit:` are also directives, but they can give the block its equation.
+`src/engine/parsing/datos.ts` reads the points and the table rows below them. `src/solver/regresion.ts`
+fits each model by least squares:
+
+* Polynomials are solved in a centered and scaled variable, because with years as abscissas the powers of
+  `x` are almost proportional.
+* Exponential, power and logarithmic models fit a line to the logarithms, as calculators do.
+* The logistic curve and the sine search their nonlinear parameters and solve the rest linearly.
+* The written formula keeps as many digits as it needs to pass where the computed curve does.
+* `compararModelos` orders the candidates by the corrected Akaike criterion, with a floor for noise too
+  small to see, so an extra parameter has to earn its place.
+
+`src/solver/desarrolloRegresion.ts` writes the steps. `src/host/analysis/datosPlano.ts` turns the first
+fit into the block's equation when none is written (`incorporarDatos`) and the others into `plot:` curves,
+so every tool that works on a function works on a fit. It also prepares the points, residuals, framing and
+ⓘ sections.
+
+Inequalities are neither directives nor scene equations. `src/engine/parsing/desigualdad.ts` reads a line into
+chains of sides and signs, joined by "or", plus its domain restriction. Two routes start there, and
+`src/host/analysis/desigualdadesPlano.ts` chooses between them:
+
+* **Plane.** `src/engine/analysis/desigualdadPlana.ts` compiles each line into a signed field and its boundary
+  equations, which are drawn as ordinary curves. `src/engine/scene/region.ts` fills the cells where the field
+  holds, subdividing and bisecting where it changes sign. `Escena` paints one faint layer per inequality and a
+  hatched one for the common area, and keeps only the crossings that touch that area.
+  `src/solver/verticesRegion.ts` finds the exact vertices for ⓘ, and the panel adds a line when some boundary
+  pair could not be solved. Lines with `r` and `θ` go through `src/engine/analysis/desigualdadPolar.ts`, where every
+  point has `r ≥ 0` and `θ` in `[0, 2π)` unless the line bounds `θ` on both sides; `src/solver/verticesPolares.ts`
+  solves their vertices.
+* **Number line.** When `_graph` contains only inequalities in one variable other than `y`,
+  `src/solver/inecuacion.ts` finds the critical points, tests the sign between them and combines the lines
+  with the interval sets of `src/solver/conjuntoReal.ts`. `OverlayRecta` draws the axis, one row per
+  inequality, the signs and the solution.
+
+A discovery detail matters here: a curve that passes exactly through the sampling nodes, such as `x = 0` in a
+centered view, changes sign on no cell edge. `DescubrimientoMuestreado` therefore also seeds nodes where the
+field is zero and its two neighbors have opposite signs.
+
+### 12.6 Tools: `src/host/herramientas/`
+
+* `funcion.ts` reads the function a block is about and writes new ones from it. `escribirFuncion`
+  tries each candidate LaTeX (symbolic parameters first, substituted values second), reads it back with
+  the block's own parser and compares it with the expected values at sample points. A candidate that
+  differs is discarded; one that is defined where it should not be receives a domain restriction.
+* `catalogo.ts` lists the tools as data: identifier, icon, fields and a pure `aplicar` that returns the
+  new block source or a block to insert. The algebra tools insert an `_algebra` block;
+  `bloquesAlgebra` gives the same ones to the menu of the curve. `host/ui/ajustesHerramientas.ts` renders it, and
+  `insertarBloqueDebajo` (`reescrituraBloque.ts`) places new blocks after the closing fence.
+* `catalogo3d.ts` does the same for `_graph3d`. `herramientas3D` offers only what the scene allows, new objects
+  take free names, and `aplicar3D` discards a line that `leerEscena3D` could not read together with the rest.
+* `src/solver/ajusteTrazo.ts` fits a stroke, given in plane coordinates, to a set of function families
+  and closed figures. An end of the stroke that stops before the edge of the view becomes a domain
+  condition, rounded within the tolerance of a hand. `host/ui/lienzoDibujo.ts` captures the stroke.
+
+### 12.7 Three dimensions: `src/espacio/`
+
+`_graph3d` does not use the 2D motor. `lectura.ts` classifies the lines, `compilar.ts` compiles the
+expressions, `mallas.ts` builds the meshes, `composicion.ts` chooses the box and assembles the pieces,
+`examen/` works out what the scene means and `webgl.ts` draws. `host/blocks/espacio.ts` owns the block and
+`host/blocks/espacioSubida.ts` turns the pieces into GPU resources with their colors.
+
+**Reading.** `lectura.ts` asks each module in turn: `ordenes.ts` for commands such as `sphere O: r = 3`,
+`combinacion.ts` for points, vectors and lines or planes written with parameters, `coordenadas.ts` for cylindrical and
+spherical equations, and `condiciones.ts` for inequalities and what goes between braces. A letter such as `r` is a
+slider only when it is declared on one line and used on another (`separarParametros3D`). A command that cannot be
+met reports a `Motivo3D`: a missing point, points that do not define the figure, or a measurement that is not positive.
+
+**Cuts, regions and solids.** Every condition becomes a function that must not be negative. `recorte.ts` cuts
+triangles and lines along it. `region.ts` meshes one face per condition, cut by all the others, and closes the ones the
+box opens. `solidos.ts` builds the round solids and the polyhedra.
+
+**Intersections.** `cortes.ts` finds what the drawing needs, numerically: the common curve of two surfaces is the zero
+set of one along the mesh of the other, refined onto both; tangencies, where there is no change of sign, come from the
+minimum of the distance. It also marks where lines and curves cross surfaces and draws the segment of each `distance`.
+These pieces carry `tinta` and are painted in the text color; their points show faintly through a surface (`asoma`).
+The names and exact values come from the exam, not from here.
+
+**Calculus.** `integrales.ts` reads `integral` and `revolve`; `gradient:`, `constraint:` and `frame:` are read in
+`lectura.ts`, and three components in `x`, `y` and `z` are a field. `barridos.ts` builds the solid of an integral or a
+revolution, `campos.ts` places the arrows and follows `g = 0`. When derivatives are requested, the box is
+taken around the point or the constraint curve (`zonaDeDerivadas`), not from the heights of the surface, unless the
+points of `gradient:` are already inside the view that `interes.ts` chose.
+`examen/vacias.ts` proves that a set of conditions encloses nothing before any measurement is attempted, and
+`examen/dominios.ts` rejects limits that are not in increasing order over the whole region. Poles are looked for before
+adding up (`diverge`), because the two sides of one can cancel into a finite sum.
+
+**Box.** `interes.ts` samples each explicit surface and looks for maxima, minima, saddles, ridges and closed
+zero sets, so the automatic box shows them instead of the values at the corners. Heights are taken from the
+disc inscribed in the base, and spikes are cut by quantiles.
+
+A box that would hold more than a few waves shrinks until they can be told apart.
+
+**Meshes.** Explicit and parametric surfaces are sampled on a grid of 2ᵏ cells and drawn with nested right
+triangles (`refinado.ts`): small where the midpoint of an edge is off the surface, large elsewhere, with no
+cracks. Domain borders are found by bisection inside the cell and jumps are never joined by a wall.
+`implicita.ts` runs marching tetrahedra only over the blocks where the surface can pass, plus the neighbors it
+leads to; a sign change at a pole is discarded, and the border of the domain is moved onto the true boundary.
+A plane is solved for one axis and drawn as two triangles.
+
+**Thread.** `trabajo.ts` turns a scene into a box and pieces as a generator that can be
+abandoned between steps. `host/espacio/` runs it in one worker shared by every block and embedded in `main.js`.
+Each block has at most one request running and one waiting. While a slider moves, coarse meshes are always
+finished and shown, and a fine one is dropped as soon as something newer arrives; the previous drawing stays on
+screen meanwhile. If the worker cannot start or breaks, the same generator runs on the interface thread.
+
+**Framing.** `camara.ts` fits the cylinder that the box sweeps while turning, so rotating never changes the size.
+Near a preset view it blends into the tighter fit of the box itself. The block passes the margins that the axis
+numbers, the height scale and the buttons need.
+
+**Transparency.** With one surface, back faces are drawn before front faces. With several, `webgl.ts` peels four
+depth layers and composes them from back to front, so the result does not depend on the order or on how they cross.
+
+**Appearance.** `tintas.ts` adjusts colors in OKLab. `trazos.ts` extracts the edge of a mesh and its level curves
+with marching triangles; edges are drawn only where the mesh ends or crosses the box. `show:` is read into
+`Escena3D.aspecto`, and `alternarAspecto` rewrites it as a single line. The point of view survives that rewrite
+through `EstadoBloque.mirada`.
+
+**Settings.** The block opens the same window as the plane blocks (`montarAjustesBloque`). `VistaBloque` adds the box
+and the point of view to the visible limits, so the preview keeps its orientation while the text changes. The
+preview has no handles, menus or steps, and `procesarEspacio` waits for its first drawing before the old one is removed.
+
+**Exam.** `examen/examinar.ts` reads the block again with the values of the parameters and returns the ⓘ rows, the
+steps and the points to mark. It runs as the `espacio-panel` job of the CAS host worker, and the ⓘ panel and the
+steps button share the result. A `Numero` (`numero.ts`) is a decimal plus, when it exists, an exact sum of products
+of powers, π, e and functions at notable angles; a row shows `≈` when that exact part is missing.
+
+* `expresion.ts` evaluates and differentiates, as a polynomial over functions when it can and through the CAS
+  otherwise.
+* `criticos.ts` removes the common factor of the two partial derivatives, which is a whole curve of critical
+  points, and solves the rest exactly. If the system has no exact solution, it searches inside the box, proposes
+  exact coordinates and verifies them. The Hessian classifies; when it is 0 the panel says that the test does not decide.
+* `cuadrica.ts` classifies the 17 quadrics by completing squares, after finding the principal axes if there are
+  cross terms.
+* `dominios.ts` turns a region into limits, one variable after another: Cartesian in either order, polar, cylindrical,
+  spherical or by slices. `primitivas.ts` finds antiderivatives and `integrales.ts` tries the drawing's own order, then the
+  other order, then Cartesian. Every exact result is compared with a numerical cubature before it is shown.
+* `gradiente.ts` handles `gradient:` and Lagrange multipliers, `curvas.ts` length, curvature, torsion and the frame, and
+  `campos.ts` divergence, curl and potential.
+* `tangente.ts` handles explicit and implicit surfaces, and `medidas.ts` points, vectors and planes, alone and in
+  pairs (six pairs at most).
+* `coordenadas.ts` turns a cylindrical or spherical equation into a Cartesian one, with the condition that squaring
+  loses; the result goes through `cuadrica.ts`.
+* `rectas.ts` writes the vector, parametric and symmetric equations of a line and the equation of a plane.
+* `encuentros.ts` pairs the objects: the `distance` lines first, then three or more planes, then every other pair,
+  eight at most. `planos.ts` solves systems of planes, line with plane and line with line, and measures distances with
+  their feet. `secciones.ts` names the section of a quadric by a plane from its discriminant and writes its center,
+  axes and parametric equations. Two quadrics are combined until the result is one or two planes. When nothing exact
+  works, a search inside the box says only what it found there.
+* `solidos.ts` measures the solids with their formulas, and `regiones.ts` finds the vertices of a region with flat
+  faces and measures the polyhedron. A solid cut by a condition is not measured.
+
+`tangencia.ts` finds the contact points numerically for the drawing, which does not wait for the exam. When three numbers are
+given and one has two or more decimals, it is taken as rounded: that coordinate is recomputed on the surface along the
+steepest axis, and the exam looks for its exact value.
+
+**Direct manipulation.** `arrastre.ts` lists the handles of a scene (`asasDe`) from the numbers written in the note: points,
+vector tips, planes with one written number and `tangent:`, `normal:` or `gradient:` contacts. `moverAsa` rewrites only the numbers that change, rounded to
+what a pixel can tell apart; a coordinate that uses a parameter is locked. `peticionesEn` says which lines can be requested
+at a point of a surface. `host/blocks/espacioAsas.ts` picks and moves the handles with the pointer or the keyboard and
+draws them. While something moves, the block works on a modified copy of its text, and the note changes only with ✓.
+The pieces that come back from the worker are copies, so `conObjetosDe` points them to the objects of the scene again.
+
+The figure is copied to the visible canvas with the `copy` operation: on Vulkan, `clearRect` can fail to clear a canvas that receives
+WebGL images.
+
+### 12.8 Plane geometry: `src/geometria/`
+
+`_geo` is a pipeline of pure modules. `lectura.ts` turns each line into a `Declaracion`,
+`construccion.ts` resolves them in dependency order into a `Figura`, and `medidas.ts` and `marcas.ts`
+derive measurements and marks. Numbers are `Valor`: a decimal plus, when it exists, an exact sum of
+rational multiples of square roots (`surdo.ts`). Marks are drawn only when that exact part proves them.
+
+`etiquetas.ts` chooses the position of each label among candidates, penalizing lines, points and other
+labels, and keeps the previous choice while dragging. `renderGeo.ts` draws on Canvas 2D and computes
+the framing. `host/blocks/geo.ts` owns the block; saving a dragged point rewrites only its coordinates or degrees
+(`escribirPuntos`). Dragging a vertex of a figure given by measurements goes through
+`arrastreMedidas.ts`: least squares finds the measurements that keep the vertex under the pointer and
+the others in place, the values are rounded to what a pixel can tell apart, and the camera absorbs the
+shift, since these figures are always built at the same spot. `escribirMedidas` saves them.
+
+A triangle given by sides and angles is solved during construction; the ambiguous case keeps both
+solutions and `second` selects the other. `resolverPoligono.ts` does the same for regular polygons and
+quadrilaterals, and `poligonos.ts` classifies them and holds what they have in common: apothem, heights,
+diagonals and the circles that exist. A figure built from data keeps its exact measurements in `dado`,
+because its coordinates may have no exact form.
+
+`circulos.ts` holds the circle geometry: points by angle, sweeps, tangency points and intersections. A
+sweep is exact when its points were given in degrees or when the cosine proves a whole number of degrees.
+Lines about a circle that do not name it wait until every circle is resolved, then take the only one or the
+only one through their points. `edicionCirculo.ts` is the corner menu for circles.
+
+`transformaciones.ts` applies translations, rotations, reflections and dilations as affine maps over `Valor`,
+so a rotation by 90° or 60° stays exact. The image is an ordinary figure flagged `imagen`, which keeps it
+out of automatic marks and of the figure other lines refer to by default.
+
+`comparacion.ts` compares two figures. It tries every walk around the second one, starting with the order
+written, and accepts the first whose sides are proportional and whose diagonals agree; the criterion is then
+read from the data both triangles share. A false claim is a result (`relacion: null`), not an error. Triangles
+given by their data are placed side by side before being compared. `desarrolloComparacion.ts` writes the
+reasoning, also for Thales's theorem, and `edicionRelacion.ts` serves the corner menu.
+
+`angulos.ts` places angles given by their measure: single, consecutive, vertical and derived ones. `grados.ts`
+reads and writes degrees, minutes and seconds exactly. `incognitas.ts` solves the linear equations left by
+measures such as `2x`, and `algebraTriangulos.ts` builds those equations from the sides and angles that
+congruent triangles share, then fills in the missing data. `desarrolloAngulo.ts` writes the steps and
+`edicionAngulo.ts` serves the corner menu.
+
+`pasos.ts` rebuilds the figure for each prefix of the construction, in dependency order and with the final
+colors. `desdeTrazo.ts` turns a hand-drawn stroke into the lines of a `_geo` block.
+
+`edicion.ts` and `edicionTransformacion.ts` decide what the corner menus offer.
+`desarrollo.ts`, `desarrolloPoligono.ts` and `desarrolloCirculo.ts` write the steps shown in **ⓘ**; `desarrolloAreas.ts`
+adds the ones that only fit in the sheet over the plane (side lengths, Heron, base times height, circles). The formula
+panel shows a summary of the figure (`host/ui/fichaGeo.ts`) instead of its source lines.
+
+### 12.9 Complex numbers: `src/complejos/`
+
+`_complex` has its own reader because `i` is a number here and a variable elsewhere. `expresion.ts` parses a
+line into a small tree and evaluates it over `Complejo` (`numero.ts`), whose real part, imaginary part and
+modulus are `Valor`s: a decimal plus, when it is proven, a sum of square roots from `geometria/surdo.ts`. The
+argument is exact only for proven notable angles or angles written by the user. `ecuacion.ts` reduces an equation
+to a polynomial, extracts rational, quadratic and binomial roots exactly and leaves the rest to a numerical
+method. `lectura.ts` assembles the block, `latex.ts` writes the three forms, `desarrollo.ts` the steps,
+`edicion.ts` the corner menu and the drag, and `vista.ts` and `renderComplejo.ts` the plane. The host half is
+`host/blocks/complejo.ts`, `host/ui/fichaComplejo.ts` and `host/info/complejo.ts`.
+
+### 12.10 Matrices: `src/matrices/`
+
+`_matrix` reuses the exact `Valor` of §12.9 for its entries. `literal.ts` finds the matrices written in a line,
+in brackets or LaTeX, and keeps the position of every cell so that a drag can rewrite just that number.
+`expresion.ts` parses the operations, `matriz.ts` holds the arithmetic and a row reduction that records each
+row operation, and `propios.ts` finds the eigenvalues, rational and
+quadratic ones exactly and the rest numerically, with eigenvectors for the real ones.
+`lectura.ts` assembles the block and turns loose equations into one system. `desarrollo.ts` writes the steps and
+`propiedades.ts` what **ⓘ** lists.
+
+`vista.ts` decides whether a line has a picture on the plane (2×2 matrices, images of vectors and polygons,
+eigenlines, systems with two unknowns) and `renderMatriz.ts` draws it. Anything else goes to the board, a DOM layer
+over the canvas in `host/ui/pizarra.ts`, shared with `_sequence`. The host half is completed by
+`host/blocks/matriz.ts`, `host/ui/fichaMatriz.ts` and `host/info/matriz.ts`. An export from the board has no plane: `Retratable.sinPlano` makes the sheet as tall as its
+formulas.
+
+`estudio.ts` holds the orders with more than one result: LU, QR, bases of the null, column and row spaces, diagonalization,
+Jordan form, least squares and Cramer's rule. Each returns a `Hallazgo`: what is written in the card, the matrices found by
+name and its steps. A Jordan form is returned only when `AP = PJ` holds exactly, and never from approximate eigenvalues.
+
+### 12.11 Sequences: `src/sucesiones/`
+
+`forma.ts` is the core: a sequence whose general term is known is a `Forma`, a sum of terms `p(n)·rⁿ` with exact
+polynomials and bases. Sums, products, shifts and partial sums stay inside that form, so an arithmetic or geometric
+progression, a power sum and Binet's formula all go through the same code. `resolverLineal` solves a linear
+recurrence with constant coefficients by its characteristic equation, and `hallar.ts` looks for the simplest rule
+behind a list of terms.
+
+`lectura.ts` reads the lines. References such as `a_{n-1}` are replaced by unused Greek letters before the shared
+LaTeX normalization, which would otherwise read the subscript as part of a name. `propiedades.ts` finds the limit,
+monotonicity, bounds and series, first from the exact form and the CAS, then from the terms; `probada` and
+`estimado` keep the two apart, and **ⓘ** says which one it was. `dentroDe` finds the first term inside the ε band and
+treats a distance of exactly ε as outside.
+
+`vista.ts` decides what the plane shows for the selected line and how many terms fit without flattening the first
+ones. `renderSucesion.ts` draws the terms or the cobweb diagram and frames each with a different scale per axis.
+`edicion.ts` holds the corner menu and the drag of an initial value, and `desarrollo.ts` the steps. The host half is
+`host/blocks/sucesion.ts`, `host/ui/fichaSucesion.ts` and `host/info/sucesion.ts`.
+
+### 12.12 Step-by-step working: `src/desarrollo/`
+
+The button on the plane of `_system`, `_derivate` and `_integral` shows the steps written here. `sistema.ts` picks a
+method (substitution, elimination, equating, factoring) and checks its result against `resolverBloque`: a
+development that does not reach the engine's solutions is not shown as exact. `derivada.ts` applies one rule per
+step, and `integral.ts` integrates by the textbook rules; `esPrimitiva` differentiates every
+antiderivative before it is accepted. `definida.ts` adds Barrow's rule, and `solver/impropia.ts` takes the exact limits of
+an improper integral. `math/simbolico/constanteCerrada.ts` keeps the constants exact.
+
+A `Paso` carries LaTeX, rule keys and formulas, never translated text: the host translates the keys of `REGLAS` and `AVISOS`.
+The worker computes them as the `desarrollo-panel` job. `host/ui/procedimiento.ts` mounts the button and
+`host/ui/pizarra.ts` the sheet, which wraps, stacks or shrinks its lines to avoid sideways scrolling. `_geo` uses the
+same sheet with the steps of `src/geometria/`, computed in place, and `_graph3d` with those of `src/espacio/examen/`.
+
+### 12.13 Algebra worksheet: `src/cuaderno/`
+
+`_algebra` puts a page over §8.4c. `lineas.ts` separates the keyword, the letter and the restrictions of a line, and
+`conAccion` writes the line that a button leaves in the note, without a keyword when the action is the default one.
+`tarjeta.ts` turns a line into a `Tarjeta` (`contratos.ts`): plain data with the result, its conditions, the discarded
+solutions, the steps, the other actions worth offering and the block that draws it. The reader already does the sums
+between numbers, so when it has done any the card shows the line as written: `2+3`, and then 5. An action is offered only if it
+gives something different from the result and from the other actions. What cannot be read is an answer too, with its
+own message, and never a guess.
+
+Each row asks for its card in the `cuaderno-panel` job of the CAS host worker, so a slow line does not hold up the
+rest. `host/ui/filaCuaderno.ts` paints it and remembers the last cards: writing in the note rebuilds the block, and a
+row that has not changed must not wait again. The open panels and the focus survive in `EstadoBloque.cuaderno`.
+
+The graph of a row is a real block over a text in memory (`host/ui/bloqueEnMemoria.ts`, shared with the examples of the
+welcome guide).
+
+### 12.14 Shared language, calculator and algorithms: `src/lenguaje/`, `src/calculadora/`, `src/algoritmo/`
+
+`src/lenguaje/` reads what a person types in the calculator or in `_algorithm`: `lector.ts` gives a tree (`arbol.ts`),
+`evaluador.ts` works it out and `escribir.ts` prints it. A value (`valores.ts`) is exact whenever §8.4c can keep it, and
+carries its decimal apart. A failure is a code with one piece of data (`fallas.ts`), translated only when it is painted.
+
+`enteros.ts` has the number theory, over `BigInt`. Primality below 3.3·10²⁴ is proved with thirteen fixed witnesses; above
+that bound a number can be shown to be composite, but one that passes is answered with "cannot be decided". Factoring uses
+trial division and Pollard's rho with a cap on its steps.
+
+`continuas.ts` expands a number as a continued fraction. Rationals use Euclid's algorithm. A number of the form `p + q√d` is
+written as `(P + √N)/Q` and its period starts where a pair `(P, Q)` repeats, so it is exact. For any other number only the
+terms shared by both ends of an interval around its decimal value are given, about 40 at most.
+
+`src/calculadora/calculo.ts` answers one line with the names already defined. The window (`host/ui/calculadora.ts`) opens
+with the command `toggle-calculator`, which has no default hotkey. It hangs from the body of the active window, above
+the modals, and has its own Obsidian `Scope` so that the shortcuts of the editor do not act while it has the focus.
+
+`traducir.ts` first turns `\int`, `\lim`, `\sum`, `\prod` and `d/dx` into calls such as `int((x);x;(0);(1))`, from right to left so
+that the inner ones are ready. `algebra.ts` answers those calls and the equations with the engines of the blocks: it has no
+rules of calculus of its own. A bound letter travels as `x_0` and another operator's `x_0` is set aside, so nested integrals do
+not mix. Definite integrals come through a callback from `host/cas/calcular.ts`, which keeps `src/calculadora/` free of the
+panel. A solution set carries `deduce`, because what was typed is not equal to it.
+
+`src/algoritmo/documento.ts` separates the text of a block into inputs, formulas, cells, ranges, charts and steps, and
+also writes: each edit in the sheet returns the whole text with the smallest change. `calculo.ts` works out cells and
+formulas on demand, so their order does not matter and a reference cycle is reported, and then runs the steps with
+counters, never with a clock. The trace keeps the value written by each step, and the player only paints a prefix of it.
+
+`host/ui/hojaCalculo.ts` is the grid. It paints only the visible rows. Writing in the note rebuilds the block, so the
+selection, the scroll position, an open editor and the undo history travel in `EstadoBloque.algoritmo`.
+
+### 12.15 Tensors: `src/tensores/`
+
+`lector.ts` reads metrics and index expressions, `campo.ts` holds a tensor as a flat list of components and derives the
+connection and the curvature, and `escalares.ts` does every operation between components. `calculo.ts` follows the lines
+of the block and gives a `VistaTensor` of plain data.
+
+Each component is reduced to one fraction in the canonical body of §8.4c, where zero has a single form. That is what
+proves that the Ricci tensor of Kerr vanishes. Sums use the least common denominator: with the product of all of them, the
+same tensor exceeded the polynomial limits and was left written as if it were not zero. When a component cannot be reduced but is zero
+at every tested point, it is shown with a notice; it is never dropped in silence.
+
+A function without a formula, `a(t)`, is a symbol whose derivative is another symbol. The convention is
+`R^k_{lij} = ∂_i Γ^k_{jl} − ∂_j Γ^k_{il} + …` with `R_{ij} = R^k_{ikj}`, and the block writes it.
+
+Looking for the shortest form of a long component takes seconds, so beyond a certain size it is only factored. The tests compare the
+connection and the curvature with finite differences of the metric, which share no code with the exact route.
+
+### 12.16 Differential equations: `src/diferenciales/`
+
+`lectura.ts` turns every way of writing a derivative into quotes and leaves the equation solved for its highest derivative,
+with the condition that makes it possible (`noNulo`). `primero.ts` tries the types of first order from the most direct one,
+`segundo.ts` the linear equations with constant coefficients, Cauchy–Euler and those that reduce their order, and `sistemas.ts` the
+linear systems and the equilibrium points. `hallar.ts` picks one, fits the constants to each condition and returns plain
+data: the solutions, the rules used and the notes. A solution is accepted only after it is substituted in the equation.
+
+`numerico.ts` has two different jobs: the curves on screen come from an adaptive integrator, and the methods a person
+writes run with exactly the step they ask for, even when it is unstable, because seeing that is the point. The exact
+part runs in the `edo` job of the CAS host worker, so the field and the curves are drawn without waiting for it.
+
+### 12.17 Level curves: `src/contorno/`
+
+`_contour` is written on top of `_graph3d`'s reader. `lectura.ts` takes out `levels:`, `show:` and `hide:`, and hands the
+rest to the 3D scene, which must hold one surface `z = f(x, y)`, with optional `gradient:` and `constraint:` lines. The
+exact work is therefore the 3D examination: critical points, gradients, Lagrange multipliers and their steps come from the
+same worker job, and `montarInfoEspacio` shows them.
+
+`curvas.ts` samples the function on a 4 px grid and follows each level cell by cell. When both ends of an edge are on
+opposite sides of the level, bisection tells a real crossing from a jump or a pole, which draws nothing. `tramoDe` decides
+the values the color scale covers. When a few samples stretch the range out of proportion it leaves out the 3 % at that end,
+unless the extreme is a real peak: seen closer, a peak hardly grows and a pole does.
+
+`render.ts` paints the curves and marks first and the color map last, underneath (`destination-over`), so the map never tints
+the grid or the numbers. The host rebuilds the samples only when the view or the function changes.
+
 ## 13. The trigonometric-circle subsystem (`_trig`, `src/trig/`)
 
 Added in 1.3.2. Like `_vector`, this block bypasses the general curve scene: a unit circle is an
@@ -1728,10 +2251,9 @@ outermost level** (`2+\sqrt{3}`): negating those by prefixing a minus silently p
 different number that happens to be the *opposite* ratio's value, so it looked plausible. They
 are wrapped in parentheses instead.
 
-`radianesExactoLatex` and the `tex` field currently have **no production consumer** — the panel
-and the ⓘ popover both render plain unicode (`√3/2`), because the popover is rebuilt on every
-frame of a drag and six MathJax formulas per frame is untenable. They are exercised by the tests
-only; the only MathJax in the block is the fixed `x² + y² = 1`.
+The panel and the labels on the circle typeset these values. The panel refreshes on every frame of a
+drag, so each exact form is typeset once and kept (`celda` in `host/ui/panelTrig.ts`); decimals, which are
+endless, are plain text.
 
 ### 13.4 Interaction arithmetic: `interaccionTrig.ts`
 
@@ -1756,7 +2278,7 @@ Pure, so it is testable without a DOM; the event wiring stays in the host.
 ### 13.5 Renderer and the host path
 
 `renderTrig.dibujarTrig` draws, in order: cartesian grid, radial spokes, axes, circle, rim
-labels, the inactive angles, then the active one with its components on top. The framing is
+labels, the sector of the active angle, the inactive angles, the components and the active radius on top. The framing is
 fixed (`encuadreTrig`: centre plus a radius at 0.7 of the shorter half-side, leaving the margin
 the labels live in) — no camera, no viewport to keep in sync.
 
@@ -1764,15 +2286,18 @@ Details worth knowing before editing it:
 
 - Spokes are drawn every 15° **except the multiples of 90°**, where the axis already is: 20
   dotted spokes, 24 dots on the rim, the 16 classics fatter.
-- Rim labels degrade by radius: two lines (degrees over the π fraction) ≥ 96 px, one line in
-  the chip's unit ≥ 84 px, the four axes ≥ 64 px, nothing below. The label under the active
-  angle is suppressed — matched by coterminal — because the coordinates of P need that gap.
+- Rim labels degrade by radius: two lines (degrees over the π fraction) ≥ 125 px, one line in
+  the chosen unit ≥ 84 px, the four axes ≥ 64 px, nothing below. The label under the active
+  angle is suppressed — matched by coterminal — because the coordinates of P need that gap, and
+  so is any label that a formula would cover (`ocupado`).
+- The formulas over the figure (coordinates of P, names of the angles and of the lit ratios) are not
+  painted on the canvas. `etiquetasTrig` proposes positions and `host/ui/rotulos.ts`, shared with
+  `_geo`, places and typesets them without overlaps.
 - The three components are drawn **always**, dotted at 55% when off: a component that did not
   exist until switched on would have to be discovered before it could be understood. Only for
   the active angle.
-- `textoGradosDe(rad)` is the **single** way an angle is written in degrees, used by the panel
-  reading and by every row of the ⓘ popover. It was two functions until 1.3.2, and the same
-  angle read `114.6°` in one and `114.59°` in the other, simultaneously.
+- `textoGradosDe(rad)` is the **single** way an angle is written in degrees, used by the panel,
+  the slider reading and the rim.
 
 In the host (`blocks/trig.ts`), the state that matters is the **raw vs
 displayed** angle split: the drag accumulates on the raw value and the magnet is applied when
@@ -1780,6 +2305,12 @@ displaying it. Written to one number, the point would stick to the notable — e
 start from the already-snapped value and fall back inside the tolerance. Components seed from
 `componenteNombrada` of the angle that opens active and are the reader's from the first click;
 nothing here is ever written back to the note.
+
+**The panel** (`host/ui/panelTrig.ts`) is the legend of the figure: a unit bar, a card with the angle and
+one row per ratio, and the playback control with its slider. A row carries the color of its segment and
+turns it on. The control moves to a strip at the foot (`colocarMando`) when the card is out of sight: on a
+narrow block, together with a summary of the ratios, and with the panel folded to the side.
+`host/info/trig.ts` prepares the ⓘ sections.
 
 **The slider** (`montarDeslizador`) is not an `<input type=range>`: it is a `div[role=slider]`
 with a track and a thumb, driven by pointer capture and by the arrow keys (`Shift` = the coarse
@@ -1796,27 +2327,14 @@ slider exists for. The height is an option (`alto`) rather than a constant becau
 sliders (§4.2c) stack three or four in one panel and use 18; the thumb diameter and its margin are
 derived from it, so a caller sets one number instead of three that can drift apart.
 
-**The unit chip** cycles degrees → radians → gradians and draws its state as a glyph
-(`GLIFO_UNIDAD`), not as text. It was the words DEG/RAD/GRAD until the icons were redrawn as
+**The unit chip**, shown only on a narrow block, cycles degrees → radians → gradians and draws its state as a glyph
+(the `unit_*` icons), not as text. It was the words DEG/RAD/GRAD until the icons were redrawn as
 **θᴅ / θʀ / θɢ**: a subscripted theta says "angle, in this unit" without depending on three
 abbreviations that do not form a set (`°`, `rad` and `gon` are a symbol, a contraction and a word
 almost nobody reads).
 
-The subscripts are the **real outlines of Lora Italic**, the typeface the plugin already embeds,
-pulled out of the `.ttf` and converted to path data rather than redrawn, so the letter in the chip
-is the same letter as the rest of the interface. The θ is the one glyph drawn by hand, because
-Lora carries no Greek; it is built to match Lora's `O` — stems of 36 units against 20 at top and
-bottom, and the same 2.8° slant — since a geometric ring beside a serif letter reads as two
-alphabets in one chip. A math italic (Cambria Math, STIX) would slant more and would look closer
-to how LaTeX sets `\theta_R`; Cambria was ruled out as proprietary, and shipping a second embedded
-font for three letters has not been judged worth it.
-
-All three share **one box** (`CAJA_UNIDAD`), with the subscript centred in a fixed-width slot, so
-cycling moves the letter and nothing else — a per-unit box would make the θ jump. `montarGlifoUnidad`
-scales to *fit* that box rather than to a fixed width, which is what keeps a glyph from overflowing
-the chip if the ink ever changes shape again. The chip went back to being **round**: it had been a
-1.7× pill because a word is wide and low, and with a near-square glyph (363×378) that reason is
-gone.
+The three glyphs belong to the Design icon family and share its 28 × 24 canvas, so cycling moves the
+letter and nothing else.
 
 ---
 
@@ -1835,6 +2353,7 @@ draw it is dimmed and states why (§14.5).
 | `bloqueVector.ts` | 2 | Block source → entries, and entries → what the plane can draw. The only one that compiles expressions. |
 | `latexVector.ts` | 2 | Entry → LaTeX, both for its card and for its label on the plane. Delegates every expression to `exprALatex` (§5.6). |
 | `renderVector.ts` | 1 | Canvas-2D renderer (arrows and dots), the *positions* of the labels, and the framing computation. |
+| `campo.ts`, `estudioCampo.ts`, `renderCampo.ts` | 2 | A two-variable field: reading, exact study (in the worker) and drawing. |
 | `analisisVector.ts` | 1 | What is *deduced* from the drawing — the content of the ⓘ panel (§14.4). Pure arithmetic; no text, no formatting. |
 
 ### 14.1 Parser: `bloqueVector.ts`
@@ -1849,7 +2368,7 @@ draw it is dimmed and states why (§14.5).
 |---|---|---|---|
 | `v = (3,2)` | `vector` | `\vec{v}` | arrow from the origin |
 | `A = (1,2)` | `punto` | `A` | dot |
-| `F(x,y) = (-y,x)` | `campo` | `F(x,y)` | nothing |
+| `F(x,y) = (-y,x)` | `campo` | `F(x,y)` | arrow grid and flow lines |
 | `AB` / `A->B` / `\vec{AB}` | `diferencia` | `\overrightarrow{AB}` | arrow from A to B |
 | anything else | `libre` | as written | nothing |
 
@@ -1951,10 +2470,10 @@ without wasting it, so two ordinary vectors do not leave the block at a differen
 note next to it.
 
 In the host (`blocks/vector.ts`) the plane carries **the same camera as `_graph`**: `Camara` for
-the viewport, `Navegacion` for wheel zoom and drag, `Crosshair` for the aiming cursor, and the
+the viewport, `Navegacion` for wheel zoom and drag, the same CSS pointers and the
 🏠︎/+/− chips. An earlier revision had none of that — the framing was recomputed on resize and
 nothing else — which made the only interactive-looking plane in the plugin the one you could not
-touch. Touch devices keep the plain cursor and no crosshair, as everywhere else.
+touch.
 
 The host owns the canvas sizing: `Camara.redimensionar` updates the camera's own state, and
 `canvas.width`/`canvas.height`/`ctx.setTransform(dpr, …)` are set alongside it. Dropping those three
@@ -2094,9 +2613,9 @@ only the sentence knows how far the mathematics extends: in "Roots: …" it is t
 θ = …" the whole equality, in "Vertex: …" the pair with its parentheses. The five redactions
 (`lineasResumen`, `lineasPolar`, `lineasParametricas`, `lineasDerivada`, `lineasIntegral`) live in
 `analysis/lineasAnalisis` and are pure, so the contract is checked in
-`tests/modules/paneles-info.test.ts` without mounting a block. Two panels stay in plain text on
-purpose: `_trig`'s refreshes on every frame of the drag, and typesetting six formulas per frame
-is not sustainable; `_vector`'s values come from producers that only emit plain text.
+`tests/modules/paneles-info.test.ts` without mounting a block. One panel stays in plain text on
+purpose: `_vector`'s values come from producers that only emit plain text. `_trig`, `_graph3d`, `_geo`, `_complex`,
+`_matrix`, `_sequence`, `_contour`, `_ode`, `_algebra` and data fits use collapsible sections instead (`host/info/secciones.ts`).
 
 **How an ⓘ panel is dismissed.** By its own chip, and by nothing else. The `_trig` and
 `_vector` panels used to register a `mousedown` listener on `document`, copied from
@@ -2134,7 +2653,8 @@ change the displayed LaTeX"):
   simplification; failures keep the previous form (never break the render). "Original"
   returns to that base; the only menu item is Solve-for-y (hidden when automatic). State
   is chainable: transformations apply to the current re-parseable strings.
-- **`montarPanelDerivada`**: views operator / evaluated derivative / both (§11).
+- **`montarPanelDerivada`**: views operator / evaluated derivative / both (§11). The derivative is written by the
+  `derivada-panel` worker job, because looking for its shortest form can take over a second.
 - **`montarPanelIntegral`**: views operator / Barrow bracket + exact value / both (§12).
 - **`procesarVector`** (§14.3): views *declared* / *deduced*, with no "both".
 
@@ -2148,7 +2668,11 @@ anything and therefore whether it is enabled.
 
 ### 15.1b The narrow block has two faces (`ui/botonFormula.ts`, `aplicarCajaPanel`)
 
-In the column layout the formula is always on screen and there is nothing to open. Below
+In the column layout the button in the bottom-left corner folds the panel: `alternarPlegado` sets
+`Reparto.plegado` and `aplicarCajaPanel` slides it out with a negative margin, so the plane grows
+into its space. `altoColumnas` raises the block by the same factor (3/2), which keeps the aspect
+ratio of the plane and therefore the visible domain. The button hangs from the block, not from the
+plane, so it stays in the corner in both states; the panel reserves `pieDelBoton` for it. The state lasts as long as the mounted block. Below
 `ANCHO_MINIMO_COLUMNAS` the block **is** the plane, and the formula needs a door: the `f(x)` button
 in the bottom-left corner.
 
@@ -2185,7 +2709,7 @@ Two traps worth naming, both of which drew blood:
 ```css
 .lmath-grafica.lmath-modo-formula > *                          { visibility: hidden; }
 .lmath-grafica.lmath-modo-formula > .lmath-sobre-panel         { visibility: visible; }
-.lmath-grafica.lmath-modo-formula > .lmath-trig-controles-pie  { visibility: visible; }
+.lmath-grafica.lmath-modo-formula > .lmath-trig-pie            { visibility: visible; }
 ```
 
 So a chip added tomorrow is born hidden in formula mode instead of appearing over the formula, and
@@ -2194,8 +2718,8 @@ own rather than the class, because it is not *over* the panel — it is below it
 panel leaves free.
 
 **The glyph names the destination, not the state.** `f(x)` when it will open the formula; the other
-face's icon when it will go back — `cartesian_plane` for the plane blocks, `unit_circle` for
-`_trig`; and `cerrar` (✕) only in the floating-card shape, where something really is posed on top of
+face's icon when it will go back — `plane` for the plane blocks, `axes_3d` for `_graph3d`,
+`unit_circle` for `_trig`; and `cerrar` (✕) only in the floating-card shape, where something really is posed on top of
 something else. A ✕ on a two-face block would claim there is something to dismiss, and there is not.
 The glyph is only repainted when it **changes** (`dataset.glifo`), because `f(x)` goes through
 `MarkdownRenderer` and this runs on every layout sync.
@@ -2220,7 +2744,7 @@ the same problem. Extracted, each inherited it with **one line**; all six blocks
 
 `AjustesTransformaciones` = `{despejarAuto, puntosNotables, encuadreAuto, unidadEjes,
 unidadAngulo, imanTrig, idioma, fuente, fuentePersonalizada}` with defaults `{false, false, true, "numbers",
-"radians", true, "obsidian", "lora", ""}`. The tab writes
+"radians", true, "obsidian", "fluvent", ""}`. The tab writes
 to `plugin.ajustes` and persists via the `PluginConAjustes` contract (decoupled from the
 concrete plugin class). Consumption points: `despejarAuto` in `baseAutomatica`;
 `puntosNotables` read **live on every repaint** (`escena.mostrarNotables`); `encuadreAuto`
@@ -2247,6 +2771,14 @@ The two trig settings are **presentation and gesture only** — neither changes 
 *read*. `unidadAngulo` can be overridden per block, live, by the θᴅ/θʀ/θɢ chip, which
 mutates a local and repaints; it does not write to the note and does not survive a re-render.
 `imanTrig` has no chip: `Alt` suspends it per gesture instead (§13.4).
+
+The folded state of each formula panel is not a setting. `host/plegados.ts` keeps it in local storage per note and
+finds the block again by a hash of its source, or by its position after an edit; a renamed note carries it along.
+
+The blocks of the welcome guide (`host/ui/bienvenida.ts`) are the real ones. The guide registers its example in
+`host/textoEnMemoria.ts` under a path that no note can have, and `host/ui/escrituraNota.ts` writes there instead of in
+the vault, so a tool, a question to the curve or a dragged vertex changes the code shown next to the block. Any new write
+to a note must go through `escrituraNota.ts`, or it would not work in the guide.
 
 Since 1.3.1 the tab is declared **only** declaratively (`getSettingDefinitions()` +
 `getControlValue`/`setControlValue`), so Obsidian paints it and indexes its settings in the
@@ -2287,7 +2819,7 @@ The map replaces the label *and* its detail, which is wrong when the host has pr
 integral diverges. The generic detail says only that the integral does not converge (an earlier wording,
 "the function is unbounded on the interval", was false for `\int_1^\infty \frac{1}{x}\,dx`), while the
 specific reasons (for example `\int_0^\infty \sin x\,dx`) live in `MOTIVOS_DIVERGENCIA`
-(`engine/analysis/areaBajoRama.ts`), not in `t()`, because the host files that use them also run in the
+(`engine/analysis/motivosDivergencia.ts`, a module with no imports because the translations load on activation), not in `t()`, because the host files that use them also run in the
 CAS worker, whose bundle carries no translation table. `localizarVelo` recognises a reason by its
 canonical text and takes its translation from `t().velo.motivosDivergencia`, which the `Textos`
 contract requires in every language.
@@ -2308,22 +2840,32 @@ The `trig` table also holds the component names, the four ⓘ section titles and
 
 ### 15.4 Fonts: `src/host/fuentes.ts` + `styles.css`
 
-The Lora variable fonts (`assets/fonts/Lora/*.ttf`) are imported as **Data URIs** — the
-`.ttf: dataurl` loader in `tools/build.cjs` embeds them in
+The three Fluvent variable fonts, Sans Serif, Serif and Mono (`assets/fonts/Fluvent/*.woff2`), are imported as **Data URIs** — the
+`.woff2: dataurl` loader in `tools/build.cjs` embeds them in
 `main.js`, so the release keeps the standard Obsidian trio (main.js, manifest.json,
-styles.css). `registrarFuenteLora` registers the `FontFace`s idempotently and fails
-silently per face (CSS fallback `var(--font-interface)`). `styles.css` scopes the family
-to `.lmath-grafica` (the plot's DOM overlays) only — MathJax keeps its own fonts — and
+styles.css). `registrarFuentesFluvent` replaces the three faces in one document, because each Obsidian
+window has its own font set; the browser loads a face when some text asks for it, and a failure
+leaves the CSS fallback. `asegurarFuentesFluvent` covers the settings window, which does not announce itself.
+`styles.css` assigns them: `--lmath-fuente-ui` for the interface and the plot, `--lmath-fuente-titulo` (Serif)
+for large titles and `--lmath-fuente-mono` for code — MathJax keeps its own fonts — and
 neutralizes Obsidian's own math-block overflow wrappers so the plugin's scroller is the
 only scrollbar.
 
 The **Font** setting (`src/host/ui/fuenteElegida.ts`) writes one CSS variable,
 `--lmath-fuente-elegida`, on each block root and on the block settings window. `styles.css`
 puts it in front of the interface, plot-label (`--lmath-plano-fuente`) and `_trig`
-(`--lmath-trig-fuente`) stacks; with the default `lora` nothing is written and each keeps its
+(`--lmath-trig-fuente`) stacks; with the default `fluvent` nothing is written and each keeps its
 own face. A chosen font also adds the class `lmath-con-fuente`, which extends it to panel text
 that otherwise inherits from Obsidian. MathJax output and editable code are not affected. Typing a custom family name is
 saved at once, and mounted blocks are rebuilt 600 ms after the last keystroke.
+
+### 15.4a Image export: `host/ui/exportar.ts` and `lamina.ts`
+
+Every block hands `montarChipExportar` a `Retratable`: its plane, a way to repaint it and the formula rows.
+`Lamina.componer` resizes the plane, paints it at the density and theme of the image (`Reparto.densidad`), copies
+it and restores it without yielding the thread, so nothing moves on screen. Labels and formulas are redrawn from
+their MathJax SVG (`imagenFormula.ts`). `medidasLamina.ts` is pure: options, layout and file names. The options,
+except the title, are kept in local storage.
 
 ### 15.4b Colour: `--lmath-*` tokens (`styles.css`) and `paleta.ts`
 
@@ -2399,6 +2941,10 @@ Note that the provenance governs **two** things, not one. The significant figure
 tolerance of the closed-form recogniser — a value that came out of a bisection may legitimately be
 snapped to `3` from 1e-4 away, because below that scale the estimator cannot tell them apart; a
 value that was *evaluated* may not, or the panel would announce a `3` that is not one.
+
+A printed number that is not the computed one carries `≈`. `medidaALatex`, `listaMedidaALatex` and
+`puntoMedidoALatex` compare what they write with the value they received, beyond the noise of an estimator
+(`1e-7` relative), and `fundirAproximados` turns `x = ≈1.33` into `x ≈ 1.33`.
 
 **The three surfaces:**
 
@@ -2834,7 +3380,9 @@ Elimination genuinely produces false candidates, of two kinds:
 - **Clearing denominators invents solutions.** `extraer.ts` returns the denominator precisely so a
   candidate that annihilates it can be discarded: the curve does not exist there.
 
-Solutions with an irrational abscissa are polished with a 2-D Newton step on the exact system;
+The ordinates of an irrational abscissa are chosen among the roots of the other resultant, by residual. Approximating
+the abscissa by a rational number and solving for `y` lost them whenever one equation vanished along that line.
+Those solutions are then polished with a 2-D Newton step on the exact system;
 solutions already known to be rational are left alone, since polishing could only degrade them.
 
 ### 18.4 Boundary — what it does not claim

@@ -10,11 +10,12 @@ import type {
 } from "obsidian";
 
 import type { ExclusionPopover } from "./contratos";
-import { estiloChipInfo, marcarChip, estiloPopoverInfo, CLASE_POPOVER_INFO } from "../ui/estilos";
+import { estiloChipInfo, marcarChip, mostrarCuadroInfo, estiloPopoverInfo, CLASE_POPOVER_INFO } from "../ui/estilos";
 import { ponerTooltip, montarIcono, pintarMathEnLinea, pintarLineaPanel } from "../ui/controles";
 import type { PluginConAjustes } from "../ajustes";
 import { lineasPolar, lineasParametricas, lineasImplicita } from "../analysis/lineasAnalisis";
 import { notablesDeImplicita, type NotablesImplicita } from "../../CAS/api-legado";
+import { pintarSecciones, type Seccion } from "./secciones";
 import { t } from "../../i18n";
 import { normalizarEntrada } from "../../CAS/api-legado";
 import { tieneTrigonometria } from "../../solver/analisis";
@@ -27,12 +28,7 @@ import { resolverBloque } from "../../CAS/api-legado";
 import { DOMINIO_X } from "../../CAS/api-legado";
 import { infinitasPorPeriodicidad } from "./infinitasPeriodicas";
 import { solucionALatex, solucionATexto } from "./latexSolucion";
-import { panelRemoto, type EstadoPanelRemoto } from "./panelRemoto";
-
-function textoPendiente(e: Exclude<EstadoPanelRemoto<unknown>, { estado: "listo" }>): string {
-  if (e.estado === "calculando") return t().calculo.calculando;
-  return e.causa === "presupuesto" ? t().calculo.limite : t().calculo.noDisponible;
-}
+import { panelRemoto, textoPendiente } from "./panelRemoto";
 
 /**
  * ⓘ de _system: las intersecciones que el motor deduce de las ecuaciones escritas. Devuelve el
@@ -59,7 +55,7 @@ const popSolucion = wrap.createDiv({ cls: CLASE_POPOVER_INFO });
 popSolucion.style.cssText = estiloPopoverInfo(lado);
 // Solo el texto del cuadro sigue la dirección de la traducción.
 popSolucion.setAttr("dir", "auto");
-exclusion.registrar(() => popSolucion.setCssStyles({ display: "none" }));
+exclusion.registrar(() => mostrarCuadroInfo(btnSolucion, popSolucion, false));
 
 // Un sistema con trigonométricas repite sus soluciones: puede tener infinitas discretas, que no
 // es lo mismo que un solape continuo ni que saturar el tope.
@@ -164,7 +160,7 @@ btnSolucion.addEventListener("click", (e) => {
   e.stopPropagation();
   const abierto = popSolucion.style.display !== "none";
   if (!abierto) { exclusion.alAbrir(); refrescarSolucion(); }
-  popSolucion.setCssStyles({ display: abierto ? "none" : "block" });
+  mostrarCuadroInfo(btnSolucion, popSolucion, !abierto);
 });
   return alRecalcularFinal;
 }
@@ -183,8 +179,10 @@ export function montarInfoGeometrico(
   parametros: readonly Parametro[],
   ecuacionViva: () => string,
   ctx: MarkdownPostProcessorContext,
-  limpieza: MarkdownRenderChild
+  limpieza: MarkdownRenderChild,
+  secciones: () => readonly Seccion[] = () => []
 ): () => void {
+const desplegadas = new Set<string>();
 // Paramétricas y polares se trazan sobre un período: son acotadas y sus puntos notables son
 // finitos (la periodicidad re-recorre la curva). La heurística «trig ⇒ infinitas» de
 // `estadoGrupo` solo vale para dominios no acotados.
@@ -234,7 +232,7 @@ montarIcono(btnInfo, "info", iconoChip);
 
 const pop = wrap.createDiv({ cls: CLASE_POPOVER_INFO });
 pop.style.cssText = estiloPopoverInfo(lado);
-exclusion.registrar(() => pop.setCssStyles({ display: "none" }));
+exclusion.registrar(() => mostrarCuadroInfo(btnInfo, pop, false));
 
 // El componente que sostiene los renders KaTeX es el del bloque: el cuadro se repinta en cada
 // pasada final (ver `pintarLineaPanel`).
@@ -248,6 +246,9 @@ const refrescarInfo = () => {
 
   // Polar y paramétrica describen la curva entera sobre su intervalo.
   if (infoPolar) {
+    const suyas = secciones();
+    pop.toggleClass("lmath-info-espacio", suyas.length > 0);
+    pintarSecciones(plugin, pop, ctx, suyas, desplegadas);
     for (const linea of lineasPolar(infoPolar)) pintar(linea);
     return;
   }
@@ -256,6 +257,10 @@ const refrescarInfo = () => {
     for (const linea of lineasParametricas(param)) pintar(linea);
     return;
   }
+
+  const suyas = secciones();
+  pop.toggleClass("lmath-info-espacio", suyas.length > 0);
+  pintarSecciones(plugin, pop, ctx, suyas, desplegadas);
 
   // El resumen de una implícita sale de su ecuación (`notablesDeImplicita`). Se pide por la
   // ecuación con los parámetros puestos: el resultado se reutiliza entre pasadas y un deslizador
@@ -268,7 +273,7 @@ const refrescarInfo = () => {
   const lineas = e.valor === null
     // Ni siquiera es una ecuación de dos lados: callar es la única respuesta honesta.
     ? [t().resumen.sinDeterminar]
-    : lineasImplicita(e.valor, esTrig);
+    : lineasImplicita(e.valor, esTrig, suyas.length === 0);
 
   for (const linea of lineas) pintar(linea);
 };
@@ -279,7 +284,7 @@ btnInfo.addEventListener("click", (e) => {
   e.stopPropagation();
   const abierto = pop.style.display !== "none";
   if (!abierto) { exclusion.alAbrir(); refrescarInfo(); }
-  pop.setCssStyles({ display: abierto ? "none" : "block" });
+  mostrarCuadroInfo(btnInfo, pop, !abierto);
 });
   return alRecalcularFinal;
 }

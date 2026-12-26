@@ -5,7 +5,7 @@
 ## Entry and block routing
 
 [main.ts](../../main.ts) loads settings, initializes the active language, registers
-the settings tab and font, then registers Markdown processors. The current names
+the settings tab and fonts, then registers Markdown processors. The current names
 are supplied by [nombresBloque.ts](../../src/host/nombresBloque.ts).
 
 | Block | Host path |
@@ -14,8 +14,15 @@ are supplied by [nombresBloque.ts](../../src/host/nombresBloque.ts).
 | `_system` | `MotorExperimental` in system mode |
 | `_derivate` | `MotorExperimental` in derivative mode |
 | `_integral` | `MotorExperimental` in integral mode |
-| `_trig` | Trig block assembly in `host/blocks/trig.ts` |
+| `_trig` | Trig block assembly in `host/blocks/trig.ts`, panel in `host/ui/panelTrig.ts` |
 | `_vector` | Vector block assembly in `host/blocks/vector.ts` |
+| `_geo` | Geometry block assembly in `host/blocks/geo.ts` |
+| `_complex` | Complex number block assembly in `host/blocks/complejo.ts` |
+| `_matrix` | Matrix block assembly in `host/blocks/matriz.ts` |
+| `_sequence` | Sequence block assembly in `host/blocks/sucesion.ts` |
+| `_contour` | Level curve block assembly in `host/blocks/contorno.ts` |
+| `_ode` | Differential equation block assembly in `host/blocks/edo.ts` |
+| `_algebra` | Algebra worksheet in `host/blocks/algebra.ts`, one row at a time in `host/ui/filaCuaderno.ts` |
 
 `MotorExperimental` is the active adapter's historical name. The retired
 `GraphEngine` is not a runtime fallback. Old `obs-*` strings still occur internally
@@ -33,6 +40,10 @@ in registration/mapping code; the current public block languages are the `_` nam
 | [info/](../../src/host/info/) | Information-panel assembly and presentation |
 | [analysis/](../../src/host/analysis/) | Adapt mathematical analysis to localized UI |
 | [blocks/](../../src/host/blocks/) | Trig and vector assembly |
+| [plegados.ts](../../src/host/plegados.ts) | Which formula panels are folded, per note and device |
+| [ui/bienvenida.ts](../../src/host/ui/bienvenida.ts), [textoEnMemoria.ts](../../src/host/textoEnMemoria.ts) | Welcome guide, what's new window and the text their live examples write to |
+| [novedades.ts](../../src/host/novedades.ts) | Version whose news were last announced; compared with `novedadesVistas` in the settings, so the window opens once |
+| [ui/exportar.ts](../../src/host/ui/exportar.ts), [ui/lamina.ts](../../src/host/ui/lamina.ts) | Image export window and composition |
 | [plataforma.ts](../../src/host/plataforma.ts) | Platform-specific host behavior |
 
 The defaults in `ajustes.ts` are:
@@ -60,6 +71,21 @@ appropriate module rather than more adapter methods.
 Additional shared helpers are
 [analysis/transformaciones.ts](../../src/host/analysis/transformaciones.ts), which
 chooses the automatic transformation base;
+[analysis/calculo.ts](../../src/host/analysis/calculo.ts), which prepares `_limit`,
+`_sum` and `_taylor`;
+[analysis/directivasPlano.ts](../../src/host/analysis/directivasPlano.ts), which
+resolves tangent lines, Riemann sums, marks and areas;
+[analysis/conicaPlano.ts](../../src/host/analysis/conicaPlano.ts), which draws the
+elements of a conic and fills its information panel;
+[analysis/datosPlano.ts](../../src/host/analysis/datosPlano.ts), which turns a data
+table and its fits into curves, points and information sections;
+[analysis/desigualdadesPlano.ts](../../src/host/analysis/desigualdadesPlano.ts), which
+decides between shaded regions and a number line and fills their information panel;
+[analysis/preguntasCurva.ts](../../src/host/analysis/preguntasCurva.ts), which answers
+questions about a clicked curve;
+[herramientas/catalogo.ts](../../src/host/herramientas/catalogo.ts), the tools of the
+block settings and what each one writes;
+[ui/lienzoDibujo.ts](../../src/host/ui/lienzoDibujo.ts), the drawing sheet;
 [info/infinitasPeriodicas.ts](../../src/host/info/infinitasPeriodicas.ts), which
 checks whether a periodic solution set supports an infinite-family summary;
 [ui/agruparPorFrame.ts](../../src/host/ui/agruparPorFrame.ts), which coalesces input

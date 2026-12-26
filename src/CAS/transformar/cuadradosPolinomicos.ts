@@ -40,9 +40,6 @@ export function polinomioTotalCuadrado(e: Expresion, variable: string, p: Polino
   return a.numerador;
 }
 const total = polinomioTotalCuadrado;
-export function construirCuadradoConRecursos(e: Expresion, variable: string, p: PolinomiosExactos): Polinomio | null {
-  return raiz(total(e, variable, p), p);
-}
 /** Exact triangular coefficient recurrence from the leading term. Generation
  * may fail; the independent checker below never calls this reconstruction. */
 function raiz(a: Polinomio, p: PolinomiosExactos): Polinomio | null {

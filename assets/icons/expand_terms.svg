@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Expand terms</title>
+  <path d="M22.5,5L10.5,9 M22.5,12H10.5 M22.5,19L10.5,15"/>
+  <path fill="currentColor" d="M21.5,5A1,1 0 1,0 23.5,5A1,1 0 1,0 21.5,5Z M21.5,12A1,1 0 1,0 23.5,12A1,1 0 1,0 21.5,12Z M21.5,19A1,1 0 1,0 23.5,19A1,1 0 1,0 21.5,19Z"/>
+  <path d="M5.7,7.5H9.3Q10.5,7.5 10.5,8.7V15.3Q10.5,16.5 9.3,16.5H5.7Q4.5,16.5 4.5,15.3V8.7Q4.5,7.5 5.7,7.5Z"/>
+</svg>

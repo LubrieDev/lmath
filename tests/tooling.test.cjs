@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { resumir } = require('../tools/build.cjs');
+const { opciones, resumir } = require('../tools/build.cjs');
 const { normalizarMapas } = require('../tools/coverage.cjs');
 require('./cas-capabilities.test.cjs');
 require('./cas-execution.test.cjs');
@@ -72,4 +72,15 @@ test('la atribución del worker embebido se separa del host sin duplicar los byt
   const w = resumir({ outputs: { 'worker.js': { entryPoint: 'src/host/cas/worker.ts', bytes: 32, inputs: {} } } },
     Buffer.alloc(32), 'src/host/cas/worker.ts');
   assert.equal(w.bytes, 32); assert.equal(w.groups[0].name, 'generated overhead');
+});
+
+test('activar el plugin no evalúa el motor: solo se llega a él con import()', async () => {
+  const { metafile } = await require('esbuild').build({ ...opciones, minify: false, write: false, metafile: true, logLevel: 'error' });
+  const alArrancar = new Set(['main.ts']);
+  for (const archivo of alArrancar) for (const i of metafile.inputs[archivo].imports) {
+    if (!i.external && i.kind !== 'dynamic-import' && metafile.inputs[i.path]) alArrancar.add(i.path);
+  }
+  const pesados = [...alArrancar].filter((f) => /^(node_modules|src\/(CAS|algebra|solver|math|expresiones|espacio))\//.test(f));
+  assert.deepEqual(pesados, []);
+  assert.ok(metafile.inputs['src/CAS/api.ts'], 'El motor debe seguir dentro del bundle');
 });

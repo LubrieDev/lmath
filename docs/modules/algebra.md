@@ -76,22 +76,22 @@ cost and the exact comparison corpus.
 ### Current notation edge cases
 
 The production parser is a bounded notation reader, not a complete TeX parser.
-Its degree heuristic recognizes a specific spelling of numeric direct-trig
-arguments. The following are current behavior, not recommended conventions for
-new notes:
+A direct trigonometric function whose argument is just a number reads it in
+degrees, however the number is written:
 
 | Input | Production interpretation |
 |---|---|
 | `sin(30)`, `sin( 30 )` | 30 degrees |
-| `sin(1/2)` | Half a degree |
-| `sin(1 / 2)` | Half a radian; internal whitespace prevents the numeric-fraction match |
-| `sin(1e2)` | 100 radians; scientific notation is not matched by the degree heuristic |
-| `sin(sin(30))` | The inner literal is not converted by the current scanner; both calls use radians |
-| `\frac{1}{2}`, `\sqrt[3]{8}` | Supported command/group spelling |
-| `\frac {1}{2}`, `\sqrt [3] {8}` | Unsupported spacing in these command forms; constant reading returns `null` |
+| `sin(1/2)`, `sin(1 / 2)`, `sin(.5)`, `sin(5e-1)` | Half a degree |
+| `\sin \frac{1}{2}`, `\sin\frac{1}{2}` | Half a degree, with or without the space after the command |
+| `\sin(1\,\mathrm{rad})`, `\sin 1\text{ rad}` | One radian; the unit is read as a factor 1, so the number is no longer bare |
+| `sin(1+1)`, `sin(2*1)` | Radians; a calculation is not a bare number |
+| `sin(1e2)` | 100 degrees |
+| `sin(sin(30))` | The inner 30 is in degrees; the outer argument is a calculation, in radians |
+| `\frac{1}{2}`, `\frac {1} {2}`, `\sqrt[3]{8}`, `\sqrt [3] {8}` | The same value, with or without spaces between a command and its groups |
 
-For portable angle intent, use explicit degrees (`30°`) or an expression containing
-`pi` for radians, and keep TeX commands attached to their groups. The replacement
+For portable angle intent, use explicit degrees (`30°`), or `\mathrm{rad}` or an
+expression containing `pi` for radians. The replacement
 reader's explicit `lmath` profile is a separate contract.
 These differences need compatibility regressions before changing the parser.
 

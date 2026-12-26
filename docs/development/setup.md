@@ -52,7 +52,7 @@ Use a test vault. Either place the checkout at
 
 Enable LMath under Community plugins, then reload the plugin or Obsidian after a
 build. The development build command is a one-shot command, not a watcher.
-Fonts imported by the source are embedded by the build's `.ttf` loader.
+The fonts imported by the source are embedded by the build's `.woff2` loader.
 
 Create a note containing:
 

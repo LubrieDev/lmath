@@ -1,4 +1,4 @@
-import { describe, igual, test } from "../runner";
+import { assert, describe, igual, test } from "../runner";
 import {
   anadirParametro, componerRango, dominioDeLinea, ecuacionesDe, fijarDominio, fijarDominioEnLinea,
   fijarParametro, parametrosDeFuente, rangoEscrito, sinDirectivaDom,
@@ -53,7 +53,8 @@ describe("editor de ajustes · parámetros", () => {
   test("rechaza coordenadas, repetidos y valores que no son constantes", () => {
     igual(anadirParametro(source, "x", "1", undefined), null);
     igual(anadirParametro(source, "A", "2", undefined), null);
-    igual(anadirParametro(source, "c", "2A", undefined), null);
+    igual(anadirParametro(source, "c", "2q", undefined), null);
+    assert(anadirParametro(source, "c", "2A", undefined)?.includes("\nc = 2A\n") === true, "de otro declarado encima, sí");
     igual(fijarParametro(source, "A", "x", undefined), null);
     igual(fijarParametro(source, "z", "1", undefined), null);
   });

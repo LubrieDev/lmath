@@ -7,6 +7,7 @@ import { compilarFuncion } from "../../CAS/api-legado";
 import {
   clasificarDegenerada, degeneradaPorSingularidad, type FuncionDegenerada,
 } from "../../CAS/api-legado";
+import { alcanceDe } from "../../solver/alcanceEcuacion";
 import { etiquetaIntegral } from "./areaIntegral";
 import { integralConIntegrandoInvalido } from "../../CAS/api";
 import { construirObjeto } from "../../engine/parsing/construirObjeto";
@@ -15,6 +16,9 @@ import { funcionDelParametro, renombrarParametroAX } from "../../engine/parsing/
 import {
   sinRestricciones, separarRestriccion, lineasDeEcuacion,
 } from "../../engine/parsing/restriccionDominio";
+import { leerDesigualdad } from "../../engine/parsing/desigualdad";
+import { esPorTrozos, leerTrozos, sinCondiciones } from "../../engine/parsing/trozos";
+import { esDesigualdad, variableDeRecta, veloDesigualdades } from "./desigualdadesPlano";
 
 /** Los rasgos del bloque que la clasificación consulta, resueltos fuera para no depender de `ModoBloque`. */
 export interface RasgosBloque {
@@ -36,12 +40,19 @@ export function clasificarBloque(
   // escrito. Va primero: sin esta etiqueta el comando se degrada a símbolos libres y el bloque no
   // dibuja nada sin decir por qué, o en _derivate deriva esa basura.
   //
-  // La restricción de dominio se retira antes del veto: `\leq` fuera de ella es una región (que
-  // el plugin no dibuja), pero dentro de `{0 ≤ x ≤ 2π}` es notación soportada. Solo donde la
-  // restricción significa algo: _derivate e _integral no la admiten y ahí `\leq` sigue velando.
+  // La restricción de dominio y los comparadores de una desigualdad se retiran antes del veto. Solo
+  // donde significan algo: _derivate e _integral no los admiten y ahí `\leq` sigue velando.
   const admiteRestriccion = !rasgos.derivada && !rasgos.integral;
+  for (const ec of ecuaciones) {
+    if (!esPorTrozos(ec)) continue;
+    if (rasgos.sistema || !admiteRestriccion) return { ...t().trozos.soloGraph };
+    const F = leerTrozos(ec);
+    if ("ilegible" in F) return t().trozos.ilegible(F.ilegible);
+    if (F.cortes.length === 0 && F.trozos.every(({ tramos }) => tramos.length === 0)) return { ...t().trozos.vacia };
+  }
+  source = sinCondiciones(source);
   const noSoportados = comandosNoSoportados(
-    admiteRestriccion ? sinRestricciones(source) : source,
+    admiteRestriccion ? sinComparadores(source) : source,
     rasgos.integral ? "integral" : "expresion"
   );
 
@@ -86,16 +97,33 @@ export function clasificarBloque(
     if (ecuaciones.length === 0) {
       return { ...t().velo.sinSistema };
     }
-    if (ecuaciones.length === 1) {
+    if (ecuaciones.length === 1 && !esDesigualdad(ecuaciones[0])) {
       return { ...t().velo.sistemaIncompleto };
     }
-    return null;
+    return veloDesigualdades(ecuaciones);
   }
   if (ecuaciones.length === 0) {
     return { ...t().velo.sinFuncion };
   }
-  return degeneradaDeEcuacion(ecuaciones[0]);
+  if (admiteRestriccion) {
+    const velo = variableDeRecta(ecuaciones) === null ? veloDesigualdades(ecuaciones) : null;
+    if (velo || esDesigualdad(ecuaciones[0])) return velo;
+  }
+  return degeneradaDeEcuacion(ecuaciones[0]) ?? sinCurva(ecuaciones[0]);
 }
+
+/** El velo de una ecuación que cumple todo el plano (`x = x`) o que no cumple ningún punto. */
+function sinCurva(ec: string): FuncionDegenerada | null {
+  const { expr } = separarRestriccion(ec);
+  try {
+    if (construirObjeto(ec, "alcance").tipo !== "implicita") return null;
+    const a = alcanceDe(expr);
+    return a && (a.clase === "todo" ? t().velo.todoElPlano : t().velo.ningunPunto)(a.demostrado);
+  } catch { return null; }
+}
+
+const sinComparadores = (source: string): string =>
+  lineasDeEcuacion(sinRestricciones(source)).map((l) => leerDesigualdad(l)?.cadenas.flatMap((c) => c.lados).join("\n") ?? l).join("\n");
 
 /**
  * Etiqueta del velo de una ecuación explícita, o null si es graficable o no es una f(x). _derivate
@@ -103,6 +131,10 @@ export function clasificarBloque(
  * inventada.
  */
 export function degeneradaDeEcuacion(ec: string): FuncionDegenerada | null {
+  if (esPorTrozos(ec)) {
+    const F = leerTrozos(ec);
+    return "ilegible" in F ? null : F.trozos.reduce<FuncionDegenerada | null>((d, { escrita }) => d ?? degeneradaDeEcuacion(escrita), null);
+  }
   // El intervalo pertenece al recorte del objeto, no a su expresión: clasificar la cadena con
   // `{a ≤ x ≤ b}` daba NaN y un falso velo. Se separa igual que en construirObjeto.
   ec = separarRestriccion(ec).expr;
@@ -154,7 +186,7 @@ export function degeneradaDeEcuacion(ec: string): FuncionDegenerada | null {
 export function restriccionAjena(ecuaciones: readonly string[]): FuncionDegenerada | null {
   for (const ec of ecuaciones) {
     const r = separarRestriccion(ec).restriccion;
-    if (!r) continue;
+    if (!r || esDesigualdad(ec)) continue;
     let objeto;
     try { objeto = construirObjeto(ec, "aviso"); } catch { continue; }
     if (objeto.avisoRestriccion !== "variableAjena") continue;
@@ -201,7 +233,7 @@ export function restriccionVacia(source: string): FuncionDegenerada | null {
  * que grafica el motor, así que el resumen ⓘ coincide con lo dibujado.
  */
 export function exprExplicita(ecuaciones: readonly string[], sistema: boolean): string | null {
-  if (sistema || ecuaciones.length === 0) return null;
+  if (sistema || ecuaciones.length === 0 || esDesigualdad(ecuaciones[0]) || esPorTrozos(ecuaciones[0])) return null;
   // Con restricción de dominio no hay resumen analítico: listaría raíces no dibujadas y llamaría
   // periódica a una curva que empieza y acaba. El ⓘ geométrico sale de la geometría recortada.
   if (separarRestriccion(ecuaciones[0]).restriccion !== null) return null;
@@ -229,5 +261,5 @@ export function exprExplicita(ecuaciones: readonly string[], sistema: boolean): 
   if (expr === null) return null;
   // La misma normalización que grafica el motor (`\pi(2x+4)` → `pi*(2*x+4)`).
   const norm = insertarProductoImplicito(normalizarEntrada(expr.trim()));
-  return norm === "" ? null : norm;
+  return norm === "" || (partes.length === 2 && contieneYLibre(norm)) ? null : norm;
 }

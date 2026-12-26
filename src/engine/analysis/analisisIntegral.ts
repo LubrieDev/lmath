@@ -122,6 +122,13 @@ function barrerSignos(
   return { cruces, signo };
 }
 
+/** Lo mismo con algún extremo infinito: se recorre `t`, que lleva todo el intervalo a uno acotado. */
+function barrerInfinito(g: (x: number) => number, lo: number, hi: number): ReturnType<typeof barrerSignos> {
+  const x = lo > -Infinity ? (t: number) => lo + t / (1 - t) : hi < Infinity ? (t: number) => hi - (1 - t) / t : (t: number) => t / (1 - t * t);
+  const { cruces, signo } = barrerSignos((t) => g(x(t)), lo === -Infinity && hi === Infinity ? -1 : 0, 1);
+  return { signo, cruces: cruces && cruces.map(x) };
+}
+
 /**
  * Parte [lo,hi] por los cruces e integra cada trozo, acumulando por signo. Devuelve null
  * si algún trozo no da número (no debería, con el total ya validado, pero un subintervalo
@@ -131,8 +138,17 @@ function barrerSignos(
  */
 function descomponer(
   f: FuncionReal, lo: number, hi: number, cruces: readonly number[],
-  total: number, impropia: boolean
+  total: number | null, impropia: boolean
 ): { positiva: number; negativa: number } | null {
+  if (lo === -Infinity && hi === Infinity) return null;
+  if (lo === -Infinity || hi === Infinity) {
+    const izquierda = lo === -Infinity, borde = izquierda ? cruces[0] : cruces[cruces.length - 1];
+    const cerca = descomponer(f, izquierda ? borde : lo, izquierda ? hi : borde, izquierda ? cruces.slice(1) : cruces.slice(0, -1), null, impropia);
+    if (!cerca || total === null) return null;
+    const cola = total - cerca.positiva - cerca.negativa;
+    if (!(cola * f.eval(borde + (izquierda ? -1 : 1)) > 0)) return null;
+    return { positiva: cerca.positiva + Math.max(0, cola), negativa: cerca.negativa + Math.min(0, cola) };
+  }
   const cortes = [lo, ...cruces, hi];
   let positiva = 0, negativa = 0;
   for (let i = 0; i + 1 < cortes.length; i++) {
@@ -143,7 +159,7 @@ function descomponer(
   // La impropia converge por encogimiento de ε (TOL_CONV = 1e-4 en areaBajoRama), así que
   // exigirle la tolerancia de la cuadratura ordinaria la descartaría siempre.
   const tol = impropia ? 1e-3 : 1e-6;
-  if (Math.abs(positiva + negativa - total) > tol * (1 + Math.abs(total))) return null;
+  if (total !== null && Math.abs(positiva + negativa - total) > tol * (1 + Math.abs(total))) return null;
   return { positiva, negativa };
 }
 
@@ -152,7 +168,9 @@ function descomponer(
  * no numéricos, hueco del dominio: casos que el bloque ya etiqueta sobre el plano).
  */
 export function analizarIntegral(f: FuncionReal, a: number, b: number, resultado?: ResultadoArea): AnalisisIntegral | null {
-  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  if (Number.isNaN(a) || Number.isNaN(b)) return null;
+  const infinita = !Number.isFinite(a) || !Number.isFinite(b);
+  if (infinita && !resultado) return null;
   const area = resultado ?? areaDefinida(f, a, b);
   if (area.tipo !== "valor") return null;
 
@@ -171,10 +189,10 @@ export function analizarIntegral(f: FuncionReal, a: number, b: number, resultado
   }
 
   const singularidades = area.impropia
-    ? [lo, hi].filter((x) => !Number.isFinite(g(x)))
+    ? [lo, hi].filter((x) => Number.isFinite(x) && !Number.isFinite(g(x)))
     : [];
 
-  const { cruces, signo } = barrerSignos(g, lo, hi);
+  const { cruces, signo } = infinita ? barrerInfinito(g, lo, hi) : barrerSignos(g, lo, hi);
 
   // Las dos áreas son GEOMÉTRICAS: se miden sobre [lo,hi] y conservan el signo del lado del
   // eje en el que están, no el de la escritura. Aplicarles la orientación las haría sumar el
@@ -202,6 +220,6 @@ export function analizarIntegral(f: FuncionReal, a: number, b: number, resultado
     areaNegativa,
     // Valor medio: ∫ₐᵇf/(b−a). Con los límites al revés se invierten numerador y
     // denominador a la vez, así que el promedio sale igual (y correcto) sin caso aparte.
-    promedio: area.valor / (b - a),
+    promedio: infinita ? null : area.valor / (b - a),
   };
 }

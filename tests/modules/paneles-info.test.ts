@@ -13,6 +13,7 @@
 //
 // Nada de esto toca el DOM: las cinco funciones son puras y devuelven strings.
 
+import { medidaALatex } from "../../src/engine/analysis/formatoNumero";
 import { describe, test, assert, igual } from "../runner";
 import { fijarIdioma, t, IDIOMAS } from "../../src/i18n";
 import { degeneradaDeEcuacion } from "../../src/host/analysis/clasificacion";
@@ -177,6 +178,19 @@ describe("paneles ⓘ · las cinco redacciones escriben la matemática donde toc
     for (const l of lineas) igual((l.split("$").length - 1) % 2, 0, `«${l}» con $ impares`);
   });
 
+  test("polar: 4/3 y 32√3π/9 se escriben con ≈, y 3π/2 y 9/4 tal cual", () => {
+    const de = (r: string) => lineasPolar(analizarPolar(r)!).join(" | ");
+    const elipse = de("2/(1+0.5*cos(theta))");
+    assert(elipse.includes("${\\approx}1.3333 \\le r \\le 4$") && elipse.includes("${\\approx}19.3472$"), elipse);
+    const cardioide = de("1+cos(theta)"), media = de("1.25+cos(theta)");
+    assert(!cardioide.includes("approx") && cardioide.includes("\\frac{3\\pi}{2}"), cardioide);
+    assert(media.includes("$0.25 \\le r \\le 2.25$"), media);
+  });
+
+  test("lo que solo se parece a π no se escribe como π", () => {
+    igual([Math.PI, 3.14155, 2, 2.00004, -4 / 3].map((v) => medidaALatex(v)).join(" "), "\\pi {\\approx}3.1416 2 {\\approx}2 {\\approx}{-1.3333}");
+  });
+
   test("paramétrica: el intervalo del parámetro y la caja", () => {
     const a = analizarParametrico("cos(t)", "sin(t)", 0, 2 * Math.PI);
     assert(a !== null, "la circunferencia debe analizarse");
@@ -315,8 +329,8 @@ describe("paneles ⓘ · las piezas compuestas se escriben enteras", () => {
   });
 
   test("un intervalo sabe escribir el infinito", () => {
-    igual(intervaloALatex(-Infinity, -1), "\\left(-\\infty,\\ -1\\right)");
-    igual(intervaloALatex(0, Infinity), "\\left(0,\\ \\infty\\right)");
+    igual(intervaloALatex(-Infinity, -1), "\\left(-\\infty,\\ {-1}\\right)");
+    igual(intervaloALatex(0, Infinity), "\\left(0,\\ {+\\infty}\\right)");
   });
 
   test("una lista es un solo fragmento, no varios pegados", () => {
@@ -370,13 +384,13 @@ describe("paneles ⓘ · la precisión depende de la PROCEDENCIA del número", (
   });
 
   test("EL CASO: f(0)=2.99888… se escribe entero, no redondeado a 2.9989", () => {
-    igual(resumenCon(2.99888123)[0], "Intersección con el eje y: $\\left(0,\\ 2.99888\\right)$");
+    igual(resumenCon(2.99888123)[0], "Intersección con el eje y: $\\approx \\left(0,\\ 2.99888\\right)$");
   });
 
   test("un f(0) que NO es 3 ya no se anuncia como 3", () => {
     // Con la tolerancia de un estimado (1e-4) este valor saltaba a "3": a un número calculado
     // eso le cambia la tercera cifra decimal y afirma una exactitud que no tiene.
-    igual(resumenCon(2.9999412)[0], "Intersección con el eje y: $\\left(0,\\ 2.99994\\right)$");
+    igual(resumenCon(2.9999412)[0], "Intersección con el eje y: $\\approx \\left(0,\\ 2.99994\\right)$");
   });
 
   test("pero un f(0) que SÍ es entero sigue saliendo entero", () => {
@@ -400,7 +414,7 @@ describe("paneles ⓘ · la precisión depende de la PROCEDENCIA del número", (
 
   test("las RAÍCES conservan la política de estimado: 4 decimales", () => {
     // Salen de una bisección. La quinta cifra sería ruido del método, no del número.
-    igual(resumenCon(0, { raices: [2.99888123] })[1], "Raíces: $2.9989$");
+    igual(resumenCon(0, { raices: [2.99888123] })[1], "Raíces: ${\\approx}2.9989$");
     igual(numeroALatex(2.99888123), "2.9989");
   });
 
@@ -408,7 +422,7 @@ describe("paneles ⓘ · la precisión depende de la PROCEDENCIA del número", (
     // Un vértice real en 3 aterriza en 2.99994 por el ajuste parabólico, y ahí escribir "3" no
     // afirma nada que el número no dijera: por debajo de 1e-4 el estimador no los distingue.
     const lineas = resumenCon(0, { vertices: [{ x: 2.9999412, y: -1.000007, tipo: "min" }] });
-    igual(lineas[2], "Vértice mínimo: $\\left(3,\\ -1\\right)$");
+    igual(lineas[2], "Vértice mínimo: $\\approx \\left(3,\\ -1\\right)$");
   });
 
   // ── La auditoría de los ~38 números de los paneles ──────────────────────────────────
@@ -422,7 +436,7 @@ describe("paneles ⓘ · la precisión depende de la PROCEDENCIA del número", (
     // estimados, un límite de 1.234e-5 se imprimía «0» y el panel rotulaba el intervalo
     // `0 <= x <= 0`, que no es el que se escribió.
     igual(lineasIntegral(integralCon(0, 0.00001234), "x", "")[1], "$0 \\le x \\le 1.234e-5$");
-    igual(lineasIntegral(integralCon(Math.SQRT2, 2), "x", "")[1], "$1.41421 \\le x \\le 2$");
+    igual(lineasIntegral(integralCon(Math.SQRT2, 2), "x", "")[1], "${\\approx}1.41421 \\le x \\le 2$");
   });
 
   test("y siguen reconociendo su forma cerrada", () => {
@@ -432,14 +446,14 @@ describe("paneles ⓘ · la precisión depende de la PROCEDENCIA del número", (
 
   test("las SINGULARIDADES de una impropia son esos mismos límites", () => {
     const A = integralCon(0, Math.SQRT2, { impropia: true, singularidades: [Math.SQRT2] });
-    igual(lineasIntegral(A, "x", "")[0], "Integral definida · impropia en $x = 1.41421$, converge");
+    igual(lineasIntegral(A, "x", "")[0], "Integral definida · impropia en $x \\approx 1.41421$, converge");
   });
 
   test("la PENDIENTE EN EL ORIGEN es una evaluación, no un ajuste", () => {
     // `df` es la derivada SIMBÓLICA ya compilada, así que `df(0)` trae todas sus cifras. Es el
     // mismo caso que `f(0)`, y estaba con la política de estimados.
     const A = analizarDerivada((x) => x / 3, () => 1 / 3);
-    igual(lineasDerivada(A, false)[1].texto, "Pendiente en $x = 0$: $0.333333$");
+    igual(lineasDerivada(A, false)[1].texto, "Pendiente en $x = 0$: ${\\approx}0.333333$");
   });
 
   test("pero los CRÍTICOS del mismo panel siguen siendo estimados", () => {
@@ -448,7 +462,7 @@ describe("paneles ⓘ · la precisión depende de la PROCEDENCIA del número", (
     // mismo cuadro es lo correcto, y esta prueba lo fija.
     const A = analizarDerivada(
       (x) => x * x - 2 * x * Math.SQRT2, (x) => 2 * x - 2 * Math.SQRT2);
-    igual(lineasDerivada(A, false)[2].texto, "Punto crítico: $x = 1.4142$ (mínimo local)");
+    igual(lineasDerivada(A, false)[2].texto, "Punto crítico: $x \\approx 1.4142$ (mínimo local)");
   });
 
   test("el PANEL recorta los ceros de relleno; el readout del crosshair los conserva", () => {

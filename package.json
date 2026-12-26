@@ -1,6 +1,6 @@
 {
   "name": "lmath",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "description": "Graph functions, systems, derivatives and integrals in interactive blocks, explore the unit circle, and typeset vector notation.",
   "main": "main.js",
   "scripts": {
@@ -12,7 +12,7 @@
     "test:zoom": "esbuild tests/zoom.test.ts --bundle --platform=node --format=cjs --outfile=tests/.bundle.zoom.cjs && node tests/.bundle.zoom.cjs",
     "test:ui": "node --test tests/scroller.test.cjs tests/ajustes.test.cjs tests/cabecera.test.cjs",
     "test:tools": "node --test tests/tooling.test.cjs",
-    "test:worker": "node --test tests/worker-simbolico.test.cjs tests/cas-host.test.cjs",
+    "test:worker": "node --test tests/worker-simbolico.test.cjs tests/cas-host.test.cjs tests/taller-3d.test.cjs",
     "test:cas-independence": "node --test tests/cas-independencia.test.cjs",
     "test:differential": "node tools/diferencialSimbolico.cjs",
     "test:expansion-differential": "node tools/diferencialExpansionCAS.cjs",
@@ -71,7 +71,7 @@
     "math"
   ],
   "author": "Lenin",
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "devDependencies": {
     "@types/node": "^26.1.0",
     "c8": "^12.0.0",

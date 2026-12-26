@@ -4,7 +4,7 @@ import type { MarkdownPostProcessorContext } from "obsidian";
  * Los bloques con PLANO, que son los que admiten un encabezado con límites y opciones
  * (`_graph(-4,4:-3,2; pi)`). `_trig` y `_vector` tienen su propio lienzo y no lo leen.
  */
-export const MODOS_CON_CABECERA = ["graph", "system", "derivate", "integral"] as const;
+export const MODOS_CON_CABECERA = ["graph", "system", "derivate", "integral", "limit", "sum", "taylor", "graph3d", "geo", "complex", "matrix", "sequence", "algebra", "algorithm", "tensor", "ode", "contour"] as const;
 export type ModoConCabecera = typeof MODOS_CON_CABECERA[number];
 
 const CLASE_CABECERA = new RegExp(`^language-_(${MODOS_CON_CABECERA.join("|")})\\(`);
@@ -53,7 +53,7 @@ export function cabecerasGraph(texto: string, modo: ModoConCabecera = "graph"): 
 }
 
 /** Lo mismo, con la línea (relativa a `texto`) de cada valla: lo necesita quien escribe en el bloque. */
-export function vallasGraph(texto: string, modo: ModoConCabecera = "graph"): { info: string; linea: number }[] {
+export function vallasGraph(texto: string, modo: string = "graph"): { info: string; linea: number }[] {
   const resultado: { info: string; linea: number }[] = [];
   const inicio = new RegExp(`^_${modo}(?=\\s|\\(|$)`);
   let cerca: string | null = null;
@@ -102,7 +102,7 @@ export function tieneCabecera(modo: string): modo is ModoConCabecera {
  * `leerCabeceraGraph` para distinguir varios bloques en una misma sección.
  */
 export function lineaDeValla(
-  el: HTMLElement, ctx: MarkdownPostProcessorContext, modo: ModoConCabecera,
+  el: HTMLElement, ctx: MarkdownPostProcessorContext, modo: string,
 ): number | null {
   const seccion = ctx.getSectionInfo(el);
   if (!seccion) return null;

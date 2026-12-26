@@ -24,6 +24,33 @@ import { crearProveedor } from "../../src/engine/app/composicion";
 import { separarParametros, sustituirParametros } from "../../src/engine/parsing/parametros";
 import type { CampoEscalar, Rama, Geometria, ObjetoExplicito } from "../../src/engine/contracts";
 
+describe("Sampler explícito: junto a un hueco no se dibuja el redondeo", () => {
+  const casos: { expr: string; vale: (x: number) => number; hueco: number }[] = [
+    { expr: "\\frac{\\sqrt{x}-1}{x-1}", vale: (x) => 1 / (Math.sqrt(x) + 1), hueco: 1 },
+    { expr: "\\frac{1-\\cos x}{x^2}", vale: (x) => 2 * (Math.sin(x / 2) / (x || 1)) ** 2, hueco: 0 },
+    { expr: "\\frac{x^3+1}{x+1}", vale: (x) => x * x - x + 1, hueco: -1 },
+    { expr: "\\frac{\\sin x}{x-\\pi}", vale: (x) => Math.abs(x - Math.PI) < 1e-3 ? -1 : Math.sin(x) / (x - Math.PI), hueco: Math.PI },
+    { expr: "\\frac{x^2-9}{\\sqrt{x+4}-1}", vale: (x) => (x - 3) * (Math.sqrt(x + 4) + 1), hueco: -3 },
+    { expr: "\\frac{x^4-4}{x^2-2}", vale: (x) => x * x + 2, hueco: Math.SQRT2 },
+    { expr: "\\frac{x^2-2}{x-\\sqrt{2}}", vale: (x) => x + Math.SQRT2, hueco: Math.SQRT2 },
+  ];
+  let n = 12345;
+  const azar = () => { n = (n * 1103515245 + 12345) % 2147483648; return n / 2147483648; };
+  for (let k = 0; k < 14; k++) {
+    const a = Math.round(azar() * 140 - 70) / 10, b = Math.round(azar() * 80 - 40) / 10;
+    casos.push({ expr: `\\frac{x^2-(${(a + b).toFixed(1)})x+(${(a * b).toFixed(2)})}{x-(${a})}`, vale: (x) => x - b, hueco: a });
+  }
+  for (const { expr, vale, hueco } of casos) test(expr, () => {
+    const objeto = construirObjeto(expr, "hueco");
+    for (const [cx, w] of [[0, 20], [hueco, 3], [hueco + 0.37, 0.02], [hueco - 4.3, 90]]) {
+      const c = vale(hueco === 0 ? 1e-3 : hueco), vp = crearViewport([cx - w / 2, cx + w / 2], [c - w / 3, c + w / 3], 768, 512, 1), g = crearProveedor(objeto).geometria(vp, TOL_FINAL);
+      igual(g.asintotas.length, 0, "un hueco no es un polo");
+      for (const { puntos: p } of g.ramas) for (let i = 0; i < p.length; i += 2)
+        if (p[i] !== 0) aprox(p[i + 1], vale(p[i]), w / 512 / 2, `en x=${p[i]}, vista de ${w}`);
+    }
+  });
+});
+
 describe("Sampler explícito: polos lentos al mover parámetros", () => {
   const declarado = separarParametros("Ax^{AB}\nA=1\nB=1");
   for (const [A, B] of [[0.01, -2.18], [-0.01, 2.18]]) {

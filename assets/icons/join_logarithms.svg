@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Join logarithms</title>
+  <path d="M9.6,11.5V19.5Q9.6,21 11.1,21 M13.6,15.1V21 M13.6,17.9Q13.8,15.1 16,15.1Q18.2,15.1 18.2,17.7V21"/>
+  <path d="M5.5,3.5L11,8.5 M10.86,5.5L11,8.5L8,8.64"/>
+  <path d="M22.5,3.5L17,8.5 M20,8.64L17,8.5L17.14,5.5"/>
+</svg>

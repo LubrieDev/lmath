@@ -15,6 +15,10 @@ import type { AjustesTransformaciones, PluginConAjustes } from "./ajustes";
  *                  escrito y el panel alterna operador/derivada (ver `process`).
  *   • `integral` → _integral: como `graph`, pero el plano grafica el INTEGRANDO f(x) y
  *                  SOMBREA ∫ₐᵇ f dx; el panel alterna operador/primitiva.
+ *   • `limit`    → _limit: la función del límite, con el punto al que se acerca.
+ *   • `sum`      → _sum: los términos de una suma o un producto y sus parciales.
+ *   • `taylor`   → _taylor: una función y su polinomio de Taylor. Los tres reciben lo que pintan
+ *                  de `analysis/calculo.ts`.
  *   • `trig`     → _trig: el círculo trigonométrico. Es el único que NO usa el motor de
  *                  curvas —ni `Camara`, ni `Escena`, ni proveedores—: su geometría es analítica
  *                  cerrada y la pinta su propio renderizador (ver `procesarTrig`).
@@ -22,8 +26,16 @@ import type { AjustesTransformaciones, PluginConAjustes } from "./ajustes";
  *                  bloque), y un plano SOLO si hay algo que dibujar. Tampoco usa el motor de
  *                  curvas: un vector es un segmento, no una curva que muestrear (ver
  *                  `procesarVector`).
+ *   • `graph3d`  → _graph3d: superficies, curvas, puntos y vectores en el espacio (ver
+ *                  `procesarEspacio`).
+ *   • `geo`      → _geo: figuras planas rotuladas, medidas y con sus marcas (ver `procesarGeo`).
+ *   • `complex`  → _complex: números complejos en su plano (ver `procesarComplejo`).
+ *   • `matrix`   → _matrix: matrices, sistemas y transformaciones (ver `procesarMatriz`).
+ *   • `sequence` → _sequence: términos, sumas parciales y límite de una sucesión (ver `procesarSucesion`).
+ *   • `ode`      → _ode: ecuaciones diferenciales, sus curvas solución y su plano de fases (ver `procesarEdo`).
+ *   • `contour`  → _contour: una función de dos variables con su mapa de color y sus curvas de nivel (ver `procesarContorno`).
  */
-export type ModoBloque = "graph" | "system" | "derivate" | "integral" | "trig" | "vector";
+export type ModoBloque = "graph" | "system" | "derivate" | "integral" | "limit" | "sum" | "taylor" | "trig" | "vector" | "graph3d" | "geo" | "complex" | "matrix" | "sequence" | "algebra" | "algorithm" | "tensor" | "ode" | "contour";
 
 /**
  * El adaptador visto por los módulos que montan un bloque. `MotorExperimental` es su

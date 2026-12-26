@@ -109,11 +109,12 @@ test('worker: singularidades interiores integrables conservan estimación, domin
 });
 
 test('host: infinitos escritos no se etiquetan como límites no numéricos', () => {
- for(const source of ['\\int_0^{\\infty}exp(-x^2)dx','\\int_0^{Infinity}sin(x)/x dx',
-  '\\int_1^{∞}x^(-3/2)dx']) {
+ for(const source of ['\\int_0^{\\infty}exp(-x^2)dx','\\int_0^{Infinity}sin(x)/x dx']) {
   const r=api.calcularCASHost(trabajo(source));assert.equal(r.estado,'no-soportado');
   assert.equal(r.motivo,'cuadratura:intervalo-infinito');assert.equal(r.vista,undefined);
  }
+ const exacta=terminado(api.calcularCASHost(trabajo('\\int_1^{∞}x^(-3/2)dx')));
+ assert.equal(exacta.vista.cuerpo,'2');assert.equal(exacta.vista.conector,'=');
 });
 
 test('host y worker: colas admitidas muestran valor exacto o divergencia ordinaria antes de cuadratura', async () => {
@@ -265,16 +266,43 @@ test('entrada inválida después de cancelar drena las solicitudes de otros bloq
   } finally { plan.cerrar(); }
 });
 
-test('el plazo de admisión cubre la espera y termina todos los timers', async t => {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const { plan } = simulado({ concurrencia: 1, milisegundos: 50 });
+test('el plazo cuenta el cálculo y no la espera: uno colgado no arrastra al siguiente', async () => {
+  const { plan, puertos } = simulado({ concurrencia: 1, milisegundos: 60 });
   try {
-    const a = plan.crearSesion(), b = plan.crearSesion();
-    const pa = a.ejecutar(trabajo('a')), pb = b.ejecutar(trabajo('b'));
-    t.mock.timers.tick(50);
-    assert.equal((await pa).estado, 'presupuesto'); assert.equal((await pb).estado, 'presupuesto');
-    assert.equal(plan.estado().pendientes, 0); assert.equal(plan.estado().ejecutando, 0); assert.equal(plan.estado().workers, 0);
+    const [a, b, c] = [plan.crearSesion(), plan.crearSesion(), plan.crearSesion()];
+    const pa = a.ejecutar(trabajo('a')), pb = b.ejecutar(trabajo('b')), pc = c.ejecutar(trabajo('c'));
+    assert.equal((await pa).estado, 'presupuesto'); assert.equal(puertos[0].terminaciones, 1);
+    assert.equal((await pb).estado, 'presupuesto'); await vaciar();
+    puertos[2].responder(); assert.equal(terminado(await pc).source, 'c');
+    assert.equal(plan.estado().pendientes, 0); assert.equal(plan.estado().ejecutando, 0);
   } finally { plan.cerrar(); }
+});
+
+test('una nota con muchos bloques abiertos no deja sin cálculo a los siguientes', async () => {
+  const { plan, puertos } = simulado();
+  try {
+    const sesiones = Array.from({ length: 200 }, () => plan.crearSesion());
+    const pedidos = sesiones.map((s, i) => s.ejecutar(trabajo(String(i))));
+    assert.equal(puertos.length, 2);
+    for (let i = 0; i < 100; i++) { for (const p of puertos) p.responder(); await vaciar(); }
+    for (const [i, p] of pedidos.entries()) assert.equal(terminado(await p).source, String(i));
+    assert.equal(puertos.length, 2); assert.equal(plan.estado().clientes, 200);
+    const nuevo = plan.crearSesion().ejecutar(trabajo('guía')); puertos[0].responder();
+    assert.equal(terminado(await nuevo).source, 'guía');
+    sesiones.forEach((s) => s.cerrar()); assert.equal(plan.estado().clientes, 1);
+  } finally { plan.cerrar(); }
+});
+
+test('un panel que falló no recalcula al repintar y sí al volver a abrirlo', async () => {
+  const respuestas = [{ estado: 'presupuesto', motivo: 'x' }, respuesta('a')]; let llamadas = 0, avisos = 0;
+  const plugin = { crearSesionCAS: () => ({ ejecutar: async () => respuestas[llamadas++], cancelar() {}, cerrar() {} }) };
+  const panel = api.panelRemoto(plugin, { register() {} }, 'integral-panel', () => 'local', r => r.vista.resultado);
+  const pedir = () => panel.obtener('a', () => { avisos++; });
+  assert.equal(pedir().estado, 'calculando'); await vaciar();
+  assert.deepEqual(pedir(), { estado: 'fallo', causa: 'presupuesto' }); assert.equal(llamadas, 1);
+  panel.olvidarFallo(); assert.equal(pedir().estado, 'calculando'); await vaciar();
+  assert.deepEqual(pedir(), { estado: 'listo', valor: 'res' });
+  panel.olvidarFallo(); assert.equal(pedir().estado, 'listo'); assert.equal(llamadas, 2); assert.equal(avisos, 2);
 });
 
 test('cerrar bloques o el plugin resuelve espera y ejecución y libera puertos', async () => {
@@ -287,14 +315,13 @@ test('cerrar bloques o el plugin resuelve espera y ejecución y libera puertos',
   assert.equal((await a.ejecutar(trabajo())).estado, 'cancelado');
 });
 
-test('la capacidad limita consumidores, datos y concurrencia antes de crear hilos', async () => {
-  const { plan, puertos } = simulado({ clientes: 1 });
+test('la capacidad limita datos y concurrencia antes de crear hilos', async () => {
+  const { plan, puertos } = simulado();
   try {
-    const a = plan.crearSesion(), rechazado = plan.crearSesion();
-    assert.equal((await rechazado.ejecutar(trabajo())).estado, 'presupuesto');
+    const a = plan.crearSesion();
     assert.equal((await a.ejecutar(trabajo('x'.repeat(32769)))).estado, 'no-soportado'); assert.equal(puertos.length, 0);
-    a.cerrar(); rechazado.cerrar(); const nuevo = plan.crearSesion(); assert.equal(plan.estado().clientes, 1); nuevo.cerrar();
-    for (const opciones of [{ concurrencia: 0 }, { concurrencia: 5 }, { clientes: 129 }, { milisegundos: NaN }])
+    a.cerrar(); const nuevo = plan.crearSesion(); assert.equal(plan.estado().clientes, 1); nuevo.cerrar();
+    for (const opciones of [{ concurrencia: 0 }, { concurrencia: 5 }, { milisegundos: NaN }])
       assert.throws(() => new api.PlanificadorCASHost(() => { throw Error('no crear'); }, opciones));
   } finally { plan.cerrar(); }
 });
@@ -541,9 +568,11 @@ test('frontera de los ⓘ de sistemas rechaza formas malformadas', () => {
     assert.equal(api.validarResultadoCASHost(r(v), t), false);
   const tn = { tipo: 'notables-panel', source: 'x^2+y^2=1' };
   const rn = vista => ({ estado: 'terminado', ...tn, vista, diagnostico: { proveedor: 'f', verificador: 'f' } });
-  assert.equal(api.validarResultadoCASHost(rn({ raices: bloque(), interseccionesY: bloque(), vertices: null }), tn), true);
+  const notables = singulares => ({ raices: bloque(), interseccionesY: bloque(), vertices: null, singulares });
+  const cruce = { completo: true, aproximado: false, puntos: [{ solucion: punto, clase: 'cruce' }] };
+  for (const v of [notables(null), notables(cruce)]) assert.equal(api.validarResultadoCASHost(rn(v), tn), true);
   assert.equal(api.validarResultadoCASHost(rn(null), tn), true);
-  for (const v of [{}, { raices: bloque(), interseccionesY: null, vertices: null }, { raices: bloque({ parcial: 1 }), interseccionesY: bloque(), vertices: null }])
+  for (const v of [notables(undefined), notables({ ...cruce, completo: 1 }), notables({ ...cruce, puntos: [{ solucion: punto, clase: 'otra' }] }), {}, { raices: bloque(), interseccionesY: null, vertices: null }, { raices: bloque({ parcial: 1 }), interseccionesY: bloque(), vertices: null }])
     assert.equal(api.validarResultadoCASHost(rn(v), tn), false);
   assert.equal(api.validarResultadoCASHost({ ...rn(null), source: 'otra' }, tn), false);
 });

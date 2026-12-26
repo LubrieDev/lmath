@@ -83,7 +83,7 @@ describe("E18 · puertas de dominio, alcance y recursos", () => {
       igual(derivarPolinomioTexto(s).estado, "no-soportado", s);
     igual(exacta("x^2.0").latex, "2x"); // entero exacto: misma operación en todo ℝ
     igual(derivadaLatex(["sin(x)"]), String.raw`f'\left(x\right) = \cos x`);
-    igual(derivadaLatex(["sqrt(x)"]), String.raw`f'\left(x\right) = \frac{1}{2\sqrt{x}}\quad\text{si }x > 0`);
+    igual(derivadaLatex(["sqrt(x)"]), String.raw`f'\left(x\right) = \frac{1}{2\sqrt{x}},\quad x> 0`);
   });
   test("variables ajenas, ligaduras, ecuaciones y comandos no se adivinan", () => {
     for (const s of ["a*x", "y+x", "t^2", "x=2", String.raw`\int x dx`, String.raw`\evil{x}`, "x{0<x<1}"])

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Quadrilateral</title>
+  <path d="M5.8,16.3L9.5,5.3L22,7.3L18.8,19Z"/>
+  <path fill="currentColor" d="M4.8,16.3A1,1 0 1,0 6.8,16.3A1,1 0 1,0 4.8,16.3Z M8.5,5.3A1,1 0 1,0 10.5,5.3A1,1 0 1,0 8.5,5.3Z M21,7.3A1,1 0 1,0 23,7.3A1,1 0 1,0 21,7.3Z M17.8,19A1,1 0 1,0 19.8,19A1,1 0 1,0 17.8,19Z"/>
+</svg>

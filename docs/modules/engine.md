@@ -44,8 +44,11 @@ explicit functions do not pass through mandatory implicit-curve discovery.
 
 The tagged types `relacion` and `sistema` are forward-looking model surface;
 the current object parser does not emit region objects or a composite system
-object. `_system` constructs independent scene objects. A declared type is not
-evidence that inequalities are rendered.
+object. `_system` constructs independent scene objects. Inequalities use their own
+path: [desigualdad.ts](../../src/engine/parsing/desigualdad.ts) reads them,
+[desigualdadPlana.ts](../../src/engine/analysis/desigualdadPlana.ts) turns them into
+fields and boundaries, [region.ts](../../src/engine/scene/region.ts) fills the area and
+[OverlayRecta.ts](../../src/engine/rendering/overlay/OverlayRecta.ts) draws the number line.
 
 `engine/analysis` mixes geometry readers with selected symbolic planning helpers:
 `potenciaNula` and `cerosTrigAfines` parse expressions; `analisisDerivada` delegates
@@ -81,6 +84,10 @@ are not interchangeable merely because they implement the same interface.
 | [analysis/analisisIntegral.ts](../../src/engine/analysis/analisisIntegral.ts) | Integral panel analysis, with absent optional results when no conclusion is supported |
 | [analysis/analisisParametrico.ts](../../src/engine/analysis/analisisParametrico.ts) | Parametric measurements, closure, symmetries and supported family recognition |
 | [analysis/analisisPolar.ts](../../src/engine/analysis/analisisPolar.ts) | Radial range, pole crossings, symmetries and supported polar patterns |
+| [analysis/factoresImplicita.ts](../../src/engine/analysis/factoresImplicita.ts) | Split an implicit equation into factors with their own providers |
+| [analysis/raicesEnVista.ts](../../src/engine/analysis/raicesEnVista.ts) | Numerical roots in the visible range, including close pairs and domain edges |
+| [analysis/ramasRepetidas.ts](../../src/engine/analysis/ramasRepetidas.ts) | Join geometries without repeating a branch |
+| [analysis/desigualdadPolar.ts](../../src/engine/analysis/desigualdadPolar.ts) | Polar inequalities as signed fields with their boundaries |
 | [analysis/periodicidadCampo.ts](../../src/engine/analysis/periodicidadCampo.ts) | Validate candidate periods using enough finite field comparisons |
 | [analysis/cerosTrigAfines.ts](../../src/engine/analysis/cerosTrigAfines.ts) | Structural recognition of affine rational sine/cosine phases at ±1 |
 | [rendering/Crosshair.ts](../../src/engine/rendering/Crosshair.ts) | Coordinate picking and readouts across curve types |

@@ -89,7 +89,7 @@ export function buscarFactorHenselMonico(F:Polinomio,p:PolinomiosExactos):{reado
   const cota=p.r.multiplicarEnteros(1n<<BigInt(n),norma),doble=p.r.multiplicarEnteros(2n,cota);
   let modulo=BigInt(mejor.primo),exponente=1;while(modulo<=doble){p.r.paso();modulo=p.r.multiplicarEnteros(modulo,BigInt(mejor.primo));exponente++;}
   const v=levantar(F,mejor,exponente,p);
-  if(!verificarHensel(F,v,{recursos:p.r}))throw new Error("Levantamiento interno no verificado");
+  if(!verificarHensel(F,v,{recursos:p.r}))throw new FalloProveedor("presupuesto","levantamiento sin verificar");
   const limite=Math.floor(n/2),fs=v.factores;
   function recorrer(indice:number,producto:Polinomio,grado:number):Polinomio|null {
     p.r.paso();

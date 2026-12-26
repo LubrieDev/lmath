@@ -25,7 +25,7 @@ import {
   type Racional, CERO, UNO, esCero, rac, negado, producto, suma,
 } from "./racional";
 import {
-  type Polinomio, NULO, dividir, esNulo, grado, normalizar, potenciaPol, productoPol,
+  type Polinomio, NULO, dividir, esNulo, grado, mcdPol, normalizar, potenciaPol, productoPol,
   restaPol, sumaPol,
 } from "./polinomio";
 
@@ -59,9 +59,6 @@ export const constante2 = (k: Racional): Polinomio2 => (esCero(k) ? NULO2 : [[k]
 export const X2: Polinomio2 = [[CERO, UNO]];
 /** La variable y. */
 export const Y2: Polinomio2 = [NULO, [UNO]];
-
-/** Un polinomio en x solo, visto como polinomio en las dos variables. */
-export const desdeX = (p: Polinomio): Polinomio2 => (esNulo(p) ? NULO2 : [normalizar(p)]);
 
 export function suma2(a: Polinomio2, b: Polinomio2): Polinomio2 {
   const out: Polinomio[] = [];
@@ -125,6 +122,12 @@ export function sustituirX(p: Polinomio2, x: Racional): Polinomio {
     out.push(acc);
   }
   return normalizar(out);
+}
+
+/** `p(y, x)`: la misma ecuación con los ejes cambiados. */
+export function intercambiar(p: Polinomio2): Polinomio2 {
+  const P = normalizar2(p), ancho = Math.max(0, ...P.map((c) => c.length));
+  return normalizar2(Array.from({ length: ancho }, (_, i) => P.map((c) => c[i] ?? CERO)));
 }
 
 /** Evaluación numérica en un punto, para verificar soluciones. */
@@ -224,19 +227,71 @@ function determinanteBareiss(M: Polinomio[][], dim: number): Polinomio {
  * un caso cualitativamente distinto de «se cruzan en varios puntos»: ahí las soluciones no son
  * una lista sino una curva entera, y enumerarlas no tiene sentido.
  *
- * Se responde por el contenido de la resultante: es nula exactamente cuando hay factor común
- * (con las dos curvas de grado ≥1 en y). El caso de dos curvas SIN y —dos rectas verticales, por
- * ejemplo— se mira aparte con el mcd en x, porque ahí la resultante no dice nada.
+ * La resultante respecto de y es nula exactamente cuando el factor común lleva y. Uno que solo
+ * lleva x (`x·y` y `x·(y − 1)` comparten `x = 0`) no la anula: ese se busca en los coeficientes.
  */
 export function compartenComponente(p: Polinomio2, q: Polinomio2): boolean {
   const A = normalizar2(p), B = normalizar2(q);
   if (esNulo2(A) || esNulo2(B)) return false;
-  if (gradoY(A) === 0 && gradoY(B) === 0) {
-    const { resto } = dividir(A[0], B[0]);
-    return esNulo(resto) || esNulo(dividir(B[0], A[0]).resto);
-  }
+  if (grado(mcdPol(contenidoX(A), contenidoX(B))) > 0) return true;
   if (gradoY(A) === 0 || gradoY(B) === 0) return false;
   return esNulo(resultanteY(A, B));
+}
+
+/** El mayor factor de `p` que solo lleva x. */
+const contenidoX = (p: Polinomio2): Polinomio => normalizar2(p).reduce<Polinomio>((g, c) => mcdPol(g, c), NULO);
+const entreX = (p: Polinomio2, d: Polinomio): Polinomio2 => normalizar2(p.map((c) => dividir(c, d).coc));
+
+/** `lc(b)^k·a mod b` respecto de y, sin salir de los polinomios en x. */
+function pseudoResto(a: Polinomio2, b: Polinomio2): Polinomio2 {
+  const B = normalizar2(b), n = gradoY(B), guia = B[n];
+  let R = normalizar2(a);
+  while (gradoY(R) >= n) {
+    const m = gradoY(R), cabeza = R[m];
+    R = resta2(R.map((c) => productoPol(c, guia)), [...new Array<Polinomio>(m - n).fill(NULO), ...B.map((c) => productoPol(c, cabeza))]);
+  }
+  return R;
+}
+
+/** Máximo común divisor en ℚ[x, y], salvo un factor numérico. */
+export function mcd2(p: Polinomio2, q: Polinomio2): Polinomio2 {
+  let A = normalizar2(p), B = normalizar2(q);
+  if (esNulo2(A)) return B;
+  if (esNulo2(B)) return A;
+  const cA = contenidoX(A), cB = contenidoX(B);
+  A = entreX(A, cA); B = entreX(B, cB);
+  if (gradoY(A) < gradoY(B)) [A, B] = [B, A];
+  while (gradoY(B) > 0) {
+    const r = pseudoResto(A, B);
+    A = B;
+    B = esNulo2(r) ? r : entreX(r, contenidoX(r));
+  }
+  return (esNulo2(B) ? A : [[UNO]]).map((c) => productoPol(c, mcdPol(cA, cB)));
+}
+
+/** `p / d`, que divide exacto; `null` si no. */
+export function cociente2(p: Polinomio2, d: Polinomio2): Polinomio2 | null {
+  const D = normalizar2(d), n = gradoY(D), coc: Polinomio[] = [];
+  let R = normalizar2(p);
+  while (gradoY(R) >= n && !esNulo2(R)) {
+    const m = gradoY(R), { coc: k, resto } = dividir(R[m], D[n]);
+    if (!esNulo(resto)) return null;
+    coc[m - n] = k;
+    R = resta2(R, [...new Array<Polinomio>(m - n).fill(NULO), ...D.map((c) => productoPol(c, k))]);
+  }
+  return esNulo2(R) ? normalizar2(Array.from(coc, (c) => c ?? NULO)) : null;
+}
+
+/** `p` sin las componentes en las que se anula `denominador`: ahí la ecuación escrita no existe. */
+export function sinComponentesDe(p: Polinomio2, denominador: Polinomio2): Polinomio2 {
+  if (esNulo2(p) || esNulo2(denominador)) return p;
+  for (let limpio = p; ;) {
+    const comun = mcd2(limpio, denominador);
+    if (gradoY(comun) <= 0 && grado(comun[0] ?? NULO) <= 0) return limpio;
+    const sinComun = cociente2(limpio, comun);
+    if (sinComun === null) return limpio;
+    limpio = sinComun;
+  }
 }
 
 /** Texto plano, para pruebas y diagnóstico. */

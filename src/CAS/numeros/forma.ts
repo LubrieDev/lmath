@@ -30,7 +30,7 @@
 // comparable y operable como `Algebraico`. Lo único que no tiene es una manera bonita de
 // escribirse, y decirlo es mejor que aproximarlo.
 
-import { type Expresion, aplicacion, entero, literal, opuesto, potencia, producto, racional, suma } from "../nucleo/expresion";
+import { type Expresion, aplicacion, entero, literal, opuesto, producto, racional, suma } from "../nucleo/expresion";
 import { type Algebraico, comoRadical, racionalDe } from "./algebraico";
 import { grado, normalizar } from "../../math/polinomio";
 import { raicesConForma } from "../../math/simbolico/raicesSimbolicas";
@@ -120,8 +120,3 @@ export function comoExpresion(v: Algebraico): Expresion {
   return formaCerrada(v) ?? literal({ clase: "algebraico", valor: v });
 }
 
-/** Reservado para el impresor: la potencia n-ésima como exponente racional, para quien prefiera
- *  `2^(1/3)` a `nthRoot(2, 3)`. No lo usa nadie todavía; existe para que el día que el impresor
- *  quiera elegir, la elección esté en un sitio y no repartida. */
-export const comoPotenciaRacional = (radicando: Racional, indice: number): Expresion =>
-  potencia(racional(radicando), racional(rac(1n, BigInt(indice))));

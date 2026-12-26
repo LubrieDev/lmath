@@ -24,7 +24,6 @@ const TOKENS: ReadonlyArray<readonly [CampoColor, string]> = [
   ["halo", "--lmath-plano-halo"],
   ["puntoNotable", "--lmath-plano-notable"],
   ["interseccion", "--lmath-plano-interseccion"],
-  ["cursor", "--lmath-plano-cursor"],
   ["guiaCrosshair", "--lmath-plano-guia"],
   ["textoCrosshair", "--lmath-plano-texto-cursor"],
   ["anilloCarril", "--lmath-plano-carril"],
@@ -86,6 +85,24 @@ export function limpiarFamilias(texto: string, generico: string): string {
   return familias.length ? familias.join(", ") : generico;
 }
 
+const TESTIGO = "--lmath-plano-rejilla";
+const hayEstilos = (el: HTMLElement): boolean => !!el.doc.defaultView?.getComputedStyle(el).getPropertyValue(TESTIGO).trim();
+const ESPERA_ESTILOS_MS = 5000;
+
+/**
+ * Obsidian inserta `styles.css` cuando `onload()` ya ha terminado. Un bloque montado antes se
+ * mediría sin estilos y su plano tomaría el color del texto, así que los bloques esperan.
+ */
+export async function esperarEstilos(doc: Document): Promise<void> {
+  const sonda = doc.body.createDiv({ cls: "lmath-container" });
+  sonda.setCssStyles({ display: "none" });
+  try {
+    for (let ms = 0; ms < ESPERA_ESTILOS_MS && !hayEstilos(sonda); ms += 15) await sleep(15);
+  } finally {
+    sonda.remove();
+  }
+}
+
 let generacion = 0;
 export function invalidarPaletaCSS(): void {
   generacion++;
@@ -109,6 +126,10 @@ export function aplicarPaletaPlano(el: HTMLElement): void {
   const previa = cache.get(el);
   if (previa && previa.generacion === generacion && previa.oscuro === oscuro) {
     fijarPaletaPlano(previa.paleta);
+    return;
+  }
+  if (!hayEstilos(el)) {
+    fijarPaletaPlano(oscuro ? PLANO_OSCURO : PLANO_CLARO);
     return;
   }
   const paleta = leerPaleta(el, oscuro);

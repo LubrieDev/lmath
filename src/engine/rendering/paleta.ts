@@ -53,8 +53,6 @@ export interface PaletaPlano {
   readonly puntoNotable: string;
   /** Disco de una intersección entre curvas de un sistema. */
   readonly interseccion: string;
-  /** Icono del cursor (la cruz que sustituye al puntero del sistema). */
-  readonly cursor: string;
   /** Líneas de puntos del crosshair. */
   readonly guiaCrosshair: string;
   /** Etiquetas `x = …` / `y = …` del crosshair. */
@@ -77,9 +75,9 @@ export interface PaletaPlano {
   // pueden estar las tres en pantalla a la vez, así que el color es lo único que empareja cada
   // trazo con su fila del panel.
   //
-  // Los tres matices son los de `curvas` —azul, verde y morado del plugin—, no una familia nueva:
-  // el bloque no introduce colores, reutiliza los que la nota ya tiene aprendidos. El reparto
-  // sigue a la maqueta: seno morado, coseno azul, tangente verde.
+  // Los tres matices son los de `curvas` —morado, naranja y verde; el azul es de la circunferencia—, no una familia nueva:
+  // el bloque no introduce colores, reutiliza los que la nota ya tiene aprendidos. El reparto:
+  // seno morado, coseno naranja, tangente verde.
   /** La circunferencia unidad. */
   readonly trigCircunferencia: string;
   /** Marcas de los notables sobre la circunferencia y recta auxiliar x=1 de la tangente. */
@@ -106,7 +104,6 @@ export const PLANO_OSCURO: PaletaPlano = {
   halo: "rgba(255, 255, 255, 0.3)",
   puntoNotable: "rgba(255, 160, 40, 1.0)",
   interseccion: "rgba(168, 85, 247, 1.0)",
-  cursor: "rgba(235, 238, 245, 0.95)",
   guiaCrosshair: "rgba(140, 170, 255, 0.3)",
   textoCrosshair: "rgba(200, 210, 255, 0.9)",
   anilloCarril: "rgba(255, 160, 40, 0.9)",
@@ -128,7 +125,7 @@ export const PLANO_OSCURO: PaletaPlano = {
   trigRadio: "rgba(235,238,245,0.95)",
   // Contraste sobre el fondo oscuro de Obsidian: 5,8:1 · 6,0:1 · 9,1:1.
   trigSeno: "rgba(217,115,230,1.0)",
-  trigCoseno: "rgba(79,158,255,1.0)",
+  trigCoseno: "rgba(255,161,51,1.0)",
   trigTangente: "rgba(102,217,115,1.0)",
 };
 
@@ -145,7 +142,6 @@ export const PLANO_CLARO: PaletaPlano = {
   halo: "rgba(16, 24, 40, 0.16)",
   puntoNotable: "rgba(168, 86, 10, 1.0)",
   interseccion: "rgba(109, 40, 217, 1.0)",
-  cursor: "rgba(24, 30, 44, 0.90)",
   guiaCrosshair: "rgba(45, 80, 180, 0.32)",
   textoCrosshair: "rgba(30, 45, 90, 0.95)",
   anilloCarril: "rgba(168, 86, 10, 0.95)",
@@ -171,7 +167,7 @@ export const PLANO_CLARO: PaletaPlano = {
   trigRadio: "rgba(24,30,44,0.92)",
   // Contraste sobre blanco: 5,8:1 · 4,5:1 · 4,4:1.
   trigSeno: "rgba(139,63,199,1.0)",
-  trigCoseno: "rgba(47,109,246,1.0)",
+  trigCoseno: "rgba(168,86,10,1.0)",
   trigTangente: "rgba(31,138,76,1.0)",
 };
 
@@ -208,3 +204,6 @@ export function colorCurva(indice: number): ColorRGBA {
   const c = activa.curvas;
   return c[((indice % c.length) + c.length) % c.length];
 }
+
+export const css = (c: readonly [number, number, number, number]): string =>
+  `rgba(${Math.round(c[0] * 255)}, ${Math.round(c[1] * 255)}, ${Math.round(c[2] * 255)}, ${c[3]})`;

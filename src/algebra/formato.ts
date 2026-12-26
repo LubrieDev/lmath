@@ -181,13 +181,7 @@ export function coeficientesAlFrente(n: Nodo): Nodo {
   return rec(n);
 }
 
-/** Reordena los términos aditivos de nivel superior de un nodo a "positivos primero"
- *  y lo devuelve como string mathjs (no expande ni combina más de lo que ya está). */
-export function formatearPositivosPrimero(n: Nodo): string {
-  return renderTerminos(terminos(coeficientesAlFrente(n)));
-}
-
-/** Igual que `formatearPositivosPrimero` pero con orden CANÓNICO (variables antes que
+/** Ordena los términos aditivos de nivel superior en orden CANÓNICO (variables antes que
  *  constantes en lo polinómico). Lo usa Simplificar para coincidir con Despejar. */
 export function formatearCanonico(n: Nodo): string {
   return renderCanonico(terminos(coeficientesAlFrente(n)));

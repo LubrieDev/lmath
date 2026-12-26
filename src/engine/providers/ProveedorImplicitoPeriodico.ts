@@ -91,8 +91,14 @@ export class ProveedorImplicitoPeriodico implements ProveedorGeometria {
   }
 
   private geometriaEnEjePropio(viewport: Viewport, tolerancia: Tolerancia): Geometria {
-    const { periodo, bases } = INVERSAS[this.sep.tipo];
-    const g = this.sep.g;
+    const { angulo, g } = this.sep, m = Math.abs(angulo?.m ?? 1), signo = Math.sign(angulo?.m ?? 1);
+    const periodo = INVERSAS[this.sep.tipo].periodo / m;
+    const baja = (x: number): number => angulo ? (angulo.pendiente * x + angulo.corte) / angulo.m : 0;
+    const bajadas = viewport.domX.map(baja), extremos = [Math.min(...bajadas), Math.max(...bajadas)];
+    const bases = INVERSAS[this.sep.tipo].bases.map(({ inv, rango }) => {
+      const [a, b] = rango.map((v) => (v * signo) / m).sort((p, q) => p - q);
+      return { inv: (x: number): number => (inv(g(x)) * signo) / m - baja(x), rango: [a - extremos[1], b - extremos[0]] as const };
+    });
     // Escala px/mundo en y del viewport REAL: el auxiliar la conserva para que el
     // refinado por salto-en-píxeles decida idéntico a como lo haría en la vista.
     const pxPorY = viewport.altoPx / (viewport.domY[1] - viewport.domY[0]);
@@ -105,7 +111,7 @@ export class ProveedorImplicitoPeriodico implements ProveedorGeometria {
         viewport.domX, [y0, y1], viewport.anchoPx, Math.max(4, pxPorY * (y1 - y0)), viewport.dpr
       );
       const base = this.trazador.trazar(
-        { eval: (x) => b.inv(g(x)) }, this.objetoId, vpBase, tolerancia
+        { eval: b.inv }, this.objetoId, vpBase, tolerancia
       );
       // Copias k cuyo rango [rango+k·per] toca la vista (±1 período de margen).
       let kLo = Math.ceil((viewport.domY[0] - b.rango[1]) / periodo) - 1;

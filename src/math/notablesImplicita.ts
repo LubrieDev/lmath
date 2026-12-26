@@ -27,6 +27,7 @@ import { parse } from "mathjs";
 import { derivativeAcotado } from "../algebra/expr/simplifyAcotado";
 
 import { resolverBloque, type ResultadoBloque } from "./resolverSistema";
+import { singularesDe, type Singulares } from "./singulares";
 import { normalizarEntrada } from "../algebra/parser";
 import { insertarProductoImplicito } from "../engine/parsing/productoImplicito";
 import { separarRestriccion } from "../engine/parsing/restriccionDominio";
@@ -40,6 +41,13 @@ export interface NotablesImplicita {
   readonly raices: ResultadoBloque;
   readonly interseccionesY: ResultadoBloque;
   readonly vertices: ResultadoBloque | null;
+  /** `null` si la ecuación no es un polinomio: no se han buscado. */
+  readonly singulares: Singulares | null;
+  /** Se cumple en una zona entera del plano. */
+  readonly enZona?: boolean;
+  /** Los cortes con cada eje cuando son intervalos enteros. */
+  readonly conjuntoX?: string;
+  readonly conjuntoY?: string;
 }
 
 /** Tolerancia con la que se decide que F_y NO se anula (ver la nota de cabecera). */
@@ -115,5 +123,5 @@ export function notablesDeImplicita(ecuacion: string): NotablesImplicita | null 
     ? null
     : soloTangenteHorizontal(resolverBloque([ecuacion, `${Fx} = 0`]), parcial(F, "y"));
 
-  return { raices, interseccionesY, vertices };
+  return { raices, interseccionesY, vertices, singulares: singularesDe(ecuacion) };
 }

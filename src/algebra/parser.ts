@@ -1,5 +1,5 @@
 import { FUNCIONES_TRIG } from "./constantes";
-import { esNombreFuncion } from "../engine/parsing/productoImplicito";
+import { esNombreFuncion, partirEnAtomos } from "../engine/parsing/productoImplicito";
 import { CacheAcotada } from "./cacheAcotada";
 
 // ─────────────────────────────────────────────
@@ -136,13 +136,17 @@ function convertirFracciones(expr: string): string {
         const fin = encontrarLlaveCierre(expr, i);
         return fin < 0 ? null : { texto: expr.slice(i + 1, fin), fin: fin + 1 };
       }
+      const simbolo = /^\\(?!(?:d|t)?frac|sqrt|left|right)[A-Za-z]+/.exec(expr.slice(i));
+      if (simbolo) return { texto: simbolo[0], fin: i + simbolo[0].length };
       return /^[A-Za-z0-9]$/.test(expr[i] ?? "") ? { texto: expr[i], fin: i + 1 } : null;
     };
     const num = argumento(comando.lastIndex), den = num && argumento(num.fin);
     if (!num || !den) continue;
     const prefijo = expr.slice(0, m.index);
     const fraccion = `(${convertirFracciones(num.texto)})/(${convertirFracciones(den.texto)})`;
-    const reemplazo = /\^\s*$/.test(prefijo) ? `{${fraccion}}` : fraccion;
+    // `6/\frac{2}{3}` divide entre la fracción entera, y `\frac{2}{3}^2` la eleva entera.
+    const entera = /(?:[/÷]|\\div|\\sqrt(?:\s*\[[^\]]*\])?)\s*$/.test(prefijo) || /^\s*[\^!²³]/.test(expr.slice(den.fin));
+    const reemplazo = /\^\s*$/.test(prefijo) ? `{${fraccion}}` : entera ? `(${fraccion})` : fraccion;
     // MathJS gives juxtaposed numeric factors denominator precedence. TeX's
     // remaining digit belongs outside the fraction: make that product explicit.
     const producto = /^\d/.test(expr.slice(den.fin)) ? "*" : "";
@@ -159,16 +163,24 @@ function convertirFracciones(expr: string): string {
  * número que su decimal, que SÍ convertía — sin esta rama, `\sin(22.5)` era grados
  * pero `\sin(\frac{45}{2})` radianes. Un símbolo (pi, x) lo descarta.
  */
+const CIFRAS = "(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?";
+const NUMERO_CERRADO = `(?:[+-]?\\s*${CIFRAS}|[+-]?\\s*\\(\\s*[+-]?\\s*${CIFRAS}\\s*\\))`;
+const COCIENTE_CERRADO = `${NUMERO_CERRADO}(?:\\s*/\\s*${NUMERO_CERRADO})?`;
+const SOLO_NUMERO = `(?:${COCIENTE_CERRADO}|[+-]?\\s*\\(\\s*${COCIENTE_CERRADO}\\s*\\))`;
+const ARGUMENTO_EN_GRADOS = new RegExp(`^${SOLO_NUMERO}$`);
+const RADIANES_CALCULADOS = new RegExp(`(?<![a-zA-Z])(${FUNCIONES_TRIG.join("|")})\\((${SOLO_NUMERO})\\)`, "g");
+/** Para un texto ya calculado, que está en radianes y se volverá a leer: `sin(2)` pasaría a ser el seno de 2°. */
+export const conservarRadianes = (calculado: string): string => calculado.replace(RADIANES_CALCULADOS, "$1($2*1)");
 function argumentoTrigonometrico(arg: string): string {
-  const NUM = "[+-]?\\(?[+-]?\\d+(\\.\\d+)?\\)?";
-  return new RegExp(`^${NUM}(/${NUM})?$`).test(arg.trim())
+  return ARGUMENTO_EN_GRADOS.test(arg.trim())
     ? arg.trim() + "*pi/180"
     : arg.trim();
 }
 
+const LLAMADA_SEPARADA = new RegExp(`(?<![a-zA-Z])(${FUNCIONES_TRIG.join("|")})\\s+\\(`, "g");
 /** Reescribe los argumentos numéricos de funciones trigonométricas a radianes. */
 function normalizarTrigonometria(expr: string): string {
-  let resultado = expr;
+  let resultado = expr.replace(LLAMADA_SEPARADA, "$1(");
 
   for (const fn of FUNCIONES_TRIG) {
     let desde = 0;
@@ -192,7 +204,8 @@ function normalizarTrigonometria(expr: string): string {
       const argNorm = argumentoTrigonometrico(arg);
       resultado =
         resultado.slice(0, inicioArg + 1) + argNorm + resultado.slice(finArg);
-      desde = inicioArg + argNorm.length + 2;
+      // Dentro puede haber otra llamada con su propio número: `sin(sin(30))`.
+      desde = inicioArg + 1;
     }
   }
 
@@ -418,12 +431,22 @@ function ultimoNoEspacio(s: string): string {
   return "";
 }
 
+const FUNCION_AL_FINAL = /(\\?)([A-Za-z]+)\s*(?:[_^]\s*(?:\{[^{}]*\}|\([^()]*\)|[A-Za-z0-9])\s*)*$/;
+
+function terminaEnNombreDeFuncion(expr: string): boolean {
+  const m = FUNCION_AL_FINAL.exec(expr);
+  if (!m) return false;
+  const nombre = m[1] ? m[2] : partirEnAtomos(m[2]).pop() ?? "";
+  return nombre !== "gamma" && (nombre === "ln" || esNombreFuncion(nombre) || esNombreFuncion(nombre.replace(/^arc/, "a")));
+}
+
 /**
  * Convierte barras de valor absoluto `|…|` a `abs(…)`. Las barras son ambiguas
  * (la misma `|` abre y cierra), así que NO se usan regex: se recorre la cadena
  * llevando una pila de `abs(` abiertos. Una `|` CIERRA cuando hay uno abierto y
  * el carácter significativo previo termina un operando (letra, dígito, `)`, `]`,
- * `}`, `.`); en cualquier otro caso ABRE. Esto resuelve casos con paréntesis,
+ * `}`, `.`); en cualquier otro caso ABRE. Tras el nombre de una función abre siempre y
+ * se envuelve como su argumento: `\ln|x|` → `\ln(abs(x))`. Esto resuelve casos con paréntesis,
  * fracciones internas e incluso anidados como `||x|-1|` → `abs(abs(x)-1)`.
  *
  * Debe ejecutarse DESPUÉS de eliminar `\left`/`\right` (así `\left|…\right|` ya
@@ -437,14 +460,15 @@ function convertirValorAbsoluto(expr: string): string {
   if (totalBarras % 2 !== 0) return expr;
 
   let out = "";
-  const pila: number[] = [];
+  const pila: string[] = [];
   for (let i = 0; i < expr.length; i++) {
     const c = expr[i];
     if (c !== "|") { out += c; continue; }
+    if (terminaEnNombreDeFuncion(out)) { pila.push("))"); out += "(abs("; continue; }
     const prev = ultimoNoEspacio(out);
     const cierraOperando = prev !== "" && /[A-Za-z0-9.)\]}]/.test(prev);
-    if (pila.length > 0 && cierraOperando) { pila.pop(); out += ")"; }
-    else { pila.push(i); out += "abs("; }
+    if (pila.length > 0 && cierraOperando) out += pila.pop();
+    else { pila.push(")"); out += /[A-Za-z]$/.test(out) ? " abs(" : "abs("; }
   }
   return pila.length === 0 ? out : expr;
 }
@@ -528,8 +552,9 @@ function casarPotenciaFuncion(
   } else {
     const s = k;
     if (expr[k] === "+" || expr[k] === "-") k++;
-    while (k < expr.length && /[A-Za-z0-9.]/.test(expr[k])) k++;
-    if (k === s) return null;
+    // `\sin^2x` es sin²(x): la letra que sigue a un exponente numérico ya es el argumento.
+    k += (/^(?:\d+(?:\.\d+)?|[A-Za-z][A-Za-z0-9.]*)/.exec(expr.slice(k)) ?? [""])[0].length;
+    if (k === s || /[+-]/.test(expr[k - 1])) return null;
     exp = expr.slice(s, k);
   }
   while (expr[k] === " ") k++;
@@ -551,12 +576,21 @@ function casarPotenciaFuncion(
   // A diferencia de `tan^n(x)` vs `tan(x^n)`, aquí NO hay ambigüedad —el exponente ya quedó
   // fijado ANTES del argumento—, así que no se exige agrupación. La notación estándar
   // `\sin^2 x + \cos^2 x` (identidad pitagórica) dependía de esto: sin ella, el nombre quedaba
-  // suelto (`sin^2 *x`) y `sin` se leía como variable libre. Solo una letra AISLADA (no una
-  // corrida `xy`, ambigua entre (sin x)²·y y sin(xy)): esa se deja al resto del pipeline.
+  // suelto (`sin^2 *x`) y `sin` se leía como variable libre. Una corrida `xy` es entera el
+  // argumento, igual que en `\sin xy`.
   const griego = /^\\(theta|pi|tau|phi)\b/.exec(expr.slice(k));
   if (griego) return { func, exp, arg: griego[1], fin: k + griego[0].length };
   if (/[a-zA-Z]/.test(expr[k] ?? "") && !/[a-zA-Z0-9]/.test(expr[k + 1] ?? ""))
     return { func, exp, arg: expr[k], fin: k + 1 };
+  const corrida = /^(?:\d+(?:\.\d+)?\s*)?[a-zA-Z]{2,3}(?![a-zA-Z0-9(])/.exec(expr.slice(k));
+  if (corrida && /[\s}]/.test(expr[k - 1]) && !FUNCIONES_POTENCIA.some((f) => corrida[0].includes(f)) && !/pi|tau|phi/.test(corrida[0]))
+    return { func, exp, arg: corrida[0], fin: k + corrida[0].length };
+  // `\sin^2 2x`: un número pegado a esa misma letra, como en `\sin 2x`.
+  const conNumero = /^(\d+(?:\.\d+)?)\s*(?:\\(theta|pi|tau|phi)\b|([a-zA-Z])(?![a-zA-Z0-9]))/.exec(expr.slice(k));
+  if (conNumero && /[\s}]/.test(expr[k - 1])) return { func, exp, arg: `${conNumero[1]}*${conNumero[2] ?? conNumero[3]}`, fin: k + conNumero[0].length };
+  // `\\sin^2 30`: solo el número.
+  const suelto = /^\d+(?:\.\d+)?(?![\d.a-zA-Z\\({])/.exec(expr.slice(k));
+  if (suelto && /[\s}]/.test(expr[k - 1])) return { func, exp, arg: suelto[0], fin: k + suelto[0].length };
   return null;
 }
 
@@ -576,7 +610,8 @@ function convertirPotenciaFuncion(expr: string): string {
   while (i < expr.length) {
     const m = casarPotenciaFuncion(expr, i);
     if (m) {
-      out += `(${m.func}(${convertirPotenciaFuncion(m.arg)}))^${m.exp}`;
+      const potencia = `(${m.func}(${convertirPotenciaFuncion(m.arg)}))^${m.exp}`;
+      out += /^\s*\^/.test(expr.slice(m.fin)) ? `(${potencia})` : potencia;
       i = m.fin;
     } else {
       out += expr[i];
@@ -812,6 +847,98 @@ export function convertirPotenciasRacionales(expr: string, incluirParentesis = f
 const entradasNormalizadas = new CacheAcotada<string>();
 
 /** Convierte sintaxis LaTeX/Unicode a sintaxis que MathJS pueda evaluar. */
+/**
+ * `\cos\frac{x}{2}` es `cos(x/2)`: la fracción o la raíz que sigue a una función es su argumento entero,
+ * y convertida a `(x)/(2)` el denominador quedaría fuera. Si es solo un número, las letras de detrás también
+ * entran (`\sin\frac{\pi}{2}x`), igual que en `\sin 2x`.
+ */
+function agruparArgumentoCompuesto(expr: string): string {
+  const funcion = /\\(?:(?:arc)?(?:sin|cos|tan|cot|sec|csc)h?|ln|log|exp)(?![A-Za-z])\s*(?:_\s*(?:\{[^{}]*\}|[A-Za-z0-9]))?\s*(?:\^\s*(?:\{[^{}]*\}|[A-Za-z0-9]))?\s*(?=\\(?:[dt]?frac|sqrt)(?![A-Za-z]))/g;
+  const trasEspacios = (i: number): number => { while (/\s/.test(expr[i] ?? "")) i++; return i; };
+  const token = (i: number): number => {
+    i = trasEspacios(i);
+    if (expr[i] === "{") return encontrarLlaveCierre(expr, i) + 1;
+    return i + (/^\\[A-Za-z]+|^[A-Za-z0-9]/.exec(expr.slice(i))?.[0].length ?? -i);
+  };
+  let m: RegExpExecArray | null;
+  while ((m = funcion.exec(expr)) !== null) {
+    const desde = m.index + m[0].length, raiz = expr.startsWith("\\sqrt", desde);
+    let fin = trasEspacios(desde + /^\\[a-z]+/.exec(expr.slice(desde))![0].length);
+    if (raiz && expr[fin] === "[") fin = expr.indexOf("]", fin) + 1;
+    fin = token(fin);
+    if (fin > 0 && !raiz) fin = token(fin);
+    if (fin <= 0) continue;
+    if (!/[A-Za-z]/.test(expr.slice(desde, fin).replace(/\\(?:[dt]?frac|sqrt|pi)(?![A-Za-z])/g, "")))
+      fin += /^(?:\s*(?:\\(?:theta|pi|tau|phi|alpha|beta|omega)(?![A-Za-z])|[A-Za-z](?![A-Za-z(])))*/.exec(expr.slice(fin))![0].length;
+    expr = `${expr.slice(0, desde)}(${expr.slice(desde, fin)})${expr.slice(fin)}`;
+    funcion.lastIndex = desde + 1;
+  }
+  return expr;
+}
+
+const LLAMADA_SUELTA = /(?:\\|(?<![A-Za-z\\]))((?:arc|a)?(?:sin|cos|tan|cot|sec|csc)h?|ln|log|exp)(?![A-Za-z0-9(])\s*(?:_\s*(?:\{[^{}]*\}|\d+|[A-Za-z]))?\s*(\^\s*(?:\{[^{}]*\}|[+-]?\d+(?:\.\d+)?|[A-Za-z]))?\s*(?=[-\dA-Za-zπθϑ\\])/g;
+const GRIEGA_SUELTA = /^\s*(?:\\(?:theta|pi|tau|phi|alpha|beta|omega)(?![A-Za-z])|[πθϑ])/;
+const NOMBRE_FUNCION = /(?:a|arc)?(?:sin|cos|tan|cot|sec|csc)h?|ln|log|exp|sqrt|cbrt|abs|sign|floor|ceil|pi|theta|tau|phi|lor|land/;
+
+/**
+ * `\sin 2xy`, `\cos \pi x`, `\sin^2 x^3`: lo que va detrás de la función sin paréntesis. Un número o π al
+ * principio es coeficiente y no el argumento entero. Con la potencia ya puesta en el nombre, la de detrás es de la letra.
+ */
+function agruparArgumentoSuelto(expr: string): string {
+  LLAMADA_SUELTA.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = LLAMADA_SUELTA.exec(expr)) !== null) {
+    const desde = m.index + m[0].length, fin = finDelArgumentoSuelto(expr, desde, m[1], m[2] !== undefined);
+    if (fin <= desde) continue;
+    expr = `${expr.slice(0, desde)}(${expr.slice(desde, fin).trimEnd()})${expr.slice(fin)}`;
+    LLAMADA_SUELTA.lastIndex = fin + 2;
+  }
+  return expr;
+}
+
+/** Dónde acaba el argumento, o `-1` si no hay nada que agrupar: `\sin x` y `\sin 30` ya se leen bien. */
+function finDelArgumentoSuelto(expr: string, desde: number, funcion: string, conPotencia: boolean): number {
+  const casa = (r: RegExp, i: number): string => r.exec(expr.slice(i))?.[0] ?? "";
+  const potencia = (i: number): number => i + casa(/^\s*\^\s*(?:\{(?:[^{}]|\{[^{}]*\})*\}|\d+(?:\.\d+)?|[A-Za-z])/, i).length;
+  let i = desde + casa(/^-\s*/, desde).length;
+  const signo = i > desde, numero = casa(/^\d+(?:\.\d+)?/, i);
+  i += numero.length;
+  const pi = casa(/^\s*(?:\\pi(?![A-Za-z])|π)/, i);
+  i += pi.length;
+  if (numero || pi) {
+    const espacio = casa(/^\s*(?:\\left\s*)?(?=\()/, i), abre = i + espacio.length;
+    if (expr[abre] === "(" && (pi || !espacio && !/^l/.test(funcion))) return encontrarParentesisCierre(expr, abre) + 1;
+  }
+  let simbolos = 0, letras = 0, partida = false;
+  for (;;) {
+    const griega = casa(GRIEGA_SUELTA, i);
+    if (griega) { i += griega.length; simbolos++; continue; }
+    if (simbolos && !numero && !pi) break;
+    const hueco = casa(/^\s*/, i), corrida = casa(/^[A-Za-z]+/, i + hueco.length);
+    const nombre = NOMBRE_FUNCION.exec(corrida), hasta = i + hueco.length + corrida.length;
+    let largo = nombre ? nombre.index : corrida.length;
+    if (!nombre && corrida.endsWith("e") && casa(/^\s*\^/, hasta)) {
+      if (!simbolos && corrida === "e") return potencia(hasta);
+      largo--;
+    }
+    if (!largo || /\d/.test(expr[i + hueco.length + largo] ?? "")) break;
+    i += hueco.length + largo;
+    simbolos++;
+    letras = Math.max(letras, largo);
+    partida = largo < corrida.length;
+    if (partida || casa(/^\s*\^/, i)) break;
+  }
+  if (conPotencia) return simbolos || pi ? potencia(i) : -1;
+  return simbolos && (signo || numero || pi || partida || letras > 1) ? i : -1;
+}
+
+const RADIANES = String.raw`(?:\\[,;:! ]|~|\s)*\\(?:mathrm|text|textrm|operatorname)\s*\{\s*rad\s*\}`;
+const NUMERO_EN_RADIANES = new RegExp(String.raw`(${CIFRAS}|\\[dt]?frac\s*\{\s*\d+\s*\}\s*\{\s*\d+\s*\})${RADIANES}`, "g");
+const SOLO_RADIANES = new RegExp(RADIANES, "g");
+/** `\sin 1` es un grado; multiplicado por 1, el número deja de ir suelto y queda en radianes. */
+const leerRadianes = (tex: string): string => tex.includes("rad") ? tex.replace(NUMERO_EN_RADIANES, "($1*1)").replace(SOLO_RADIANES, "*1") : tex;
+export const sinUnidadAngular = (tex: string): string => tex.replace(SOLO_RADIANES, "");
+
 export function normalizarEntrada(raw: string): string {
   const anterior = entradasNormalizadas.obtener(raw);
   if (anterior !== undefined) return anterior;
@@ -820,15 +947,26 @@ export function normalizarEntrada(raw: string): string {
   return normalizada;
 }
 
+/** TeX ignora el espacio entre un comando y su grupo: `\sqrt [3] {x}` es `\sqrt[3]{x}`. */
+const juntarGrupos = (tex: string): string => tex.replace(/(\\[A-Za-z]+) +(?=[{[])/g, "$1").replace(/(\\sqrt\[[^[\]]*\]) +(?=\{)/g, "$1");
+
 function normalizarSinCache(raw: string): string {
   if (/\b0[xob][0-9a-f]+\b/i.test(raw)) return "NaN";
-  let expr = raw.replace(/\s/g, " ");
+  let expr = leerRadianes(juntarGrupos(raw.replace(/\s/g, " ")).replace(/(?<![\d.])(\d+)\.(?![\d.])/g, "$1"));
+  // `arsinh` (ISO) y `arcsinh` son la misma función, que el motor llama `asinh`.
+  expr = expr.replace(/\\arc?((?:sin|cos|tan|cot|sec|csc)h)(?![a-zA-Z])/g, "\\operatorname{a$1}").replace(/(?<![a-zA-Z\\])arc?((?:sin|cos|tan|cot|sec|csc)h)(?![a-zA-Z])/g, "a$1");
+
+  // `x2^y` es `x·2^y`, aunque `x2` solo sea un símbolo: como nombre, `x2` no vale nada en ningún punto y el plano salía vacío.
+  expr = expr.replace(/(?<![A-Za-z0-9_\\])([xyt])(?=\d+\s*\^\s*\{?\s*[xyt])/g, "$1*");
+  // `\cos2x` es `\cos 2x`, y `\sqrt12` es `\sqrt{1}2`: TeX toma una sola cifra. Sin esto quedaba un nombre, `cos2x`.
+  expr = expr.replace(/\\sqrt(\d)/g, "\\sqrt{$1}").replace(/\\(?:arc)?(?:sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|coth|ln)(?=\d)/g, "$& ");
+  expr = agruparArgumentoSuelto(agruparArgumentoCompuesto(expr));
 
   // — Unicode y operadores simbólicos —
   expr = expr.replace(/π/g, "pi");
-  // θ Unicode → theta: la polar compila contra la variable `theta` (parametrizacionMathjs);
+  // θ Unicode → \theta: la polar compila contra la variable `theta` (parametrizacionMathjs);
   // sin esta traducción, `r=sin(3θ)` dejaba una `θ` libre → NaN en todo θ → plano vacío.
-  expr = expr.replace(/[θϑ]/g, "theta");
+  expr = expr.replace(/[θϑ](?=([A-Za-z])?)/g, (_, letra?: string) => letra ? "\\theta " : "\\theta");
   // τ y φ son las otras dos constantes con nombre que mathjs conoce (`tau` = 2π, `phi` = razón
   // áurea). Sin esta línea quedaban como símbolos LIBRES: `τ` no valía 6,283 sino NaN, y el
   // plano salía vacío en silencio —el mismo fallo que ya tenían π y θ antes de traducirse—.
@@ -964,7 +1102,7 @@ function normalizarSinCache(raw: string): string {
   // de argumento sin agrupar (abajo), que toma la corrida completa (`cos(5t)`). Sin el
   // lookahead, esta regla arrancaba el número solo (`cos(5)*t`) y encima lo pasaba a grados.
   expr = expr.replace(
-    new RegExp(`\\\\(${TRIG_PATRON})\\s+([+-]?\\d+(\\.\\d+)?)(?![0-9.a-zA-Z\\\\])`, "g"),
+    new RegExp(`\\\\(${TRIG_PATRON})\\s+([+-]?${CIFRAS})(?![0-9.a-zA-Z\\\\])`, "g"),
     "$1($2)"
   );
 

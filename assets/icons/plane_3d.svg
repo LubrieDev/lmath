@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Plane in space</title>
+  <path d="M10,5H25L18,19H3Z"/>
+  <path fill="currentColor" d="M10.5,9.7A1,1 0 1,0 12.5,9.7A1,1 0 1,0 10.5,9.7Z"/>
+  <path fill="currentColor" d="M17.5,9A1,1 0 1,0 19.5,9A1,1 0 1,0 17.5,9Z"/>
+  <path fill="currentColor" d="M12,15A1,1 0 1,0 14,15A1,1 0 1,0 12,15Z"/>
+</svg>

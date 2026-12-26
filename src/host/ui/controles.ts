@@ -1,4 +1,4 @@
-// Piezas de interfaz que montan todos los bloques: tooltip, iconos, glifos de unidad y etiquetas
+// Piezas de interfaz que montan todos los bloques: tooltip, iconos y etiquetas
 // matemáticas.
 
 import {
@@ -9,9 +9,9 @@ import {
   type MarkdownPostProcessorContext,
 } from "obsidian";
 
-import { ICONO, GLIFO_UNIDAD } from "./iconos";
+import { ICONO, LIENZO_ICONO, type NombreIcono, type TrazoIcono } from "./iconos";
 import { t } from "../../i18n";
-import type { UnidadTrig } from "../../trig/bloqueTrig";
+import { conLimitesDebajo } from "./limitesDebajo";
 import type { PluginConAjustes } from "../ajustes";
 
 /**
@@ -47,36 +47,37 @@ export function iconoBotonOpciones(b: HTMLElement, abierto: boolean, titulo: str
   if (b.dataset.icono === nombre) return;
   b.dataset.icono = nombre;
   b.empty();
-  montarIcono(b, nombre, 18);
+  montarIcono(b, abierto ? "close" : "list", 18);
   ponerTooltip(b, abierto ? t().botones.cerrarMenu : titulo);
 }
 
-/** Pinta un icono de `ICONO` como <svg> hijo de `el`, heredando el color (`fill:currentColor`). */
-export function montarIcono(el: HTMLElement, nombre: keyof typeof ICONO, px: number): void {
-  const svg = el.createSvg("svg", {
-    attr: { viewBox: "0 -960 960 960", width: px, height: px, fill: "currentColor" },
-  });
-  svg.createSvg("path", { attr: { d: ICONO[nombre] } });
-}
-
 /**
- * Pinta el glifo de una unidad (θ con su subíndice) contenido en una caja de `px` de lado. Los
- * glifos no son exactamente cuadrados: se escala por la dimensión que ate y la otra sale de la
- * proporción de su caja.
+ * Pinta un icono de `ICONO`. `px` es el lado óptico: el lienzo de Design deja aire alrededor del
+ * dibujo, así que el <svg> sale una cuarta parte más alto. Alto y ancho conservan la paridad de
+ * `px` para que las astas centradas caigan en mitad de un píxel (ver `ladoIcono`).
  */
-export function montarGlifoUnidad(el: HTMLElement, unidad: UnidadTrig, px: number): void {
-  const { caja, d } = GLIFO_UNIDAD[unidad];
-  const [, , ancho, alto] = caja.split(" ").map(Number);
-  const escala = px / Math.max(ancho, alto);
+export function montarIcono(el: HTMLElement, nombre: NombreIcono, px: number): void {
+  const alto = 2 * Math.floor((px * 1.25 - px % 2) / 2) + px % 2;
+  const ideal = alto * LIENZO_ICONO.ancho / LIENZO_ICONO.alto;
+  const ancho = 2 * Math.ceil((ideal - px % 2) / 2) + px % 2;
   const svg = el.createSvg("svg", {
     attr: {
-      viewBox: caja,
-      width: Math.round(ancho * escala),
-      height: Math.round(alto * escala),
-      fill: "currentColor",
+      class: `lmath-icono-${nombre}`,
+      viewBox: `0 0 ${LIENZO_ICONO.ancho} ${LIENZO_ICONO.alto}`, width: ancho, height: alto,
+      fill: "none", stroke: "currentColor", "stroke-width": LIENZO_ICONO.trazo,
+      "stroke-linecap": "round", "stroke-linejoin": "round",
     },
   });
-  svg.createSvg("path", { attr: { d } });
+  const trazos: readonly TrazoIcono[] = ICONO[nombre];
+  for (const { d, relleno, sinTrazo } of trazos) {
+    svg.createSvg("path", { attr: { d, ...(relleno && { fill: "currentColor" }), ...(sinTrazo && { stroke: "none" }) } });
+  }
+}
+
+export function ponerDelante(el: HTMLElement, nombre: NombreIcono): void {
+  el.addClass("lmath-con-icono");
+  montarIcono(el, nombre, 16);
+  el.prepend(el.lastElementChild!);
 }
 
 /** LaTeX en línea como etiqueta de un botón: pinta `$tex$` con KaTeX y desenvuelve el `<p>`. El
@@ -118,7 +119,7 @@ export function pintarLineaPanel(
   // Bidi aislado por línea: una traducción árabe se alinea a la derecha sin invertir el contenedor.
   el.setAttr("dir", "auto");
   if (!linea.includes("$")) { el.setText(linea); return; }
-  void MarkdownRenderer.render(plugin.app, linea, el, sourcePath, componente)
+  void MarkdownRenderer.render(plugin.app, conLimitesDebajo(linea), el, sourcePath, componente)
     .then(() => {
       // El renderizador envuelve en `<p>`, un bloque con márgenes: se desenvuelve.
       const p = el.querySelector("p");

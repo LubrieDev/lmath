@@ -7,7 +7,8 @@
 // cerrada reconocible; `\approx` cuando el número viene de una cuadratura; y la etiqueta formal
 // (divergente, fuera de dominio) va al plano, nunca al panel.
 
-import { plegarUnoElevado } from "../../CAS/api-legado";
+import { parse } from "mathjs";
+import { barrowCerrado, cuadraturaExtremos, impropiaExacta, plegarUnoElevado, type Nodo } from "../../CAS/api-legado";
 import { normalizarEntrada } from "../../CAS/api-legado";
 import { insertarProductoImplicito } from "../../engine/parsing/productoImplicito";
 import { tieneDobleSigno } from "../../engine/parsing/dobleSigno";
@@ -98,7 +99,7 @@ export function evaluarArea(source: string, soloAnalitica = false, opciones?: Op
     return area;
   }
   if (opciones === undefined && cacheAreas.has(source)) return cacheAreas.get(source)!;
-  const resultado = calcularArea(source,soloAnalitica,opciones);
+  const resultado = conLimitesExactos(source, calcularArea(source,soloAnalitica,opciones), soloAnalitica);
   // Capacity failures and unavailable numerical values must remain retryable.
   if (resultado === null || resultado.tipo === "fallo") return resultado;
   const exacto = exactas.get(source);
@@ -108,6 +109,27 @@ export function evaluarArea(source: string, soloAnalitica = false, opciones?: Op
     cacheAreas.set(source,resultado);
   }
   return resultado;
+}
+
+/** Una impropia con primitiva no necesita cuadratura: sus extremos se toman como límites exactos. */
+function conLimitesExactos(source: string, r: ResultadoArea | null, soloAnalitica: boolean): ResultadoArea | null {
+  const sinNumero = r?.tipo === "fallo" && r.motivo === "intervalo-infinito";
+  if (soloAnalitica || !(sinNumero || r?.tipo === "valor" && r.impropia && !latexExacto.has(r))) return r;
+  const it = extraerIntegral(source), i = it && !tieneDobleSigno(insertarProductoImplicito(normalizarEntrada(it.integrando))) ? impropiaExacta(it) : null;
+  if (i?.tipo === "diverge") return sinNumero ? ETIQUETA_DIVERGENTE : r;
+  if (!i) return r?.tipo === "valor" && it ? afinarImpropia(it, r) : r;
+  if (r?.tipo === "valor" && Math.abs(r.valor - i.valor) > 1e-3 * (1 + Math.abs(i.valor))) return r;
+  const area: ResultadoArea = { tipo: "valor", valor: i.valor, impropia: true };
+  latexExacto.set(area, i.cuerpo);
+  return area;
+}
+
+/** La cuadratura general se detiene cerca de la cuarta cifra en un extremo singular: una propia de extremos la completa. */
+function afinarImpropia(it: { readonly integrando: string; readonly a: string; readonly b: string }, r: Extract<ResultadoArea, { tipo: "valor" }>): ResultadoArea {
+  const a = evaluarLimite(it.a), b = evaluarLimite(it.b);
+  if (a === null || b === null) return r;
+  const f = crearFuncionReal(insertarProductoImplicito(normalizarEntrada(it.integrando))), v = cuadraturaExtremos((x) => f.eval(x), a, b);
+  return v !== null && Math.abs(v - r.valor) <= 1e-3 * (1 + Math.abs(v)) ? { ...r, valor: v } : r;
 }
 
 function calcularArea(source: string, soloAnalitica: boolean, opciones?: OpcionesCuadratura): ResultadoArea | null {
@@ -342,11 +364,13 @@ export function etiquetaIntegral(source: string, soloAnalitica = false): Funcion
     : null;
 }
 
+const leerNodo = (texto: string): Nodo => parse(insertarProductoImplicito(normalizarEntrada(texto))) as unknown as Nodo;
 function cuerpoAreaExactoBase(source: string, area: ResultadoArea | null): { cuerpo: string; conector: string } {
   const exacto = exactas.get(source); if (exacto) return { cuerpo: exacto.latex, conector: "=" };
   const cola = colasExactas.get(source); if (cola !== undefined) return { cuerpo: cola, conector: "=" };
   if (!area || area.tipo === "fallo") return { cuerpo: "\\text{[...]}", conector: "=" };
   if (area.tipo === "etiqueta") return cuerpoAreaLatex(area); // divergente / fuera de dominio / límites
+  const propia = latexExacto.get(area); if (propia !== undefined) return { cuerpo: propia, conector: "=" };
   if (area.aproximada) return { cuerpo: formatearAprox(area.valor), conector: "\\approx" };
 
   const itEscrita = extraerIntegral(source);
@@ -377,6 +401,8 @@ function cuerpoAreaExactoBase(source: string, area: ResultadoArea | null): { cue
         barrowAplica = true;
         const exacto = valorExactoLatex(v, primitiva, it.a, it.b, it.integrando);
         if (exacto) return { cuerpo: exacto, conector: "=" };
+        const cerrado = barrowCerrado(leerNodo(primitiva), leerNodo(it.a), leerNodo(it.b), area.valor, tol);
+        if (cerrado) return { cuerpo: cerrado, conector: "=" };
       }
     } catch { /* cae al numérico */ }
   }

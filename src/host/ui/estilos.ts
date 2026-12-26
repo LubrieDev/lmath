@@ -14,14 +14,14 @@ function marcarActivo(b: HTMLElement, activo: boolean): void {
 /** Botón de texto de la barra: activo = resaltado; inactivo = atenuado. */
 export function estiloBotonPanel(b: HTMLElement, activo: boolean): void {
   b.style.cssText =
-    "pointer-events:auto; padding:3px 10px; line-height:1.15; white-space:nowrap;";
+    "pointer-events:auto; height:24px; padding:0 10px; white-space:nowrap;";
   marcarActivo(b, activo);
 }
 
 /** Botón-icono de la barra (☰, mandos), con el mismo resaltado que los de texto. */
 export function estiloBotonOpciones(b: HTMLElement, activo: boolean): void {
   b.style.cssText =
-    "pointer-events:auto; width:26px; height:22px; " +
+    "pointer-events:auto; width:30px; height:24px; " +
     "display:flex; align-items:center; justify-content:center;";
   marcarActivo(b, activo);
 }
@@ -40,6 +40,12 @@ export function marcarChip(el: HTMLElement, acento = false, activo = false): voi
   el.toggleClass("lmath-chip", true);
   el.toggleClass("lmath-chip-acento", acento);
   el.toggleClass(CLASE_ACTIVO, activo);
+}
+
+/** Abre o cierra un cuadro ⓘ y enciende su chip mientras está abierto. */
+export function mostrarCuadroInfo(chip: HTMLElement, cuadro: HTMLElement, abierto: boolean): void {
+  chip.toggleClass(CLASE_ACTIVO, abierto);
+  cuadro.setCssStyles({ display: abierto ? "block" : "none" });
 }
 
 /**
@@ -70,5 +76,5 @@ export function estiloPopoverInfo(lado: number): string {
   return `position:absolute; bottom:${bajo}px; right:8px; display:none; ` +
     "max-width:min(260px, calc(100% - 16px)); " +
     `max-height:${techoPopover(bajo)}; ` +
-    "overflow-y:auto; box-sizing:border-box; z-index:5;";
+    "overflow-y:auto; box-sizing:border-box; z-index:6;";
 }

@@ -169,7 +169,7 @@ describe("frontera · la fachada de src/CAS/", () => {
 
 describe("frontera · organización de src/", () => {
   test("las responsabilidades tienen carpeta y no quedan módulos en las rutas retiradas", () => {
-    for (const carpeta of ["host", "engine", "algebra", "solver", "math", "CAS", "trig", "vector", "i18n", "tools"])
+    for (const carpeta of ["host", "engine", "algebra", "solver", "math", "CAS", "trig", "vector", "geometria", "complejos", "i18n", "tools"])
       assert(fuentes(`src/${carpeta}`).length > 0, `falta el código de src/${carpeta}`);
     const sueltos = fs.readdirSync(RAIZ, { withFileTypes: true })
       .filter((e) => !e.isDirectory() && e.name.endsWith(".ts"));

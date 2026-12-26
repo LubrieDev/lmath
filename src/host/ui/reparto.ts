@@ -26,12 +26,16 @@ export const ALTO_CONTROLES_TRIG = 86;
  */
 export const SEMI_Y_VECTOR = 7;
 
+/** Parte del ancho que se lleva la fórmula en columnas; el resto es del plano. */
+const FRACCION_PANEL = 1 / 3;
+const ANCHO_PANEL = `${(FRACCION_PANEL * 100).toFixed(4)}%`;
+
 /** Alto del bloque en el reparto por columnas. */
-export const ALTO_PANEL = 261;
+export const ALTO_PANEL = 281;
 
 // Geometría del panel de fórmulas.
 /** px reservados arriba (bajo la barra de toggle) cuando las tarjetas llenan la columna. */
-export const PAD_SUP_PANEL = 32;
+export const PAD_SUP_PANEL = 44;
 /** px de hueco lateral e inferior del panel. */
 export const PAD_LADO_PANEL = 8;
 /** px entre tarjetas apiladas. */
@@ -45,7 +49,7 @@ export const ALTO_TARJETA = (ALTO_PANEL - PAD_SUP_PANEL - PAD_LADO_PANEL - HUECO
  * Techo del alto dinámico de la tarjeta única: una fórmula alta crece hasta aquí en vez de
  * quedar cortada; si ni así cabe, el área gana su propio scroll vertical.
  */
-export const ALTO_TARJETA_MAX = ALTO_PANEL - 2 * PAD_SUP_PANEL;
+export const ALTO_TARJETA_MAX = ALTO_PANEL - PAD_SUP_PANEL - 45;
 
 /** Alto del mando de un parámetro: se apilan varios dentro de un cuadro que no debe comerse el plano. */
 export const ALTO_MANDO_PARAMETRO = 18;
@@ -77,15 +81,15 @@ export const MARGEN_FLOTANTE = 8;
  */
 export function ladoChip(tactil: boolean): number {
   // Impares a propósito: ver `ladoIcono`.
-  return tactil ? 31 : 23;
+  return tactil ? 35 : 27;
 }
 
 /**
  * Lado del icono dentro de un chip: el mismo aire proporcional en ambos tamaños y la misma
  * paridad que el hueco interior del chip.
  *
- * Los glifos de Material Symbols tienen las astas centradas en el lienzo, así que a este tamaño
- * miden un píxel y su eje cae en el centro del icono. Para que ese píxel salga nítido y centrado:
+ * Las astas centradas del + y del − caen en el centro del lienzo. Para que salgan nítidas y
+ * centradas:
  *
  *  • el centro del chip tiene que caer en mitad de un píxel → lado impar (`ladoChip`);
  *  • el icono tiene que empezar en un píxel entero → `interior − icono` par, con
@@ -119,8 +123,16 @@ export interface Reparto {
    * `aplicarCajaPanel` escribe posición y visibilidad del panel de una sola vez.
    */
   abierto: boolean;
+  /** En columnas, ¿se ha apartado la fórmula para que el plano ocupe todo el bloque? */
+  plegado?: boolean;
+  /** Recuerda la elección para la próxima vez que se abra la nota. */
+  alPlegar?: (plegado: boolean) => void;
   /** Lo registra `crearScrollerLatex` al crear el panel. */
   panel: HTMLElement | null;
+  /** Píxeles físicos por píxel de pantalla mientras se retrata el plano; sin fijar, los de la pantalla. */
+  densidad?: number;
+  /** El plano, para que crezca a la vez que se aparta el panel. */
+  plano?: HTMLElement;
   /** El LaTeX que enseña ahora el panel; la imagen exportada lleva el mismo. */
   formulas?: readonly string[];
   /**
@@ -137,6 +149,10 @@ export interface Reparto {
    * no un ajuste: lo fija el bloque al construirse y no cambia en toda su vida.
    */
   panelCompleto?: boolean;
+  /** El panel enseña una ficha de lo escrito, a todo el alto, en vez de una fórmula. */
+  ficha?: boolean;
+  /** No hay nada que elegir arriba: el hueco de la barra es de la ficha. */
+  sinBarra?: boolean;
   /**
    * Quién quiere enterarse de que el reparto ha cambiado. Vive en el propio reparto porque quien
    * se apunta (el panel) se construye antes que quien avisa (el plano).
@@ -162,6 +178,15 @@ export function avisarCambioDeReparto(reparto: Reparto): void {
   for (const oyente of reparto.oyentes ?? []) oyente();
 }
 
+/** Alto del bloque en columnas: sin la fórmula, el plano crece a lo alto lo mismo que a lo ancho. */
+export function altoColumnas(reparto: Reparto): number {
+  const alto = reparto.alto ?? ALTO_PANEL;
+  return reparto.plegado ? Math.round(alto / (1 - FRACCION_PANEL)) : alto;
+}
+
+/** Franja al pie del panel, en columnas, que ocupa el botón fijo de la esquina. */
+export const pieDelBoton = (lado: number): number => 2 * MARGEN_FLOTANTE + lado;
+
 /**
  * Escribe la caja del panel según el reparto vigente: el panel no se mueve en el árbol ni se
  * reconstruye. En flotante se apoya en `huecoChips(...)` para que la fila de chips de abajo,
@@ -170,14 +195,18 @@ export function avisarCambioDeReparto(reparto: Reparto): void {
 export function aplicarCajaPanel(reparto: Reparto): void {
   const panel = reparto.panel;
   if (!panel) return;
+  panel.parentElement?.toggleClass("lmath-plegado", !reparto.estrecho && !!reparto.plegado);
 
   // El panel lleva `.lmath-latex`, que en la hoja fija `width:50%`. Un estilo en línea solo pisa
   // lo que escribe, así que cada rama declara su ancho y su alto aunque «no los necesite»: callarlos
   // los deja en el 50% de la hoja.
   if (!reparto.estrecho) {
+    // Plegado conserva su ancho y sale por la izquierda: la fórmula no se recompone al moverse.
     panel.style.cssText =
-      "position:relative; width:50%; " +
-      `height:${reparto.alto ?? ALTO_PANEL}px; padding:0; overflow:hidden;`;
+      `position:relative; flex:0 0 ${ANCHO_PANEL}; width:${ANCHO_PANEL}; ` +
+      `height:${altoColumnas(reparto)}px; padding:0; overflow:hidden; ` +
+      (reparto.plegado ? `margin-left:-${ANCHO_PANEL}; visibility:hidden;` : "margin-left:0; visibility:inherit;");
+    if (reparto.plano) reparto.plano.style.height = `${altoColumnas(reparto)}px`;
     return;
   }
 
@@ -208,12 +237,21 @@ export function aplicarCajaPanel(reparto: Reparto): void {
     "box-shadow:var(--lmath-sombra-flotante);";
 }
 
+/** Aparta la fórmula hacia la izquierda, o la devuelve a su sitio. */
+export function alternarPlegado(reparto: Reparto): void {
+  reparto.plegado = !reparto.plegado;
+  reparto.alPlegar?.(reparto.plegado);
+  aplicarCajaPanel(reparto);
+}
+
 /**
  * ¿El tema activo es oscuro? Obsidian marca el documento con `theme-dark`/`theme-light` sea cual
  * sea el tema instalado. Se pregunta al documento del elemento, no al global: un bloque puede
  * estar en una ventana desprendida, con su propio `body`.
  */
 export function esTemaOscuro(el: HTMLElement): boolean {
+  const forzado = el.closest(".lmath-tema-claro, .lmath-tema-oscuro");
+  if (forzado) return forzado.hasClass("lmath-tema-oscuro");
   return el.doc.body.classList.contains("theme-dark");
 }
 

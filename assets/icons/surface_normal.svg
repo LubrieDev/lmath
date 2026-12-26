@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Surface normal</title>
+  <path d="M3.5,20.5C7,16.5 14,16.5 18,20.5L24.5,12.5C20.5,8.5 14,8.5 10,12.5Z"/>
+  <path d="M14,13.6L16.5,2.8 M13.87,4.44L16.5,2.8L18.14,5.43"/>
+  <path fill="currentColor" d="M13,13.6A1,1 0 1,0 15,13.6A1,1 0 1,0 13,13.6Z"/>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Mean value</title>
+  <path d="M5,8V16 M23,8V16"/>
+  <path d="M5,20C14,20 14,4 23,4"/>
+  <path d="M8,12H10 M18,12H20"/>
+</svg>

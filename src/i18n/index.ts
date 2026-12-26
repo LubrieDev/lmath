@@ -33,14 +33,15 @@ import { AR, VELO_NUCLEO_AR } from "./ar";
 import { IT, VELO_NUCLEO_IT } from "./it";
 import { TR, VELO_NUCLEO_TR } from "./tr";
 import type { EtiquetaVelo, Textos } from "./textos";
-import { MOTIVOS_DIVERGENCIA, type MotivoDivergencia } from "../engine/analysis/areaBajoRama";
+import { MOTIVOS_DIVERGENCIA, type MotivoDivergencia } from "../engine/analysis/motivosDivergencia";
 
 // El contrato se reexporta desde aquí: `import { t, type Textos } from "../i18n"` sigue
 // siendo la única puerta del módulo, y quien solo consume textos no necesita saber que
 // las tablas viven en un archivo por idioma.
 export type { EtiquetaVelo, Textos } from "./textos";
 
-const RECURSOS: Record<Idioma, Textos> = {
+// Fábricas y no tablas: las catorce ya construidas costaban unos 20 ms en cada arranque de Obsidian.
+const RECURSOS: Record<Idioma, () => Textos> = {
   en: EN, es: ES, pt: PT, de: DE, "zh-CN": ZH_CN, hi: HI, ru: RU, id: ID,
   ja: JA, ko: KO, fr: FR, ar: AR, it: IT, tr: TR,
 };
@@ -53,6 +54,7 @@ const VELOS: Record<Exclude<Idioma, "es">, Record<string, EtiquetaVelo>> = {
 };
 
 let idiomaActual: Idioma = IDIOMA_POR_DEFECTO;
+const construidos = new Map<Idioma, Textos>();
 const MOTIVO_POR_TEXTO = new Map(
   Object.entries(MOTIVOS_DIVERGENCIA).map(([clave, texto]) => [texto as string, clave as MotivoDivergencia]));
 
@@ -87,7 +89,9 @@ export function idiomaActivo(): Idioma {
 
 /** Textos del idioma activo. Uso: `t().botones.acercar`, `t().solucion.yMas(3)`. */
 export function t(): Textos {
-  return RECURSOS[idiomaActual];
+  let textos = construidos.get(idiomaActual);
+  if (!textos) construidos.set(idiomaActual, textos = RECURSOS[idiomaActual]());
+  return textos;
 }
 
 /**

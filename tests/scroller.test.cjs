@@ -9,7 +9,7 @@ require('./vector-panel.test.cjs');
 require('./graph-resumen.test.cjs');
 require('./system-conjuntos.test.cjs');
 const code = buildSync({ entryPoints: [path.join(__dirname, '../src/host/ui/scrollerLatex.ts')],
-  bundle: true, platform: 'node', format: 'cjs', write: false, external: ['obsidian'] }).outputFiles[0].text;
+  bundle: true, loader: { '.woff2': 'dataurl' }, platform: 'node', format: 'cjs', write: false, external: ['obsidian'] }).outputFiles[0].text;
 
 class Element {
   constructor() {

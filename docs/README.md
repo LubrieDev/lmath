@@ -1,6 +1,6 @@
 # LMath documentation
 
-Contributor documentation for the current 2.1.0 working source tree. Block syntax
+Contributor documentation for the current 3.0.0 working source tree. Block syntax
 and installation for users live in the [project README](../README.md). Version
 metadata identifies the checkout; publication is a separate maintainer action.
 

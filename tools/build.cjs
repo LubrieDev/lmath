@@ -4,13 +4,14 @@ const path = require('node:path');
 const { gzipSync } = require('node:zlib');
 const { createHash } = require('node:crypto');
 const { construirWorkerHost } = require('./workerHostCAS.cjs');
+const { construirWorker3D } = require('./worker3D.cjs');
 
 const raiz = path.resolve(__dirname, '..');
 // Una sola configuración: medir y publicar deben analizar exactamente el mismo bundle.
 const opciones = {
   absWorkingDir: raiz, entryPoints: ['main.ts'], outfile: 'main.js',
   bundle: true, external: ['obsidian'], format: 'cjs', platform: 'browser',
-  target: 'es2020', loader: { '.ttf': 'dataurl' },
+  target: 'es2020', loader: { '.woff2': 'dataurl' },
   // Sin keepNames: envolvía cada función y clase en __name(), un defineProperty por función al
   // activar el plugin, ≈ 21–25 ms de los ≈ 50 ms que 2.1.0 tardaba más que 2.0.1 en frío. mathjs
   // no lo necesita: typed-function nombra sus funciones con el nombre explícito de cada fábrica.
@@ -20,6 +21,7 @@ const opciones = {
 
 function grupo(ruta) {
   if (ruta === 'src/host/cas/codigoWorker.ts') return 'embedded CAS worker';
+  if (ruta === 'src/host/espacio/codigoWorker.ts') return 'embedded 3D worker';
   if (ruta.startsWith('node_modules/mathjs/')) return 'mathjs';
   if (ruta.startsWith('node_modules/')) return 'other dependencies';
   if (ruta.startsWith('assets/')) return 'assets';
@@ -50,9 +52,9 @@ function resumir(metafile, contenido, entrada = 'main.ts') {
 async function ejecutar(args = process.argv.slice(2)) {
   if (args.some(a => a !== '--analyze') || args.length > 1) throw new Error('Uso: node tools/build.cjs [--analyze]');
   const analizar = args.includes('--analyze');
-  const worker = await construirWorkerHost();
+  const [worker, worker3D] = await Promise.all([construirWorkerHost(), construirWorker3D()]);
   const codigo = worker.outputFiles[0].text;
-  const resultado = await build({ ...opciones, define: { __LMATH_WORKER__: JSON.stringify(codigo) },
+  const resultado = await build({ ...opciones, define: { __LMATH_WORKER__: JSON.stringify(codigo), __LMATH_WORKER_3D__: JSON.stringify(worker3D.outputFiles[0].text) },
     write: !analizar, metafile: analizar, logLevel: 'info' });
   if (!analizar) return;
   const contenido = resultado.outputFiles.find(f => path.basename(f.path) === 'main.js').contents;

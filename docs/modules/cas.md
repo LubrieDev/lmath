@@ -52,9 +52,9 @@ The native definite-integral panel now uses the plugin-owned
 presentation and area quadrature. The worker is embedded in `main.js` and
 instantiated lazily from a Blob; it requires no extra release file or remote
 code. This matches [Obsidian's three-file plugin installation](https://docs.obsidian.md/Plugins/Releasing/Submit%20your%20plugin).
-The [scheduler](../../src/host/cas/planificador.ts) limits active consumers to
-32 and browser workers to two, with FIFO queuing and a two-second deadline
-starting at admission. Source identity, response shape and finite numerical
+The [scheduler](../../src/host/cas/planificador.ts) limits browser
+workers to two, with FIFO queuing. A note may hold any number of blocks: each one queues at most one
+request, and the safety deadline covers the run, not the wait. Source identity, response shape and finite numerical
 projections are checked at the transport boundary. These checks do not replace
 the mathematical producer/verifier. Rational values identify their exact
 provider and verifier; historical nonrational presentation remains explicitly
@@ -91,7 +91,6 @@ notation reader. `npm run build:analyze` lists the CAS modules that survive bund
 | [dominio/definicion.ts](../../src/CAS/dominio/definicion.ts) | Conservative definedness checks used before cancellation |
 | [numeros/algebraico.ts](../../src/CAS/numeros/algebraico.ts) | Algebraic real numbers represented by a polynomial and isolating interval; refinement and approximation |
 | [numeros/forma.ts](../../src/CAS/numeros/forma.ts) | Recover supported closed forms and rational powers from algebraic numbers |
-| [puente/constantes.ts](../../src/CAS/puente/constantes.ts) | Read an exact rational constant through `leerRacionalConstante`; return `null` for unsupported input |
 
 `nucleo/expresion.ts` owns immutable expression constructors; `numero.ts` separates
 exact rational values from calculated floating values. `igualdad.ts` uses hashes

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Moving frame</title>
+  <path d="M3.5,20.5C4,15.5 7,12.8 11.5,12.8"/>
+  <path d="M11.5,12.8L11.5,3.3 M9.31,5.49L11.5,3.3L13.69,5.49"/>
+  <path d="M11.5,12.8L24,12.8 M21.81,10.61L24,12.8L21.81,14.99"/>
+  <path d="M11.5,12.8L19,20.3 M19,17.2L19,20.3L15.9,20.3"/>
+</svg>

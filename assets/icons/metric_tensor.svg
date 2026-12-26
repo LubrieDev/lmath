@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Metric tensor</title>
+  <path d="M3.8,6.6Q14,2.6 24.2,6.6 M3.8,17.4Q14,21.4 24.2,17.4 M7.6,3Q3.8,12 7.6,21 M20.4,3Q24.2,12 20.4,21"/>
+  <path d="M10.6,14.2L17.4,9.8"/>
+  <path fill="currentColor" d="M9.6,14.2A1,1 0 1,0 11.6,14.2A1,1 0 1,0 9.6,14.2Z"/>
+  <path fill="currentColor" d="M16.4,9.8A1,1 0 1,0 18.4,9.8A1,1 0 1,0 16.4,9.8Z"/>
+</svg>

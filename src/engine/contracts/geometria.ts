@@ -75,6 +75,16 @@ export interface Geometria {
   readonly singularidades: readonly Singularidad[];
   readonly puntosNotables: readonly PuntoNotable[];
   readonly asintotas: readonly Asintota[];
+  readonly puntosSueltos?: readonly PuntoSuelto[];
+}
+
+/**
+ * Lo que la curva tiene en un solo punto y ninguna rama puede contar: un punto aislado, que es suyo,
+ * o un hueco, que le falta. Se dibuja siempre, aunque los puntos notables estén apagados.
+ */
+export interface PuntoSuelto {
+  readonly punto: Punto;
+  readonly hueco: boolean;
 }
 
 // Re-exportado desde descubrimiento.ts para que Geometria sea autocontenida sin

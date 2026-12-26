@@ -122,7 +122,7 @@
   norm  sqrt(x^2 + 1)
   simplif  sqrt(x ^ 2 + 1)
   deriv  x / sqrt(x ^ 2 + 1)
-  integ  ∅
+  integ  x * sqrt(x ^ 2 + 1) / 2 + log(x + sqrt(x ^ 2 + 1), e) / 2
   latex  \sqrt{x^{2}+1}
   latexSimp  \sqrt{x^{2}+1}
 
@@ -202,7 +202,7 @@
   norm  x*e^x
   simplif  e ^ x * x
   deriv  e ^ x * (x + 1)
-  integ  ∅
+  integ  x * e ^ x - e ^ x
   latex  x{e}^{x}
   latexSimp  e^{x}x
 
@@ -226,7 +226,7 @@
   norm  2*sin(x)*cos(x)
   simplif  2 * sin(x) * cos(x)
   deriv  2 * cos(x) ^ 2 - 2 * sin(x) ^ 2
-  integ  ∅
+  integ  sin(x) ^ 2
   latex  2\sin x\cos x
   latexSimp  2\sin x\cos x
 

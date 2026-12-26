@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Solid of revolution</title>
+  <path d="M9.5,5.3A4.5,1.9 0 1,0 18.5,5.3A4.5,1.9 0 1,0 9.5,5.3Z"/>
+  <path d="M9.5,5.3C9.5,7.6 11.2,7.4 11.2,8.9C11.2,10.4 7.8,10.5 7.8,13.2Q7.8,15 9.5,16.2H18.5Q20.2,15 20.2,13.2C20.2,10.5 16.8,10.4 16.8,8.9C16.8,7.4 18.5,7.6 18.5,5.3"/>
+  <path d="M4,14.5C4.5,22 21.5,22.3 24.2,14.7"/>
+  <path d="M25.4,17.58L24.2,14.4L21.16,15.93"/>
+</svg>

@@ -10,33 +10,41 @@
 // La vista previa tiene su propia cámara (nace en el encuadre del bloque de la nota) y conserva
 // el ancho del bloque original, para que el rango escrito se vea igual en la nota.
 
-import { Component, Modal, Notice, TFile, type MarkdownPostProcessorContext } from "obsidian";
+import { Component, Modal, Notice, type MarkdownPostProcessorContext } from "obsidian";
 import { idiomaActivo, t } from "../../i18n";
 import type { PluginConAjustes } from "../ajustes";
 import { lineaDeValla, type ModoConCabecera } from "../cabeceraGraph";
-import { leerSeccion, reescribirSeccion, type SeccionLeida } from "../reescrituraBloque";
+import type { SeccionLeida } from "../reescrituraBloque";
+import { escribirSeccion, insertarBloque } from "./escrituraNota";
 import type { LimitesVista } from "../../engine/contracts";
+import type { Caja } from "../../espacio/contratos";
+import type { Mirada } from "../estadoBloque";
 import { ladoIcono, MARGEN_FLOTANTE } from "./reparto";
-import { montarIcono, ponerTooltip } from "./controles";
+import { EstadoHerramientas } from "./ajustesHerramientas";
+import { montarIcono, pintarMathEnLinea, ponerTooltip } from "./controles";
 import { marcarChip } from "./estilos";
+import { abrirExportador } from "./exportar";
 import { aplicarFuente } from "./fuenteElegida";
+import type { Retratable } from "./lamina";
 import {
   accionable, boton, construirPanel, PESTANAS, segmentado,
   type ApiPaneles, type OpcionesCambio, type Pestana,
 } from "./ajustesPaneles";
 
+/** Lo que enseña el bloque; en el espacio también cuentan su caja y desde dónde se mira. */
+export interface VistaBloque extends LimitesVista { readonly caja?: Caja; readonly mirada?: Mirada }
+
 /** Lo que el editor le pide al bloque que monta como vista previa, y lo que este le devuelve. */
 export interface VistaPrevia {
   /** El encuadre con el que debe nacer, o null para el suyo. */
-  readonly vistaInicial: LimitesVista | null;
+  readonly vistaInicial: VistaBloque | null;
   /** El bloque ya está pintado: desde ahora se puede leer su cámara y copiar su plano. */
   readonly alMontar: (plano: PlanoMontado) => void;
 }
 
 export interface PlanoMontado {
-  readonly vista: () => LimitesVista;
-  /** El plano con su fondo y la fórmula encima, a `escala` píxeles por píxel de pantalla. */
-  readonly capturar: (escala: number) => Promise<HTMLCanvasElement>;
+  readonly vista: () => VistaBloque;
+  readonly retratable: Retratable;
 }
 
 /** El contexto con el que se monta una vista previa: el de Obsidian más esa marca. */
@@ -69,7 +77,7 @@ export interface EntradaAjustesBloque {
   /** Los nombres que en este bloque son coordenadas y no parámetros (ver `separarParametros`). */
   readonly reservados: (source: string) => ReadonlySet<string> | undefined;
   /** La ventana que enseña ahora la cámara. */
-  readonly vista: () => LimitesVista;
+  readonly vista: () => VistaBloque;
   /** Lo que manda cuando la cabecera calla: los ajustes generales del plugin. */
   readonly globales: () => { bloqueo: boolean };
   /** Monta un bloque de este modo en `el`: la vista previa usa la misma tubería que la nota. */
@@ -80,13 +88,6 @@ export interface EntradaAjustesBloque {
 
 /** Cuánto se espera sin teclear antes de escribir las ecuaciones en la nota. */
 const ESPERA_TECLEO_MS = 700;
-const ESCALA_IMAGEN = 3;
-
-/** Dos lecturas del mismo bloque, sin contar sangrías. */
-function mismaSeccion(a: SeccionLeida, b: SeccionLeida): boolean {
-  const limpia = (s: string) => s.split(/\r?\n/).map((l) => l.trim()).join("\n").trim();
-  return a.cabecera === b.cabecera && limpia(a.source) === limpia(b.source);
-}
 
 interface Copia {
   readonly componente: Component;
@@ -96,7 +97,9 @@ interface Copia {
 
 class EditorBloque extends Modal {
   private seccion: SeccionLeida;
-  private pestana: Pestana = "ecuaciones";
+  private pestana: Pestana = "herramientas";
+  private readonly herramientas = new EstadoHerramientas();
+  private formulas: Component | null = null;
   /** Se descarga al cerrar la ventana. */
   private readonly vida = new Component();
   private pestanas!: HTMLElement;
@@ -117,7 +120,7 @@ class EditorBloque extends Modal {
     /** Línea del fichero donde abre la valla: escribir no la mueve. */
     private readonly linea: number,
     private readonly anchoBloque: number,
-    private readonly vistaNota: LimitesVista,
+    private readonly vistaNota: VistaBloque,
   ) {
     super(e.plugin.app);
     this.seccion = { cabecera: e.cabecera ?? `_${e.modo}`, source: e.source };
@@ -140,10 +143,9 @@ class EditorBloque extends Modal {
 
     const lateral = this.contentEl.createDiv({ cls: "lmath-editor-vista" });
     this.escenario = lateral.createDiv({ cls: "lmath-editor-escenario" });
-    lateral.createDiv({ cls: "lmath-editor-ayuda", text: txt.ayudaVista, attr: { dir: "auto" } });
+    lateral.createDiv({ cls: "lmath-editor-ayuda", text: this.e.modo === "graph3d" ? txt.ayudaVista3D : txt.ayudaVista, attr: { dir: "auto" } });
     const exportar = lateral.createDiv({ cls: "lmath-editor-exportar", attr: { dir: "auto" } });
-    boton(exportar, txt.copiarImagen, () => void this.exportar("copiar"));
-    boton(exportar, txt.guardarPng, () => void this.exportar("guardar"));
+    boton(exportar, t().exportar.chip, () => { if (this.actual?.plano) abrirExportador(this.actual.plano.retratable); });
     boton(exportar, txt.copiarCodigo, () => void this.copiarCodigo());
 
     // Rehacer los controles entre el `mousedown` y el `click` de un botón se comería el clic.
@@ -161,6 +163,7 @@ class EditorBloque extends Modal {
 
   onClose(): void {
     this.volcarTecleo();
+    this.herramientas.soltarDibujo();
     this.abierta = false;
     this.turno++;
     this.actual = null;
@@ -172,7 +175,7 @@ class EditorBloque extends Modal {
    * Monta el bloque con el texto actual encima del anterior y retira el viejo cuando el nuevo ya
    * está pintado: sin hueco en blanco entre dos cambios.
    */
-  private async pintarVista(vistaInicial: LimitesVista | null): Promise<void> {
+  private async pintarVista(vistaInicial: VistaBloque | null): Promise<void> {
     const turno = ++this.turno;
     const componente = this.vida.addChild(new Component());
     const el = this.escenario.createDiv({ cls: `block-language-_${this.e.modo}` });
@@ -197,10 +200,13 @@ class EditorBloque extends Modal {
     if (turno !== this.turno) { retirar(nueva); return; }
     if (this.actual) retirar(this.actual);
     this.actual = nueva;
+    if (this.herramientas.abierta !== "dibujar") return;
+    this.herramientas.soltarDibujo();
+    this.construir();
   }
 
   /** El encuadre de la vista previa; hasta que se pinte, el que tenía el bloque de la nota. */
-  private vista(): LimitesVista {
+  private vista(): VistaBloque {
     return this.actual?.plano?.vista() ?? this.vistaNota;
   }
 
@@ -238,24 +244,10 @@ class EditorBloque extends Modal {
     if (!pedida) { new Notice(opciones.invalido ?? txt.noEscrito); return; }
     if (pedida.cabecera === previa.cabecera && pedida.source === previa.source) return;
     if (/^\s*(`{3,}|~{3,})\s*$/m.test(pedida.source)) { new Notice(txt.cercaEnCodigo); return; }
-    const fichero = this.app.vault.getAbstractFileByPath(this.e.ctx.sourcePath);
-    if (!(fichero instanceof TFile)) { new Notice(txt.sinNota); return; }
     const encuadre = opciones.encuadrePropio ? null : this.vista();
-    let leida: SeccionLeida | null = null;
-    await this.app.vault.process(fichero, (texto) => {
-      // Se escribe solo si el bloque sigue diciendo lo que la ventana está enseñando.
-      const antes = leerSeccion(texto, this.linea, this.e.modo);
-      const nuevo = antes && mismaSeccion(antes, previa)
-        ? reescribirSeccion(texto, this.linea, this.e.modo, {
-          cabecera: pedida.cabecera === previa.cabecera ? undefined : pedida.cabecera,
-          cuerpo: pedida.source === previa.source ? undefined : pedida.source,
-        }) : null;
-      if (nuevo === null) { leida = null; return texto; }
-      leida = leerSeccion(nuevo, this.linea, this.e.modo);
-      return nuevo;
-    });
-    const seccion = leida as SeccionLeida | null;
-    if (!seccion) { new Notice(txt.noEscrito); if (this.abierta) this.close(); return; }
+    const { seccion, ajena } = await escribirSeccion(
+      this.app, this.e.ctx.sourcePath, this.linea, this.e.modo, previa, pedida);
+    if (!seccion) { if (ajena && this.abierta) this.close(); return; }
     this.seccion = seccion;
     if (!this.abierta) return;
     if (opciones.rehacer !== false) {
@@ -263,6 +255,15 @@ class EditorBloque extends Modal {
       else this.construir();
     }
     await this.pintarVista(encuadre);
+  }
+
+  private insertar(nuevo: SeccionLeida): void {
+    this.volcarTecleo();
+    this.cola = this.cola.then(async () => {
+      if (!await insertarBloque(this.app, this.e.ctx.sourcePath, this.linea, this.e.modo, this.seccion, nuevo)) return;
+      new Notice(t().herramientas.insertado(nuevo.cabecera));
+      this.close();
+    }).catch((error) => console.error("LMath: no se pudo insertar el bloque", error));
   }
 
   /** Rehace pestañas y panel desde el texto, conservando el scroll y el foco del teclado. */
@@ -275,7 +276,7 @@ class EditorBloque extends Modal {
     const scroll = panel.scrollTop;
 
     const nombres: Record<Pestana, string> = {
-      ecuaciones: txt.pestanaEcuaciones, vista: txt.vista, curvas: txt.curvas, parametros: txt.pestanaParametros,
+      herramientas: t().herramientas.pestana, ecuaciones: txt.pestanaEcuaciones, vista: txt.vista, curvas: txt.curvas, parametros: txt.pestanaParametros,
     };
     this.pestanas.empty();
     segmentado<Pestana>(this.pestanas,
@@ -284,6 +285,7 @@ class EditorBloque extends Modal {
       this.pestana,
       (p) => {
         this.volcarTecleo();
+        this.herramientas.abrir(null);
         this.pestana = p;
         this.controles.scrollTop = 0;
         // Detrás de lo que se esté escribiendo, para pintar ya el texto nuevo.
@@ -291,6 +293,8 @@ class EditorBloque extends Modal {
       });
 
     panel.empty();
+    if (this.formulas) this.vida.removeChild(this.formulas);
+    const formulas = this.formulas = this.vida.addChild(new Component());
     const api: ApiPaneles = {
       modo: this.e.modo,
       seccion: () => this.seccion,
@@ -300,33 +304,17 @@ class EditorBloque extends Modal {
       curvasDe: this.e.curvasDe ?? (() => 0),
       reservados: this.e.reservados,
       globales: this.e.globales,
+      herramientas: this.herramientas,
+      entorno: {
+        insertar: (nuevo) => this.insertar(nuevo),
+        plano: () => this.actual?.plano ? this.actual.el.querySelector<HTMLElement>(".lmath-grafica") : null,
+        formula: (el, tex) => pintarMathEnLinea(this.e.plugin, el, tex, this.e.ctx.sourcePath, formulas, tex),
+        rehacer: () => this.construir(),
+      },
     };
     construirPanel(panel, this.pestana, api);
     panel.scrollTop = scroll;
     if (foco >= 0) enfocables()[foco]?.focus({ preventScroll: true });
-  }
-
-
-  private async exportar(destino: "copiar" | "guardar"): Promise<void> {
-    const txt = t().menuBloque;
-    try {
-      const lienzo = await this.actual?.plano?.capturar(ESCALA_IMAGEN);
-      const imagen = await new Promise<Blob | null>((listo) => {
-        if (lienzo) lienzo.toBlob(listo, "image/png"); else listo(null);
-      });
-      if (!imagen) { new Notice(txt.noExportado); return; }
-      if (destino === "copiar") {
-        await this.modalEl.win.navigator.clipboard.write([new ClipboardItem({ "image/png": imagen })]);
-        new Notice(txt.imagenCopiada);
-        return;
-      }
-      const ruta = await this.app.fileManager.getAvailablePathForAttachment("lmath.png", this.e.ctx.sourcePath);
-      await this.app.vault.createBinary(ruta, await imagen.arrayBuffer());
-      new Notice(txt.imagenGuardada(ruta));
-    } catch (error) {
-      console.error("LMath: no se pudo exportar la imagen", error);
-      new Notice(txt.noExportado);
-    }
   }
 
   private async copiarCodigo(): Promise<void> {
@@ -349,12 +337,11 @@ export function montarAjustesBloque(e: EntradaAjustesBloque): void {
   const { wrap, lado } = e;
 
   // Arriba a la izquierda; en táctil esa esquina es del ✎ y el chip va a su derecha.
-  const izquierda = MARGEN_FLOTANTE + (e.tactil ? lado + 4 : 0);
   const chip = wrap.createDiv();
   chip.style.cssText =
-    `position:absolute; top:6px; left:${izquierda}px; width:${lado}px; height:${lado}px; z-index:6;`;
+    `position:absolute; top:6px; left:calc(${MARGEN_FLOTANTE}px + ${e.tactil ? `var(--lmath-hueco-editar, ${lado + 4}px)` : "0px"}); width:${lado}px; height:${lado}px; z-index:5;`;
   marcarChip(chip);
-  montarIcono(chip, "ajustes", ladoIcono(lado));
+  montarIcono(chip, "settings", ladoIcono(lado));
   ponerTooltip(chip, txt.chip);
   chip.setAttr("aria-label", txt.chip);
   chip.setAttr("aria-haspopup", "dialog");

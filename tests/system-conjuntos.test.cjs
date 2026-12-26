@@ -1,9 +1,9 @@
 // Actual _system information consumer; DOM/rendering doubles, not native pixels.
 const {test,before}=require('node:test'),assert=require('node:assert/strict'),{build}=require('esbuild'),{runInNewContext}=require('node:vm');
 let code;
-before(async()=>{const b=await build({stdin:{contents:'export {montarInfoSistema} from "./src/host/info/plano";export {fijarIdioma} from "./src/i18n";',resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs',external:['obsidian'],plugins:[{name:'system-information-double',setup(b){
+before(async()=>{const b=await build({stdin:{contents:'export {montarInfoSistema} from "./src/host/info/plano";export {fijarIdioma} from "./src/i18n";',resolveDir:process.cwd(),loader:'ts'},bundle:true,loader:{'.woff2':'dataurl'},write:false,platform:'node',format:'cjs',external:['obsidian'],plugins:[{name:'system-information-double',setup(b){
  b.onLoad({filter:/[\\/]3d[\\/]/i},()=>{throw Error('Reserved scope refused');});
- b.onLoad({filter:/host[\\/]ui[\\/]controles\.ts$/},()=>({loader:'js',contents:'export const ponerTooltip=()=>{};export const montarIcono=()=>{};export const pintarLineaPanel=()=>{};export const pintarMathEnLinea=(_p,e,tex,_s,_l,fallback)=>{e.tex=tex;e.text=fallback;};'}));
+ b.onLoad({filter:/host[\\/]ui[\\/]controles\.ts$/},()=>({loader:'js',contents:'export const ponerTooltip=()=>{};export const montarIcono=()=>{};export const montarEtiquetaMath=()=>{};export const pintarLineaPanel=()=>{};export const pintarMathEnLinea=(_p,e,tex,_s,_l,fallback)=>{e.tex=tex;e.text=fallback;};'}));
  }}]});code=b.outputFiles[0].text;});
 class Element{
  constructor(){this.children=[];this.style={};this.listeners=new Map();}

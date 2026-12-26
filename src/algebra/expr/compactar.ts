@@ -1,4 +1,4 @@
-import { parse, type MathNode } from "mathjs";
+import { parse, SymbolNode, type MathNode } from "mathjs";
 import { simplifyAcotado } from "./simplifyAcotado";
 import { mismaFuncion, restriccionesDe } from "../../math/dominio";
 import { combinarFracciones, profundidadFraccion } from "./combinarFracciones";
@@ -37,6 +37,20 @@ function condiciones(expr: string): string | null {
   return [...claves].sort().join("|");
 }
 
+const EVALUACION_EXACTA = new Set(["sqrt", "cbrt", "nthRoot", "abs"]);
+/** `simplify` evalúa a decimal toda función de un número: `arcsin(1/3)` volvía como `0.3398…`. */
+function conFuncionesConstantes(n: Nodo, transformar: (n: Nodo) => Nodo): Nodo {
+  const valores = new Map<string, Nodo>(), nombres = new Map<string, string>();
+  const ocultar = (m: Nodo): Nodo => {
+    if (m.type !== "FunctionNode" || EVALUACION_EXACTA.has(m.fn?.name) ||
+        m.filter((x, path) => x.isSymbolNode === true && path !== "fn" && x.name !== "e" && x.name !== "pi").length) return m.map(ocultar);
+    const clave = m.toString(), nombre = nombres.get(clave) ?? `_lmathFuncion${nombres.size}`;
+    nombres.set(clave, nombre); valores.set(nombre, m);
+    return new SymbolNode(nombre) as unknown as Nodo;
+  };
+  return transformar(ocultar(n)).transform((m: Nodo) => m.isSymbolNode ? valores.get(m.name) ?? m : m);
+}
+
 /** Usa el combinador existente también dentro de argumentos de funciones.
  * Solo fracciones realmente anidadas; no junta sumas ya legibles por sistema.
  * Presupuestos explícitos para no disparar expansión en una pasada de presentación. */
@@ -48,8 +62,8 @@ function aplanar(n: Nodo): Nodo {
   if (nodos.length > 128 || nodos.some(h => h.op === "^" &&
       Math.abs(valorConstanteFactor(h.args[1]) ?? 0) > 16)) return m;
   try {
-    const candidato = sinParentesisRedundantes(conConstantesExactas(m, h => combinarFracciones(
-      simplifyAcotado(combinarFracciones(h) as unknown as MathNode, {}, { fractionsLimit: 1000000000 }) as unknown as Nodo)));
+    const candidato = sinParentesisRedundantes(conFuncionesConstantes(m, oculta => conConstantesExactas(oculta, h => combinarFracciones(
+      simplifyAcotado(combinarFracciones(h) as unknown as MathNode, {}, { fractionsLimit: 1000000000 }) as unknown as Nodo))));
     const original = m.toString(), siguiente = candidato.toString();
     if (profundidadFraccion(candidato) >= profundidadFraccion(m) || siguiente.length > 2 * original.length + 32)
       return m;

@@ -1,12 +1,12 @@
-// Cambia la letra del texto (interfaz, ejes, `_trig`); las matemáticas y el código no. La variable
-// `--lmath-fuente-elegida` la antepone styles.css a cada letra de fábrica, y `lmath-con-fuente` la
-// extiende al texto que heredaba la de Obsidian. Con la opción por defecto no se pone nada.
+// Cambia la letra del texto (interfaz, títulos, ejes, `_trig`); las matemáticas y el código no. La
+// variable `--lmath-fuente-elegida` la antepone styles.css a cada letra de fábrica. Con la opción
+// por defecto queda vacía, que en CSS es quitarla.
 
-export const FUENTES = ["lora", "interface", "text", "monospace", "custom"] as const;
+export const FUENTES = ["fluvent", "interface", "text", "monospace", "custom"] as const;
 export type PreferenciaFuente = (typeof FUENTES)[number];
 
 export function normalizarFuente(valor: unknown): PreferenciaFuente {
-  return (FUENTES as readonly unknown[]).includes(valor) ? (valor as PreferenciaFuente) : "lora";
+  return (FUENTES as readonly unknown[]).includes(valor) ? (valor as PreferenciaFuente) : "fluvent";
 }
 
 /** La pila de familias CSS que pide la preferencia, o null para dejar las de fábrica. */
@@ -30,7 +30,5 @@ export function aplicarFuente(
   ajustes: { readonly fuente: PreferenciaFuente; readonly fuentePersonalizada: string },
 ): void {
   const familia = familiaElegida(ajustes.fuente, ajustes.fuentePersonalizada);
-  if (!familia) return;
-  raiz.setCssProps({ "--lmath-fuente-elegida": familia });
-  raiz.addClass("lmath-con-fuente");
+  raiz.setCssProps({ "--lmath-fuente-elegida": familia ?? "" });
 }

@@ -73,18 +73,21 @@ function racionalDe(e: Expresion): Racional | null {
   return n.clase === "literal" && n.numero.clase === "racional" ? n.numero.valor : null;
 }
 
-/** ¿Es un número, sin ningún símbolo, constante ni función dentro? Es la pregunta que decide si
- *  el argumento de una trigonométrica está en grados. Se contesta por la ESTRUCTURA y no por
- *  una forma concreta: `45`, `−45`, `45/2` y `(45)/(2)` son el mismo caso y ninguno necesita su
- *  propia rama. */
-function esNumeroPuro(e: Expresion): boolean {
-  switch (e.clase) {
-    case "literal": return true;
-    case "suma": return e.sumandos.every(esNumeroPuro);
-    case "producto": return e.factores.every(esNumeroPuro);
-    case "potencia": return esNumeroPuro(e.base) && esNumeroPuro(e.exponente);
-    default: return false;
+const FRACCIONES: readonly string[] = ["frac", "dfrac", "tfrac"], DELIMITADORES: readonly string[] = ["left", "right"];
+/** ¿Lo escrito es un número suelto, `45`, `−45` o `45/2`? Es la pregunta que decide si el argumento
+ *  de una trigonométrica está en grados. Se contesta por lo ESCRITO y no por el valor: `1+1` y `2·1`
+ *  valen un número, pero son cuentas, y el motor que dibuja las deja en radianes. */
+function esNumeroSuelto(ts: readonly Token[]): boolean {
+  let numeros = 0, cocientes = 0, previo: Token | undefined;
+  for (const t of ts) {
+    if (t.tipo === "comando" && (DELIMITADORES.includes(t.texto) || COMANDOS_IGNORADOS.includes(t.texto))) continue;
+    if (t.tipo === "numero") numeros++;
+    else if ((t.tipo === "comando" && FRACCIONES.includes(t.texto)) || (t.tipo === "operador" && t.texto === "/")) cocientes++;
+    else if (t.tipo === "operador" && (t.texto === "-" || t.texto === "+")) { if (previo?.tipo === "numero" || previo?.tipo === "cierra") return false; }
+    else if (t.tipo !== "abre" && t.tipo !== "cierra") return false;
+    previo = t;
   }
+  return cocientes <= 1 && numeros === cocientes + 1;
 }
 
 export class ErrorDeLectura extends Error {
@@ -460,6 +463,8 @@ class Analizador {
     // partiría `arccot` en seis símbolos, que es lo que pasaba.
     if (ENVOLTURAS_DE_NOMBRE.includes(c)) {
       const nombre = this.nombreEntreLlaves();
+      // La unidad vale 1: `1 rad` es el número 1, y al llevarla deja de ser un número suelto.
+      if (nombre?.trim() === "rad") return entero(1);
       return nombre === null ? this.analizarAtomo() : this.nombreSuelto(nombre, t.desde);
     }
     if (COMANDOS_IGNORADOS.includes(c)) return this.analizarAtomo();
@@ -527,6 +532,17 @@ class Analizador {
     return nombre === "" ? null : nombre;
   }
 
+  /** `\sin 1\,\mathrm{rad}`: la unidad pertenece al argumento también sin paréntesis. */
+  private comerUnidadRadian(): boolean {
+    let j = this.i;
+    while (this.ts[j].tipo === "comando" && COMANDOS_IGNORADOS.includes(this.ts[j].texto)) j++;
+    const orden = this.ts[j], fin = this.ts.findIndex((t, k) => k > j && t.tipo === "cierra");
+    if (orden.tipo !== "comando" || !ENVOLTURAS_DE_NOMBRE.includes(orden.texto) || this.ts[j + 1].texto !== "{" || fin < 0
+      || this.ts.slice(j + 2, fin).map((t) => t.texto).join("") !== "rad") return false;
+    this.i = fin + 1;
+    return true;
+  }
+
   /** Un grupo `{…}` (o lo que haya, si el usuario no puso llaves). */
   private grupoFraccion(): Expresion {
     const t = this.act;
@@ -579,7 +595,7 @@ class Analizador {
     const inversa = exponente !== null && this.esMenosUno(exponente) ? INVERSA_DE[id] : undefined;
     const idFinal = inversa ?? id;
 
-    const args = this.enGradosSiToca(idFinal, this.argumentosDeFuncion(desde));
+    const inicio = this.i, leidos = this.argumentosDeFuncion(desde), args = this.enGradosSiToca(idFinal, leidos, this.ts.slice(inicio, this.i));
     if (this.instrucciones && idFinal === "nthRoot" && args.length === 1) args.push(entero(2));
     let e: Expresion;
     if (this.perfil !== undefined && ((idFinal === LN && args.length !== 1) ||
@@ -614,14 +630,14 @@ class Analizador {
    * `\sin(30)`. Es exactamente el riesgo que esta etapa existe para no correr.
    *
    * La frontera es la del motor de hoy: solo las seis DIRECTAS —el argumento de `arcsin` no es
-   * un ángulo, y `sinh(30)` es 30, no 30°—, y solo si el argumento es un número puro. Basta que
+   * un ángulo, y `sinh(30)` es 30, no 30°—, y solo si el argumento es un número suelto. Basta que
    * aparezca un símbolo o una constante para que no se toque, y por eso `\sin(90°)` no se
    * convierte dos veces: sus grados ya metieron un π dentro.
    */
-  private enGradosSiToca(id: string, args: Expresion[]): Expresion[] {
+  private enGradosSiToca(id: string, args: Expresion[], escrito: readonly Token[]): Expresion[] {
     if (this.perfil === "matematico") return args;
     if (args.length !== 1 || !TRIG_DIRECTAS.includes(id)) return args;
-    return esNumeroPuro(args[0]) ? [producto([args[0], ENGRADOS])] : args;
+    return esNumeroSuelto(escrito) ? [producto([args[0], ENGRADOS])] : args;
   }
 
   /** ¿Vale −1? Se pregunta por la ESTRUCTURA y no por la identidad del objeto: `{-1}` llega
@@ -676,6 +692,7 @@ class Analizador {
       return e;
     };
     let arg = atomo();
+    if (this.comerUnidadRadian()) return [producto([arg, entero(1)])];
     while (this.empiezaFactor()) arg = producto([arg, atomo()]);
     return [arg];
   }
@@ -841,16 +858,3 @@ function leerProgramaConRecursos(texto: string, recursos: RecursosExactos): Prog
   }
 }
 
-/** Los dos lados de una ecuación escrita. Sin `=`, se lee como `y = expr`. */
-export function leerEcuacionLatex(texto: string): { izq: Expresion; der: Expresion } | null {
-  const partes = texto.split("=");
-  if (partes.length > 2) return null;
-  if (partes.length === 1) {
-    const der = leerExpresionLatex(partes[0]);
-    return der === null ? null : { izq: simbolo("y"), der };
-  }
-  const izq = leerExpresionLatex(partes[0]);
-  if (izq === null) return null;
-  const der = leerExpresionLatex(partes[1]);
-  return der === null ? null : { izq, der };
-}

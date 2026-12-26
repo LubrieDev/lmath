@@ -1,7 +1,7 @@
 import { parse, simplify, type MathNode } from "mathjs";
 import { simplifyAcotado } from "./expr/simplifyAcotado";
 
-import { normalizarEntrada } from "./parser";
+import { conservarRadianes, normalizarEntrada } from "./parser";
 import { insertarProductoImplicito } from "../engine/parsing/productoImplicito";
 import { componenteParametrica } from "../engine/parsing/componentesParametricas";
 import { transformarSinRestriccion } from "../engine/parsing/restriccionDominio";
@@ -206,7 +206,7 @@ function simplificarLado(ladoEscrito: string, intervalo?: IntervaloComparacion, 
       return formatear(compactarExpresion(n));
     } catch { return texto; }
   });
-  if (exacta.estado === "verificada") return exacta.texto;
+  if (exacta.estado === "verificada") return conservarRadianes(exacta.texto);
   if (exacta.estado === "conservada") return lado.trim();
   const racional = simplificarRacionalTexto(lado.trim(), { intervalo: limitesExactos }, (texto, opciones) => {
     try {

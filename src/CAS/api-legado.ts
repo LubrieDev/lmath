@@ -22,7 +22,7 @@
 export { normalizarEntrada, contieneYLibre, comandosNoSoportados } from "../algebra/parser";
 
 // ── Escritura: expresión → LaTeX ─────────────────────────────────────────────
-export { exprALatex, ecuacionALatex, bloqueALatex } from "../algebra/latex";
+export { exprALatex, sinPotenciasInternas, ecuacionALatex, bloqueALatex, coletillaRestriccion } from "../algebra/latex";
 
 // ── Transformaciones algebraicas ─────────────────────────────────────────────
 export { simplificarExpr, simplificarEcuaciones, simplificarBloqueLatex } from "../algebra/simplificar";
@@ -78,3 +78,6 @@ export {
 export { type RaizConForma, raicesConForma } from "../math/simbolico/raicesSimbolicas";
 export { diagnosticarConstantes } from "../algebra/expr/diagnosticoConstante";
 export { areaPotencia } from "../solver/areaPotencia";
+export { barrowCerrado } from "../math/simbolico/constanteCerrada";
+export type { Nodo } from "../algebra/expr/nodo";
+export { cuadraturaExtremos, impropiaExacta } from "../solver/impropia";

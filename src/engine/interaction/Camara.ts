@@ -12,7 +12,12 @@ export interface CallbacksCamara {
   readonly onViewport: () => void;
   /** Solo el cursor cambió: pintar (crosshair) sin recomputar. */
   readonly onCursor: () => void;
+  /** Una pulsación sin arrastre, en píxeles del lienzo. */
+  readonly onToque?: (x: number, y: number) => void;
 }
+
+/** Cuánto puede temblar el puntero sin que la pulsación pase a ser un arrastre. */
+const TEMBLOR_PX = 4;
 
 /** Opciones de interacción y proporción de la vista. */
 export interface OpcionesCamara {
@@ -100,6 +105,7 @@ export class Camara {
   // estrecha (`fijarEncuadreBase`): volver al valor por defecto alejaría la curva del bloque.
   private semiYBase = (DOM_Y_DEFECTO[1] - DOM_Y_DEFECTO[0]) / 2;
   private limitesBase: LimitesVista | null = null;
+  private centroBase: { readonly x: number; readonly y: number } | null = null;
   private readonly escalaUniforme: boolean;
   private readonly bloquearLimites: boolean;
   private anchoPx = 768;
@@ -113,6 +119,7 @@ export class Camara {
   // Foto del pellizco en el último evento (separación y punto medio en px CSS). null cuando no
   // hay dos dedos: el primer movimiento de cada pellizco solo toma referencia, no mueve nada.
   private pellizco: { separacion: number; cx: number; cy: number } | null = null;
+  private toque: { x: number; y: number } | null = null;
   private curX: number | null = null;
   private curY: number | null = null;
 
@@ -148,6 +155,7 @@ export class Camara {
     const onDown = (e: PointerEvent) => {
       this.cancelarAnimacion(); // arrastrar mientras la vista se mueve sola sería un tira y afloja
       this.punteros.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+      this.toque = this.punteros.size === 1 && e.button === 0 ? { x: e.offsetX, y: e.offsetY } : null;
       this.pellizco = null;     // cambió el nº de dedos: el pellizco se re-siembra
       this.curX = null; this.curY = null; // ocultar cruz/crosshair durante el arrastre
       this.canvas.setPointerCapture(e.pointerId);
@@ -158,6 +166,7 @@ export class Camara {
       if (previo) {
         const x = e.offsetX, y = e.offsetY;
         this.punteros.set(e.pointerId, { x, y });
+        if (this.toque && Math.hypot(x - this.toque.x, y - this.toque.y) > TEMBLOR_PX) this.toque = null;
         // Dos dedos o más → pellizco (escala + desplazamiento del punto medio). Uno → arrastre.
         if (this.punteros.size >= 2) this.pellizcar();
         else this.arrastrar(x - previo.x, y - previo.y);
@@ -183,6 +192,9 @@ export class Camara {
       // Cambió el nº de dedos: el pellizco se re-siembra en el próximo movimiento. Pasar de
       // dos a uno NO da salto —del dedo que queda ya se conoce su última posición—.
       this.pellizco = null;
+      const toque = this.toque;
+      this.toque = null;
+      if (toque && e.type === "pointerup") this.cb.onToque?.(toque.x, toque.y);
     };
     const onLeave = () => {
       // Sin cursor que seguir no hay nada que borrar, y sí un repintado que ahorrarse:
@@ -308,6 +320,11 @@ export class Camara {
   /** Conserva el rectángulo solicitado dentro del encuadre con escala uniforme. */
   private limitesBaseEfectivos(): LimitesVista | null {
     const base = this.limitesBase;
+    if (!base && this.centroBase) {
+      const { x, y } = this.centroBase;
+      const semiX = this.semiYBase * (this.anchoPx / this.altoPx);
+      return { domX: [x - semiX, x + semiX], domY: [y - this.semiYBase, y + this.semiYBase] };
+    }
     if (!base || !this.escalaUniforme) return base;
     const sx = (base.domX[1] - base.domX[0]) / 2;
     const sy = (base.domY[1] - base.domY[0]) / 2;
@@ -365,6 +382,14 @@ export class Camara {
   fijarEncuadreBase(semiY: number): void {
     this.limitesBase = null;
     this.semiYBase = semiY;
+    this.restaurarVista();
+  }
+
+  /** La vista base con la escala de siempre, pero centrada en (x, y) en vez de en el origen. */
+  fijarCentroBase(x: number, y: number): void {
+    this.cancelarAnimacion();
+    this.limitesBase = null;
+    this.centroBase = { x, y };
     this.restaurarVista();
   }
 

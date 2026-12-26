@@ -94,6 +94,8 @@ export interface SeparacionTrigY {
   tipo: TrigY;
   /** g(x) = −c(x)/a(x): el valor que debe tomar T(y) sobre la curva. */
   g: (x: number) => number;
+  /** `T(m·y + pendiente·x + corte)` en vez de `T(y)`. */
+  angulo?: { readonly m: number; readonly pendiente: number; readonly corte: number };
 }
 
 const TRIGS: ReadonlyArray<{ tipo: TrigY; T: (y: number) => number }> = [

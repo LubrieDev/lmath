@@ -18,26 +18,31 @@
 
 import type { FuncionReal, Viewport, Rama } from "../../contracts";
 
-// Muestras por columna del SONDEO de detección: resolución suficiente para contar los retornos
-// (RETORNOS_MIN) dentro de una columna.
+// Muestras del SONDEO de detección en cada grupo de `PASO_COLUMNAS` columnas.
 const MUESTRAS_DETECCION = 8;
 // El sondeo corre en TODA curva, también en las suaves, así que su coste es un impuesto
 // permanente: a una columna por píxel costaba más que muestrear una curva normal entera. Se
-// sondea una columna de cada `PASO_COLUMNAS` y se EXPANDE la marca a las vecinas. No pierde
-// detección: una zona irresoluble nunca es una columna suelta, y las de una o dos columnas las
+// sondea por grupos de `PASO_COLUMNAS` y la marca vale para el grupo. No pierde
+// detección: una zona irresoluble nunca es una columna suelta, y las muy estrechas las
 // descartaría de todos modos la limpieza de islas (ISLA_MIN_COLUMNAS).
 const PASO_COLUMNAS = 3;
 // Muestras por columna al construir la ENVOLVENTE. Más alto que el sondeo porque aquí sí
 // importa la precisión del mín/máx: con pocas muestras la banda saldría más estrecha que
 // la real. Solo se paga en las columnas ya marcadas.
 const MUESTRAS_ENVOLVENTE = 64;
-// Puntos de retorno (cambios de dirección) dentro de UNA columna a partir de los cuales hay
-// oscilación no resoluble. Una curva suave tiene como mucho 1 y un POLO exactamente 2 (sube a +∞,
-// salta a −∞, vuelve a subir); dos ciclos por píxel dejan los dos fuera sin umbral de magnitud.
+// Puntos de retorno (cambios de dirección) a partir de los cuales hay oscilación no resoluble. Se
+// cuentan en dos pasos: el sondeo, con `RETORNOS_DUDOSOS` en `PASO_COLUMNAS` columnas, solo elige
+// dónde mirar; decide el recuento, con más muestras y en `COLUMNAS_RECUENTO`. Cinco retornos en seis
+// píxeles es un periodo de 2,4 px: el trazo ya se toca consigo mismo y la envolvente da la misma
+// imagen con cuatro números por columna. Una curva suave tiene como mucho 1 y un POLO exactamente 2
+// (sube a +∞, salta a −∞, vuelve a subir).
 //
 // Es la PRIMERA de las dos señales; la segunda (acotación, ver RAZON_POLO) hace falta porque con
 // zoom-out extremo caben VARIOS polos en una columna y los retornos se acumulan. Ninguna basta sola.
-const RETORNOS_MIN = 4;
+const RETORNOS_DUDOSOS = 2;
+const RETORNOS_MIN = 5;
+const COLUMNAS_RECUENTO = 6;
+const MUESTRAS_RECUENTO = 48;
 // Un POLO NO ES UNA OSCILACIÓN, y hay que descartarlo explícitamente: sin hacerlo, toda función
 // con polos entraba en el régimen y sus asíntotas se volvían bandas, que en la ruta TRANSPUESTA
 // (`tan(y)+x=5`) cruzaban el lienzo entero en horizontal.
@@ -83,8 +88,23 @@ const ALTURA_MIN_PX = 2;
 // que esto está rodeado de banda y dibujarlo aparte no cambia lo que se ve.
 const HUECO_MIN_COLUMNAS = 8;
 // Y lo simétrico: una isla densa de una o dos columnas dentro de una zona resoluble es ruido del
-// umbral, no una banda. Se descarta para no partir en tres una curva perfectamente trazable.
-const ISLA_MIN_COLUMNAS = 3;
+// umbral, no una banda. Se descarta para no partir en tres una curva perfectamente trazable. El
+// recuento mira `COLUMNAS_RECUENTO` columnas, así que ensancha cada isla casi otro tanto.
+const ISLA_MIN_COLUMNAS = 3 + COLUMNAS_RECUENTO - 1;
+
+// Las muestras de una columna NO van a pasos iguales. Con pasos iguales hay encuadres en los que el
+// paso es casi un múltiplo del periodo: todas caen en la misma fase, `sin(x)` parece una curva lenta y
+// la vista gasta cientos de miles de puntos. El desplazamiento es pseudoaleatorio pero depende solo
+// de la muestra y la columna, así que las dos pasadas miran los mismos puntos. Una sucesión de razón
+// áurea no sirve: con periodos muy cortos vuelve a caer en fase.
+function fraccionDe(k: number, n: number, columna: number): number {
+  if (k <= 0) return 0;
+  if (k >= n) return 1;
+  let h = Math.imul(columna * 257 + k, 0x9e3779b1);
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+  h ^= h >>> 13;
+  return (k - 0.5 + (h >>> 0) / 4294967296) / n;
+}
 
 /** Tramo [a,b] de x en coordenadas de mundo. */
 export interface Intervalo {
@@ -125,33 +145,26 @@ export function analizarFrecuencia(f: FuncionReal, vp: Viewport): AnalisisFrecue
 
   for (let c = 0; c < cols; c += PASO_COLUMNAS) {
     const xa = x0 + c * dx;
+    const anchoSondeo = Math.min(PASO_COLUMNAS, cols - c) * dx;
     // Se recogen primero todas las muestras: la AMPLITUD de la columna, que no se conoce hasta
     // haberlas visto todas, decide si merece la pena contar retornos.
     const vs: number[] = [];
     let lo = Infinity;
     let hi = -Infinity;
     for (let k = 0; k <= MUESTRAS_DETECCION; k++) {
-      const v = f.eval(xa + (k / MUESTRAS_DETECCION) * dx);
+      const v = f.eval(xa + fraccionDe(k, MUESTRAS_DETECCION, c) * anchoSondeo);
       vs.push(v);
       if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; absGlobal.push(Math.abs(v)); }
     }
     if (lo > hi || hi - lo < alturaMinMundo) continue;   // sin amplitud dibujable
 
-    let retornos = 0;
-    let vPrev = NaN;
-    let dirPrev = 0;
-    for (const v of vs) {
-      if (!Number.isFinite(v)) { vPrev = NaN; dirPrev = 0; continue; } // hueco de dominio
-      if (Number.isFinite(vPrev)) {
-        const dir = v > vPrev ? 1 : v < vPrev ? -1 : 0;
-        if (dir !== 0 && dirPrev !== 0 && dir !== dirPrev) retornos++;
-        if (dir !== 0) dirPrev = dir;
-      }
-      vPrev = v;
-    }
+    if (contarRetornos(vs) < RETORNOS_DUDOSOS) continue;
+    const finas: number[] = [];
+    const desde = x0 + Math.max(0, Math.min(c, cols - COLUMNAS_RECUENTO)) * dx;
+    for (let k = 0; k <= MUESTRAS_RECUENTO; k++) finas.push(f.eval(desde + fraccionDe(k, MUESTRAS_RECUENTO, c) * COLUMNAS_RECUENTO * dx));
     // Candidata por frecuencia; falta descartar que lo que hay dentro sea un POLO.
-    if (retornos < RETORNOS_MIN) continue;
-    if (divergeEnColumna(f, xa, dx)) continue;
+    if (contarRetornos(finas, alturaMinMundo) < RETORNOS_MIN) continue;
+    if (divergeEnColumna(f, xa, dx, c)) continue;
     denso[c] = 1;
     alguno = true;
   }
@@ -166,8 +179,8 @@ export function analizarFrecuencia(f: FuncionReal, vp: Viewport): AnalisisFrecue
   const maxGlobal = absGlobal[absGlobal.length - 1];
   if (maxGlobal > RAZON_ILIMITADA * Math.max(medianaGlobal, 1e-300)) return sinRegimen;
 
-  // El sondeo solo visitó una columna de cada PASO_COLUMNAS: se extiende su veredicto a las
-  // vecinas que representa, para que la máscara vuelva a estar definida columna a columna.
+  // El sondeo decide por grupos de PASO_COLUMNAS: se extiende su veredicto a las columnas
+  // que representa, para que la máscara vuelva a estar definida columna a columna.
   if (PASO_COLUMNAS > 1) {
     for (let c = 0; c < cols; c += PASO_COLUMNAS)
       if (denso[c] === 1)
@@ -188,17 +201,37 @@ export function analizarFrecuencia(f: FuncionReal, vp: Viewport): AnalisisFrecue
 }
 
 /**
+ * Cambios de dirección de una lista de valores; un valor no finito corta la cuenta. Un vaivén más
+ * bajo que `alturaMin` no cuenta: sobre una pendiente fuerte la columna es alta aunque lo que
+ * oscila no llegue a un píxel.
+ */
+function contarRetornos(vs: readonly number[], alturaMin = 0): number {
+  let retornos = 0, extremo = NaN, dir = 0;
+  for (const v of vs) {
+    if (!Number.isFinite(v)) { extremo = NaN; dir = 0; continue; }
+    if (!Number.isFinite(extremo)) { extremo = v; continue; }
+    const paso = v - extremo;
+    if (dir !== 0 && Math.sign(paso) === dir) { extremo = v; continue; }
+    if (paso === 0 || Math.abs(paso) < alturaMin) continue;
+    if (dir !== 0) retornos++;
+    dir = Math.sign(paso);
+    extremo = v;
+  }
+  return retornos;
+}
+
+/**
  * ¿La columna [xa, xa+dx] contiene una DIVERGENCIA (polo) en vez de una oscilación acotada?
  *
  * Razón entre el máximo y la MEDIANA de |f| sobre un sondeo denso de la columna: pequeña en una
  * oscilación acotada (todos los valores del mismo orden), enorme junto a una divergencia (unas
  * pocas muestras disparadas sobre un fondo moderado). Un valor no finito es un polo exacto.
  */
-function divergeEnColumna(f: FuncionReal, xa: number, dx: number): boolean {
+function divergeEnColumna(f: FuncionReal, xa: number, dx: number, columna: number): boolean {
   const N = MUESTRAS_DETECCION * REMUESTREO_POLO;
   const abs: number[] = [];
   for (let k = 0; k <= N; k++) {
-    const v = f.eval(xa + (k / N) * dx);
+    const v = f.eval(xa + fraccionDe(k, N, columna) * dx);
     if (!Number.isFinite(v)) return true;        // polo exacto sobre la muestra
     abs.push(Math.abs(v));
   }
@@ -268,7 +301,7 @@ export function envolvente(
     let lo = Infinity;
     let hi = -Infinity;
     for (let k = 0; k <= MUESTRAS_ENVOLVENTE; k++) {
-      const v = f.eval(xa + (k / MUESTRAS_ENVOLVENTE) * dxCol);
+      const v = f.eval(xa + fraccionDe(k, MUESTRAS_ENVOLVENTE, c) * dxCol);
       if (!Number.isFinite(v)) continue;
       if (v < lo) lo = v;
       if (v > hi) hi = v;

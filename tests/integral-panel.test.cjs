@@ -15,7 +15,7 @@ before(async()=>{
   deslizador:'export const montarCajaMandos=()=>null;',
  };
  const b=await build({stdin:{contents:[
-  'export {montarPanelIntegral,montarPanelVistas} from "./src/host/ui/paneles";',
+  'export {montarPanelDerivada,montarPanelIntegral,montarPanelVistas} from "./src/host/ui/paneles";',
   'export {clasificarBloque} from "./src/host/analysis/clasificacion";',
   'export {calcularCASHost} from "./src/host/cas/calcular";',
  ].join('\n'),resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs',external:['obsidian'],plugins:[{name:'ui-placement-doubles',setup(b){
@@ -106,4 +106,26 @@ test('integral: polos trigonométricos en el borde o interior transmiten diverge
   assert(h.formulas.flat().every(s=>!s.includes('divergente')&&!s.includes('precisión')));
  }finally{h.close();}
  }
+});
+
+test('derivada: el operador no espera al cálculo y la derivada escrita llega después',async()=>{
+ const pedidos=[],h=setup(trabajo=>new Promise(r=>pedidos.push({trabajo,r})));
+ const montar=fuente=>h.api.montarPanelDerivada(h.motor,new Element(),fuente,{},{register:f=>h.disposers.push(f)},{estrecho:false,ladoChip:22});
+ const hecho=({trabajo,r})=>r(h.api.calcularCASHost(trabajo)),ocio=()=>new Promise(r=>setTimeout(r,0));
+ try{
+  let k=2;const refrescar=await montar(()=>[`${k}*x^2`]);
+  assert.equal(pedidos.length,1);assert.equal(pedidos[0].trabajo.tipo,'derivada-panel');
+  assert.match(h.formulas.at(-1)[0],/frac\{d\}\{dx\}/);
+  const antes=h.formulas.length;hecho(pedidos[0]);await ocio();
+  assert(h.formulas.length>antes,'al llegar se refresca');
+  k=5;await refrescar();assert.equal(pedidos.length,2);assert.match(h.formulas.at(-1)[0],/5/,'el operador cambia sin esperar');
+  k=7;await refrescar();assert.equal(pedidos.length,3);
+  const n=h.formulas.length;hecho(pedidos[1]);await ocio();assert.equal(h.formulas.length,n,'la respuesta vieja se descarta');
+  hecho(pedidos[2]);await ocio();noMessages(h);
+ }finally{h.close();}
+});
+test('derivada: sin hilo de cálculo se escribe en el sitio',async()=>{
+ const h=setup(async()=>{throw new Error('no se usa');});h.motor.plugin={};
+ try{await h.api.montarPanelDerivada(h.motor,new Element(),['x^3'],{},{register:f=>h.disposers.push(f)},{estrecho:false,ladoChip:22});assert.equal(h.formulas.length,1);}
+ finally{h.close();}
 });

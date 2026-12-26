@@ -13,7 +13,8 @@ import {
 } from "obsidian";
 
 import { IDIOMAS, fijarIdioma, idiomaDeCodigos, t, type Idioma } from "../i18n";
-import { FUENTES, normalizarFuente, type PreferenciaFuente } from "./ui/fuenteElegida";
+import { aplicarFuente, FUENTES, normalizarFuente, type PreferenciaFuente } from "./ui/fuenteElegida";
+import { asegurarFuentesFluvent } from "./fuentes";
 import { normalizarUnidadEje, type PreferenciaUnidadEje } from "../engine/rendering/overlay/graduacionPi";
 
 /** Lo que se elige en el selector: un idioma concreto, o seguir al sistema o a Obsidian. */
@@ -56,6 +57,10 @@ export interface AjustesTransformaciones {
   /** Letra de los textos (no de las matemáticas) y, con `custom`, su nombre. */
   fuente: PreferenciaFuente;
   fuentePersonalizada: string;
+  /** ¿Ya se abrió sola la guía de inicio? Solo lo hace la primera vez. */
+  bienvenidaVista: boolean;
+  /** Hasta qué versión se han enseñado las novedades. */
+  novedadesVistas: string;
 }
 
 /** Valores por defecto. Los puntos notables no se pintan, para que el plano salga limpio (el ⓘ los
@@ -69,8 +74,10 @@ export const AJUSTES_POR_DEFECTO: AjustesTransformaciones = {
   unidadAngulo: "radians",
   imanTrig: true,
   idioma: "obsidian",
-  fuente: "lora",
+  fuente: "fluvent",
   fuentePersonalizada: "",
+  bienvenidaVista: false,
+  novedadesVistas: "",
 };
 
 /**
@@ -79,6 +86,8 @@ export const AJUSTES_POR_DEFECTO: AjustesTransformaciones = {
  */
 export interface PluginConAjustes extends Plugin {
   crearSesionCAS?(): import("./cas/contrato").SesionCASHost;
+  /** Desde los ajustes se cierra su ventana y la guía sale en la principal. */
+  abrirBienvenida(desdeAjustes?: boolean): Promise<void>;
   ajustes: AjustesTransformaciones;
   guardarAjustes(): Promise<void>;
   /**
@@ -103,6 +112,8 @@ export class PestanaAjustesLMath extends PluginSettingTab {
 
   constructor(app: App, private readonly plugin: PluginConAjustes) {
     super(app, plugin);
+    this.containerEl.addClass("lmath-pestana");
+    aplicarFuente(this.containerEl, plugin.ajustes);
   }
 
   /** Escribe el rótulo y la descripción de la fila del idioma en el idioma activo. */
@@ -139,6 +150,7 @@ export class PestanaAjustesLMath extends PluginSettingTab {
             name: txt.ajustes.idioma.nombre,
             desc: txt.ajustes.idioma.desc,
             render: (setting) => {
+              asegurarFuentesFluvent(setting.settingEl.ownerDocument);
               this.filaIdioma = setting;
               this.escribirFilaIdioma();
               setting.addDropdown((dd) => {
@@ -164,6 +176,13 @@ export class PestanaAjustesLMath extends PluginSettingTab {
                 dd.onChange((v) => { void this.setControlValue("idioma", v); });
               });
               return () => { this.filaIdioma = null; this.selectorIdioma = null; };
+            },
+          },
+          {
+            name: txt.bienvenida.ajuste.etiqueta,
+            desc: txt.bienvenida.ajuste.detalle,
+            render: (setting) => {
+              setting.addButton((b) => b.setButtonText(txt.bienvenida.abrir).onClick(() => { void this.plugin.abrirBienvenida(true); }));
             },
           },
         ],
@@ -310,11 +329,13 @@ export class PestanaAjustesLMath extends PluginSettingTab {
       }
       case "fuente":
         this.plugin.ajustes.fuente = normalizarFuente(value);
+        aplicarFuente(this.containerEl, this.plugin.ajustes);
         // El campo del nombre solo se ve con «otra fuente».
         this.update();
         break;
       case "fuentePersonalizada":
         this.plugin.ajustes.fuentePersonalizada = typeof value === "string" ? value : "";
+        aplicarFuente(this.containerEl, this.plugin.ajustes);
         await this.plugin.guardarAjustes();
         // Llega una vez por tecla, y avisar rehace todos los bloques: se espera a que pare.
         window.clearTimeout(this.esperaFuente);

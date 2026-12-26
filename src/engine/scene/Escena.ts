@@ -5,20 +5,21 @@
 //     cuando cambia el viewport (pan/zoom/resize).
 //   • pintar(viewport, cursor) → BARATO: dibuja la geometría ya cacheada + overlay + crosshair.
 
-import type { ProveedorGeometria, Estilo, Viewport, Tolerancia, Punto, Rama } from "../contracts";
-import type { RendererCanvas2D, ItemDibujo } from "../rendering/RendererCanvas2D";
-import type { Overlay } from "../rendering/overlay/Overlay";
+import type { Geometria, ProveedorGeometria, Estilo, Viewport, Tolerancia, Punto, Rama } from "../contracts";
+import type { RendererCanvas2D, ItemDibujo, ZonaTrazada } from "../rendering/RendererCanvas2D";
 import type { Crosshair } from "../rendering/Crosshair";
 import {
   yEnRamas, avanzarPorArco, recortarRamasPorPendiente, PENDIENTE_CORTE_CARRIL, podarVerticesDePolo,
-  existeRamaVecina, curvaConBlowupVertical,
+  existeRamaVecina, curvaConBlowupVertical, distanciaARamas,
 } from "../analysis/lecturaRama";
 import { interseccionesDeGeometrias, MAX_PUNTOS } from "../analysis/interseccionesRamas";
 import { recortarRegion } from "../analysis/areaBajoRama";
 import { colorCurva } from "../rendering/paleta";
 import { semiYAutoencuadre, semiYAcotado } from "./autoencuadre";
-import { aMundoX } from "./viewport-utils";
+import { aMundoX, aPantallaX, aPantallaY } from "./viewport-utils";
 import type { LectorOrdenada } from "../../math/ordenada";
+import type { Marca } from "./marcas";
+import { pasaPor, tocaRegion, trocearRegion, type Predicado } from "./region";
 
 export interface ObjetoEscena {
   readonly proveedor: ProveedorGeometria;
@@ -33,7 +34,44 @@ export interface ObjetoEscena {
    * —implícitas, paramétricas y polares— se lee la rama, que ahí es la única fuente.
    */
   readonly lectorY?: LectorOrdenada;
+  /** La línea del bloque de la que sale; una desigualdad pone varias fronteras. */
+  readonly linea?: number;
 }
+
+/** Lo que hay debajo de las curvas: la rejilla con sus ejes, o la recta numérica. */
+export interface FondoPlano { dibujar(vp: Viewport): void }
+
+/** Las zonas de un bloque con desigualdades. La solución es la parte común a todas. */
+export interface RegionesEscena {
+  readonly zonas: readonly { readonly cumple: Predicado; readonly rol: number }[];
+  /** Lo que se anula en cada frontera que no pertenece a la solución. */
+  readonly estrictas: readonly ((x: number, y: number) => number)[];
+}
+
+/** Más cerca que esto, en píxeles, un cruce y un punto suelto son el mismo punto. */
+const MISMO_PUNTO_PX = 0.6;
+
+/**
+ * Los cruces hallados sobre las ramas, corregidos con lo que ninguna rama sabe: donde una curva tiene
+ * un hueco no hay cruce, y un punto aislado que cae sobre otra curva sí lo es.
+ */
+function crucesConSueltos(cruces: readonly Punto[], geometrias: readonly Geometria[], vp: Viewport): readonly Punto[] {
+  const sueltos = geometrias.flatMap((g, i) => (g.puntosSueltos ?? []).map((s) => ({ ...s, i })));
+  if (sueltos.length === 0) return cruces;
+  const lejos = (p: Punto, q: Punto): number => Math.hypot(aPantallaX(vp, p.x) - aPantallaX(vp, q.x), aPantallaY(vp, p.y) - aPantallaY(vp, q.y));
+  const huecos = sueltos.filter((s) => s.hueco), aislados = sueltos.filter((s) => !s.hueco);
+  const quedan = cruces.filter((c) => !huecos.some((h) => lejos(c, h.punto) <= MISMO_PUNTO_PX));
+  for (const { punto, i } of aislados) {
+    const enOtra = geometrias.some((g, j) => j !== i && !huecos.some((h) => h.i === j && lejos(punto, h.punto) <= MISMO_PUNTO_PX) &&
+      (distanciaARamas(g.ramas, aPantallaX(vp, punto.x), aPantallaY(vp, punto.y), vp) <= MISMO_PUNTO_PX / 2 ||
+        aislados.some((a) => a.i === j && lejos(punto, a.punto) <= MISMO_PUNTO_PX)));
+    if (enOtra && !quedan.some((c) => lejos(c, punto) <= MISMO_PUNTO_PX)) quedan.push(punto);
+  }
+  return quedan;
+}
+
+const CELDA_PX = { final: 8, interactiva: 16 } as const;
+const OPACIDAD_ZONA = { sola: 0.2, varias: 0.09, comun: 0.16 } as const;
 
 export class Escena {
   // Geometría calculada en el último `actualizar`, reutilizada por `pintar`.
@@ -61,9 +99,9 @@ export class Escena {
   // confundiría una TANGENTE vertical (x³+y³=9 en ∛9) con una asíntota.
   private asintotasVertPorObjeto: boolean[] = [];
 
-  // Bloque _integral: límites de la integral definida, o null. El sombreado se recorta del
-  // integrando (primer objeto) en `actualizar` y se cachea aquí.
-  private integral: { a: number; b: number } | null = null;
+  // Tramos sombreados por objeto: el de la integral definida en _integral y los de `area:` en
+  // _graph. El sombreado se recorta de cada curva en `actualizar` y se cachea aquí.
+  private readonly integrales = new Map<number, { a: number; b: number }>();
   private regionIntegral: Float64Array[] = [];
 
   // ¿Se PINTAN los marcadores de puntos notables (raíces, vértices, cortes Y) y las
@@ -72,19 +110,57 @@ export class Escena {
   // que no son marcadores sino lectura interactiva, no se ven afectados.
   private notablesVisibles = true;
 
+  private marcas: readonly Marca[] = [];
+  private regiones: RegionesEscena | null = null;
+  private zonas: readonly ZonaTrazada[] = [];
+  private crucesHuecos: readonly Punto[] = [];
+
   constructor(
     private readonly objetos: readonly ObjetoEscena[],
-    private readonly overlay: Overlay,
+    private readonly overlay: FondoPlano,
     private readonly renderer: RendererCanvas2D,
-    private readonly crosshair: Crosshair
+    private readonly crosshair: Crosshair,
+    /** Con `false`, los cortes entre las curvas ni se buscan ni se marcan. */
+    private readonly buscarCruces = true
   ) {}
+
+  fijarMarcas(marcas: readonly Marca[]): void {
+    this.marcas = marcas;
+  }
+
+  fijarRegiones(regiones: RegionesEscena | null): void {
+    this.regiones = regiones;
+  }
+
+  private enSolucion: Predicado = (x, y) => this.regiones!.zonas.every(({ cumple }) => cumple(x, y));
+
+  private trocearZonas(viewport: Viewport, pasada: "interactiva" | "final"): readonly ZonaTrazada[] {
+    if (!this.regiones) return [];
+    const { zonas } = this.regiones, niveles = pasada === "final" ? 2 : 1;
+    const trocear = (cumple: Predicado) => trocearRegion(cumple, viewport, CELDA_PX[pasada], niveles);
+    if (zonas.length === 1) return [{ trozos: trocear(zonas[0].cumple), rol: zonas[0].rol, opacidad: OPACIDAD_ZONA.sola }];
+    return [
+      ...zonas.map(({ cumple, rol }) => ({ trozos: trocear(cumple), rol, opacidad: OPACIDAD_ZONA.varias / Math.max(1, zonas.length - 1) })),
+      { trozos: trocear(this.enSolucion), rol: null, opacidad: OPACIDAD_ZONA.comun },
+    ];
+  }
+
+  /** De los cortes entre curvas solo son vértices los que tocan la solución. */
+  private separarVertices(viewport: Viewport): void {
+    if (!this.regiones) return;
+    const { estrictas } = this.regiones;
+    const vertices = this.puntosCruce.filter((p) => tocaRegion(this.enSolucion, p.x, p.y, viewport));
+    const hueco = (p: Punto) => estrictas.some((d) => pasaPor(d, p.x, p.y, viewport));
+    this.crucesHuecos = vertices.filter(hueco);
+    this.puntosCruce = vertices.filter((p) => !hueco(p));
+  }
 
   /**
    * Marca esta escena como bloque de INTEGRAL DEFINIDA sobre [a,b]: el sombreado se recorta del
    * integrando (primer objeto) en cada `actualizar`.
    */
-  fijarIntegral(a: number, b: number): void {
-    this.integral = { a, b };
+  fijarIntegral(a: number, b: number, objeto = 0): void {
+    this.integrales.set(objeto, { a, b });
   }
 
   /**
@@ -134,10 +210,11 @@ export class Escena {
       geometria: o.proveedor.geometria(viewport, tolerancia),
       estilo: o.estilo,
     }));
-    // Sombreado de la integral: recorta el integrando (primer objeto) a la franja [a,b].
+    this.zonas = this.trocearZonas(viewport, pasada);
+    // Sombreado de la integral: recorta cada curva a su franja [a,b].
     // Barato y recomputado en ambas pasadas (sigue a la curva mientras se re-traza).
-    if (this.integral && this.items.length > 0) {
-      this.regionIntegral = recortarRegion(this.items[0].geometria.ramas, this.integral.a, this.integral.b);
+    if (this.integrales.size > 0) {
+      this.regionIntegral = [...this.integrales].flatMap(([i, { a, b }]) => this.items[i] ? recortarRegion(this.items[i].geometria.ramas, a, b) : []);
     }
     // Solo la pasada final expone asíntotas. Las FORMALES se acumulan en un latch monótono (una vez
     // vistas, la función las tiene aunque el zoom actual no las muestre); el blow-up de borde de
@@ -153,7 +230,7 @@ export class Escena {
     // viven aquí y no en un proveedor (que es por-objeto). Solo en pasada final,
     // como los demás extras; durante el gesto se conservan las últimas (son puntos
     // de MUNDO → siguen siendo correctos mientras la cámara se mueve).
-    if (this.objetos.length >= 2 && pasada === "final") {
+    if (this.buscarCruces && this.objetos.length >= 2 && pasada === "final") {
       const epsMundo = ((viewport.domX[1] - viewport.domX[0]) / viewport.anchoPx) * 3;
       // Región = la vista con un pequeño margen (no perder cruces justo en el borde);
       // el recorte a región acota los segmentos de polo y mantiene la rejilla sana.
@@ -162,9 +239,9 @@ export class Escena {
         y0: viewport.domY[0] - epsMundo, y1: viewport.domY[1] + epsMundo,
       };
       const estado = { solapa: false };
-      const crudos = interseccionesDeGeometrias(
+      const crudos = crucesConSueltos(interseccionesDeGeometrias(
         this.items.map((it) => it.geometria), epsMundo, undefined, region, estado
-      );
+      ), this.items.map((it) => it.geometria), viewport);
       this.cruceSolapa = estado.solapa;
       // Cap alcanzado = enumeración incompleta y sesgada por el orden de barrido:
       // mejor no pintar un subconjunto engañoso (el panel ⓘ avisa de la saturación).
@@ -172,6 +249,7 @@ export class Escena {
       this.puntosCruce = this.cruceSaturado ? [] : crudos.filter((p) =>
         p.x >= viewport.domX[0] && p.x <= viewport.domX[1] &&
         p.y >= viewport.domY[0] && p.y <= viewport.domY[1]);
+      this.separarVertices(viewport);
     }
   }
 
@@ -183,18 +261,22 @@ export class Escena {
     viewport: Viewport,
     cursorPx: number | null,
     anclado = false,
-    yMundo?: number | null,
-    ratonPx?: number | null,
-    ratonPy?: number | null
+    yMundo?: number | null
   ): void {
     this.overlay.dibujar(viewport);
+    if (this.zonas.length > 0) this.renderer.dibujarZonas(this.zonas, viewport);
     this.renderer.dibujarAsintotas(this.items, viewport);
     // Relleno de la integral ANTES de las ramas: el trazo de la curva queda encima.
-    if (this.integral) this.renderer.dibujarRegion(this.regionIntegral, viewport);
+    if (this.integrales.size > 0) this.renderer.dibujarRegion(this.regionIntegral, viewport);
+    if (this.marcas.length > 0) this.renderer.dibujarMarcasFondo(this.marcas, viewport);
     this.renderer.dibujar(this.items, viewport);
-    if (this.notablesVisibles) {
-      this.renderer.dibujarPuntosNotables(this.items, viewport);
+    this.renderer.dibujarPuntosSueltos(this.items, viewport);
+    if (this.marcas.length > 0) this.renderer.dibujarMarcasPunto(this.marcas, viewport);
+    if (this.notablesVisibles) this.renderer.dibujarPuntosNotables(this.items, viewport);
+    // Los vértices de una zona son parte de la respuesta, no una ayuda que se pueda apagar.
+    if (this.notablesVisibles || this.zonas.length > 1) {
       this.renderer.dibujarIntersecciones(this.puntosCruce, viewport);
+      if (this.crucesHuecos.length > 0) this.renderer.dibujarIntersecciones(this.crucesHuecos, viewport, true);
     }
     // Crosshair matemático (línea en cursorPx / railX, marcador sobre la curva).
     // Sigue la curva SELECCIONADA (selección de línea); solo si esa curva es RECORRIBLE
@@ -214,11 +296,6 @@ export class Escena {
         viewport, cursorPx, this.items[this.seleccion], anclado, y, lectura.evaluada,
         lectura.y
       );
-    }
-    // Cruz propia del cursor, en la posición REAL del ratón (encima de todo).
-    // Independiente del crosshair: en modo carril el crosshair va en railX y la cruz sigue al ratón.
-    if (ratonPx !== null && ratonPx !== undefined && ratonPy !== null && ratonPy !== undefined) {
-      this.crosshair.dibujarCursorCruz(ratonPx, ratonPy);
     }
   }
 
@@ -373,6 +450,18 @@ export class Escena {
       if (solape > 1e-6 && solape > 0.05 * menor) return false;
     }
     return true;
+  }
+
+  /** La curva pulsada en un punto de la pantalla: la seleccionada si está a tiro o, si no, la más cercana. */
+  curvaEn(px: number, py: number, viewport: Viewport, alcance: number): number | null {
+    const distancias = this.items.map(({ geometria }) => distanciaARamas(podarVerticesDePolo(geometria.ramas, viewport), px, py, viewport));
+    if (distancias[this.seleccion] <= alcance) return this.seleccion;
+    const cercana = distancias.indexOf(Math.min(...distancias));
+    return distancias[cercana] <= alcance ? cercana : null;
+  }
+
+  lineaDe(objeto: number): number {
+    return this.objetos[objeto]?.linea ?? objeto;
   }
 
   /** Número de curvas del sistema (objetos de la escena). */

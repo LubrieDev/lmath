@@ -3,6 +3,7 @@ import { equivalenciaExactaPresentacion } from "../algebra/expr/equivalenciaExac
 import { normalizarEntrada } from "../algebra/parser";
 import { insertarProductoImplicito } from "../engine/parsing/productoImplicito";
 import { exprALatex } from "../algebra/latex";
+import { formaCorta } from "../expresiones/presentar";
 import { limpiarTex, opcionesTexExactas } from "../algebra/latex/nodoATex";
 import { compilarExpresion } from "../algebra/evaluador";
 import { simplificarEcuaciones, simplificarEnIntervalo } from "../algebra/simplificar";
@@ -311,7 +312,7 @@ export function integralPrimitivaLatex(source: string): string | null {
     exacta=primitivaLaurentTexto(it.integrando,{},propuesta);
   if(exacta.estado==="conservada")return null;
   const latex=exacta.estado==="verificada"?exacta.latex.replace(/\bx\b/g,it.variable):propuesta??latexSeguro(presentada,it);
-  return `\\left[${latex}\\right]_{${limiteLatex(it.a)}}^{${limiteLatex(it.b)}}`;
+  return `\\left[${formaCorta(latex)?.tex ?? latex}\\right]_{${limiteLatex(it.a)}}^{${limiteLatex(it.b)}}`;
 }
 
 /**

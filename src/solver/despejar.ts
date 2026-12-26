@@ -25,6 +25,7 @@ import {
 import { mcdEnteros } from "./despeje/aritmetica";
 import { desParen } from "../algebra/expr/nodo";
 import { embellecerConstantes } from "./despeje/presentacion";
+import { resolver } from "../expresiones/ecuacion";
 import { ramaReal, solucionValida, evaluadorDe } from "./despeje/verificacion";
 import {
   contieneVariable, terminos, factores, flip, renderTerminos, renderCanonico,
@@ -447,6 +448,24 @@ function expresionUtil(s: string): boolean {
  *  su dominio y da `y = x+2`, pero la curva no contiene el punto y=−2 (allí la original es 0/0),
  *  o sea que le falta el hueco en x=−4. Como `dom` no sabe expresar un `≠`, la fórmula sería más
  *  laxa que la curva: se descarta y la ecuación se queda como está. */
+function denominadorConY(n: Nodo): boolean {
+  let hay = false;
+  n.traverse((h: Nodo) => { if (h.op === "/" && contieneY(h.args[1])) hay = true; });
+  return hay;
+}
+/** Con pendiente fija en y no se pierde ninguna recta vertical; con una que se anula, sí. */
+const pendienteFijaEnY = (evalD: (x: number, y: number) => number): boolean => {
+  const ms = [-3.7, -1.3, -0.4, 0.6, 1.9, 4.2].map((x) => (evalD(x, 7.31) - evalD(x, 5.17)) / 2.14).filter(Number.isFinite);
+  return ms.length > 3 && ms.every((m) => m !== 0 && Math.abs(m - ms[0]) <= 1e-9 * Math.abs(ms[0]));
+};
+function despejeCancelando(D: Nodo, original: Nodo): ResultadoDespeje | null {
+  const evalD = esAfinEnY(D) ? evaluadorDe(D) : null, ec = evalD && pendienteFijaEnY(evalD) && despejarConAlgebra(`${D.toString()}=0`);
+  if (!evalD || !ec) return null;
+  const rhs = parse(insertarProductoImplicito(normalizarEntrada(ec.slice(2)))).toString();
+  const guardado = conservarExclusionesDespeje(rhs, original);
+  return guardado === null || !solucionValida(guardado, evalD) ? null : { ecuacion: `y = ${guardado}`, completo: true };
+}
+
 function despejeLinealEnY(D: Nodo): ResultadoDespeje | null {
   if (!contieneY(D) || !esAfinEnY(D)) return null;
   const evalD = evaluadorDe(D);
@@ -454,7 +473,8 @@ function despejeLinealEnY(D: Nodo): ResultadoDespeje | null {
   for (const [y0, y1] of PARES_Y) {
     const D0 = enY(D, y0), D1 = enY(D, y1);
     if (!expresionUtil(D0) || !expresionUtil(D1)) continue;
-    const A = simpDesp(`((${D1}) - (${D0}))/(${y1 - y0})`);   // pendiente en y
+    // Un `(x²−7x+12)/(x²−7x+12)` sin cancelar tenía a mathjs varios segundos con el paso siguiente.
+    const A = simpDesp(`((${D1}) - (${D0}))/(${y1 - y0})`).replace(/^\((.+)\) \/ \(\1\)$/, "1");   // pendiente en y
     if (A === "0" || !expresionUtil(A)) continue;
     const B = simpDesp(`(${D0}) - (${y0})*(${A})`);           // D(x,y) = A·y + B
     if (!expresionUtil(B)) continue;
@@ -908,6 +928,11 @@ export function despejar(ecuacion: string): ResultadoDespeje | null {
   const conY = ts.filter((t) => contieneY(t.nodo));
   const sinY = ts.filter((t) => !contieneY(t.nodo));
   if (conY.length === 0) return null;
+  // Si al cancelar queda una recta en y, lo hace el álgebra exacta: mathjs puede tardar un minuto en
+  // `(x²−4y²)/(x−2y) = 3x+1`.
+  const cancelada = denominadorConY(D) ? despejeCancelando(D, DVal) : null;
+  if (cancelada) return cancelada;
+
   const derecha = flip(sinY); // los términos sin y pasan al otro lado con signo cambiado
 
   if (conY.length === 1) {
@@ -1031,11 +1056,24 @@ export function despejar(ecuacion: string): ResultadoDespeje | null {
   return { ecuacion: `${renderTerminos(conY)} = ${renderCanonico(derecha)}`, completo: false };
 }
 
+// Un decimal largo que el usuario no escribió: el panel lo leería como una fracción exacta de dieciséis cifras.
+const DECIMAL_CALCULADO = /\d*\.\d{12,}/;
+function despejarConAlgebra(ec: string): string | null {
+  try {
+    const r = resolver(ec, { letra: "y", conPasos: false }), [z] = r.soluciones;
+    return r.estado === "soluciones" && r.soluciones.length === 1 && z.v && !z.periodo && !z.condiciones.length && !r.notas.length ? `y=${z.tex}` : null;
+  } catch { return null; }
+}
+function despejarParaPanel(ec: string): string {
+  const salida = embellecerConstantes(despejar(ec)?.ecuacion ?? ec);
+  return DECIMAL_CALCULADO.test(salida) && !DECIMAL_CALCULADO.test(ec) ? despejarConAlgebra(ec) ?? ec : salida;
+}
+
 /** Despeja y en cada ecuación de un bloque; las que no se pueden se dejan igual.
  *  Devuelve strings re-parseables (para encadenar/comparar transformaciones). */
 export function despejarEcuaciones(ecuaciones: readonly string[]): string[] {
   return ecuaciones.map((entrada) =>
-    transformarSinRestriccion(entrada, (ec) => embellecerConstantes(despejar(ec)?.ecuacion ?? ec))
+    transformarSinRestriccion(entrada, despejarParaPanel)
   );
 }
 
@@ -1051,6 +1089,8 @@ export function despejarY(ecuacion: string): { latex: string; completo: boolean 
   return r ? { latex: bloqueALatex([r.ecuacion]), completo: r.completo } : null;
 }
 
+const EXPLICITOS = new Map<string, string | null>();
+
 /** Si la ecuación implícita se despeja a una función y = f(x) de UN SOLO VALOR, devuelve `f(x)`
  *  como string mathjs re-parseable; si no, null. Sirve para GRAFICAR la curva por el muestreo
  *  explícito (traza la cola completa hasta el borde) en vez de la continuación implícita (que la
@@ -1060,6 +1100,15 @@ export function despejarY(ecuacion: string): { latex: string; completo: boolean 
  *  dominio (media parábola de `x−√y=c`, no la rama fantasma). El RHS debe ser función de x pura
  *  (sin y residual). */
 export function despejeExplicito(ecuacion: string): string | null {
+  const previo = EXPLICITOS.get(ecuacion);
+  if (previo !== undefined) return previo;
+  if (EXPLICITOS.size >= 256) EXPLICITOS.clear();
+  const f = hallarDespejeExplicito(ecuacion);
+  EXPLICITOS.set(ecuacion, f);
+  return f;
+}
+
+function hallarDespejeExplicito(ecuacion: string): string | null {
   const r = despejar(ecuacion);
   if (!r || !r.completo) return null;
   const m = r.ecuacion.match(/^y\s*=\s*([\s\S]+)$/);

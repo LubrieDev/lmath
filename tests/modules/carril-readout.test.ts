@@ -154,6 +154,7 @@ class RendererMudo extends RendererCanvas2D {
   dibujar(): void {}
   dibujarAsintotas(): void {}
   dibujarPuntosNotables(): void {}
+  dibujarPuntosSueltos(): void {}
   dibujarIntersecciones(): void {}
 }
 class CrosshairCapturador extends Crosshair {

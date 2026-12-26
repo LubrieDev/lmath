@@ -220,14 +220,8 @@ desktop evidence, not mobile or a Node visual claim. `base` runs worker files
 sequentially under their unchanged deadlines. It includes the new standalone
 test command, now also registered in `test:todo`.
 
-The 2026-10-16 full native corpus is **not approved**: retained failures concern
-cold absolute-value simplification and an exhausted certified projection budget.
-The focused run passed 13 fixtures and 128 actual slider states; its exact
-`LMATH_NATIVE_CASES` selection is recorded in
-`tmp/cas-migration-20261016/native-focused-configuration.json`. Set that variable
-to reproduce the subset, or leave it unset to exercise the full corpus. Never
-interpret a subset PASS as full native acceptance. Both failed full runs remain
-in the implementation evidence, without relaxed assertions or deadlines.
+`LMATH_NATIVE_CASES` selects a subset of the native corpus; leave it unset to run all of it. Never
+interpret a subset PASS as full native acceptance.
 
 `node tools/medirRetiradaMathjsCAS.cjs` runs a fresh process per operation/input,
 one at a time, with one first operation, three warmups and 21 warm observations.
@@ -396,7 +390,7 @@ in [package.json](../../package.json).
 | `npm run test:zoom` | Geometry across progressively wider viewports | Tracer, provider, scene, camera changes |
 | `npm run test:ui` | Formula panel races/cleanup with DOM doubles and settings persistence/notifications | Rendering lifecycle or settings changes |
 | `npm run test:tools` | Bundle accounting and coverage-map normalization | Development tooling changes |
-| `npm run test:worker` | Exact worker transport plus the real host-integral browser bundle: FIFO ownership, admission deadlines, cancellation, malformed replies, stale parameters, compatibility status and cleanup | Symbolic worker, host scheduler or protocol changes |
+| `npm run test:worker` | Exact worker transport plus the real host-integral browser bundle: FIFO ownership, run deadlines, notes with many blocks, cancellation, malformed replies, stale parameters, compatibility status and cleanup | Symbolic worker, host scheduler or protocol changes |
 | `npm run test:cas-independence` | Standalone facade execution without dependencies, own numerical IR, exact literal/domain regressions and admitted consumer preparation without MathJS operations | Own reader/compiler changes or dependency retirement |
 | `npm run test:differential` | Fresh SymPy 1.14.0 corpus reproduction and exact comparison | Exact provider/calculus changes; optional isolated Python dependency |
 | `npm run test:expansion-differential` | 740 fresh comparisons: explicit expression operations, matrices, rational/prime-field factors, Hensel, 111 Groebner bases under lex/grlex/grevlex, 60 FGLM conversions against direct target-order calculations, rational/elementary series and limits, algebraic fields/eigenspaces, parameter systems, sums, recurrences and ODEs against isolated SymPy 1.14.0 | CAS expansion provider changes |

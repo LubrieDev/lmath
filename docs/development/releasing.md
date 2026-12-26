@@ -51,7 +51,7 @@ Build from the reviewed commit, with its lockfile. The installation assets are:
 | `manifest.json` | Reviewed metadata for this version |
 | `styles.css` | Reviewed plugin stylesheet |
 
-The `.ttf` fonts are embedded in the bundle. TypeScript, `node_modules`, a test
+The `.woff2` fonts are embedded in the bundle. TypeScript, `node_modules`, a test
 vault's `data.json`, coverage and temporary reports are not installation assets.
 The optional `tmp/cas-worker/simbolico.js` is not deployed by the current host.
 

@@ -40,6 +40,9 @@ const TOL_SNAP_POR_ORIGEN: Readonly<Record<Origen, number>> = { evaluado: 1e-12,
 /** Ajuste máximo por defecto (valores medidos). */
 const TOL_SNAP = TOL_SNAP_POR_ORIGEN.medido;
 
+/** Junto a un múltiplo de π caen muchos números que no lo son (`(3+√5)/2` está a 4e-5 de `5π/6`). */
+const TOL_PI = 1e-6;
+
 /** Denominador máximo al buscar v = p·π/q: cubre los ángulos que de verdad aparecen (π/2, π/3,
  *  π/4, π/6, π/8, π/12…) sin abrir la puerta a coincidencias fortuitas con denominadores grandes. */
 const DEN_MAX_PI = 16;
@@ -90,7 +93,7 @@ export function formaDe(v: number, origen: Origen = "medido"): FormaNumero {
     const p = Math.round(ratio * q);
     if (p === 0 || Math.abs(p) > NUM_MAX_PI) continue;
     if (mcd(Math.abs(p), q) !== 1) continue;       // no reducida: ya se probó con q menor
-    if (cerca(v, (p * Math.PI) / q, tol)) return { tipo: "pi", f: { p, q } };
+    if (cerca(v, (p * Math.PI) / q, Math.min(tol, TOL_PI))) return { tipo: "pi", f: { p, q } };
   }
 
   return { tipo: "decimal", v };
@@ -194,6 +197,34 @@ export function numeroALatex(v: number, origen: Origen = "medido"): string {
   return q === 1 ? `${signo}${numerador}` : `${signo}\\frac{${numerador}}{${q}}`;
 }
 
+/** Lo que un estimador puede errar sin que la cifra escrita deje de ser la suya. */
+const RUIDO_ESTIMADOR = 1e-7;
+
+/** Si lo que se escribe no es el número calculado, sino uno cercano: `1.3333`, o `π` por 3.14155. */
+function seRedondea(v: number, origen: Origen): boolean {
+  if (!Number.isFinite(v)) return false;
+  const f = formaDe(v, origen);
+  const escrito = f.tipo === "entero" ? f.n : f.tipo === "pi" ? (f.f.p * Math.PI) / f.f.q : Number(decimalDe(v, origen));
+  return Math.abs(escrito - v) > (f.tipo === "decimal" ? RUIDO_ESTIMADOR / 100 : RUIDO_ESTIMADOR) * Math.max(1, Math.abs(v));
+}
+
+/** Como `numeroALatex`, con `≈` delante cuando lo escrito es un redondeo. */
+export function medidaALatex(v: number, origen: Origen = "medido"): string {
+  const s = numeroALatex(v, origen);
+  return seRedondea(v, origen) ? `{\\approx}${s.replace(/^-.*$/, "{$&}")}` : s;
+}
+
+export const listaMedidaALatex = (vs: readonly number[], origen: Origen = "medido"): string =>
+  vs.map((v) => medidaALatex(v, origen)).join(",\\ ");
+
+export const puntoMedidoALatex = (x: number, y: number, origen: Origen = "medido"): string =>
+  `${seRedondea(x, origen) || seRedondea(y, origen) ? "\\approx " : ""}${puntoALatex(x, y, origen)}`;
+
+export const intervaloMedidoALatex = (a: number, b: number): string => `${seRedondea(a, "medido") || seRedondea(b, "medido") ? "\\approx " : ""}${intervaloALatex(a, b)}`;
+
+/** `x = {≈}1.33` se lee `x ≈ 1.33`. */
+export const fundirAproximados = (linea: string): string => linea.replace(/= ?\{\\approx\}/g, "\\approx ");
+
 // ─────────────────────────────────────────────
 // Piezas compuestas, en LaTeX
 // ─────────────────────────────────────────────
@@ -213,7 +244,9 @@ export function puntoALatex(x: number, y: number, origen: Origen = "medido"): st
 
 /** Intervalo ABIERTO en LaTeX, con ∞ donde toca: `\left(-\infty,\ -1\right)`. */
 export function intervaloALatex(a: number, b: number, origen: Origen = "medido"): string {
-  return `\\left(${numeroALatex(a, origen)},\\ ${numeroALatex(b, origen)}\\right)`;
+  const fin = `${b === Infinity ? "+" : ""}${numeroALatex(b, origen)}`;
+  // Tras `\ `, TeX separa el signo como si fuera una resta.
+  return `\\left(${numeroALatex(a, origen)},\\ ${/^[+-]/.test(fin) ? `{${fin}}` : fin}\\right)`;
 }
 
 /** Varios números como UN fragmento matemático: `\frac{\pi}{4},\ \frac{3\pi}{4}`.
@@ -223,3 +256,11 @@ export function intervaloALatex(a: number, b: number, origen: Origen = "medido")
 export function listaALatex(vs: readonly number[], origen: Origen = "medido"): string {
   return vs.map((v) => numeroALatex(v, origen)).join(",\\ ");
 }
+
+/** `(1, −2)` para rotular un punto sobre el plano. */
+export const puntoATexto = (x: number, y: number): string =>
+  `(${numeroATexto(x)}, ${numeroATexto(y)})`.replace(/-/g, "−");
+
+/** `= 2` si el número tiene forma cerrada y `≈ 1.333` si solo se enseña su decimal. */
+export const valorATexto = (v: number): string =>
+  `${formaDe(v).tipo === "decimal" ? "≈" : "="} ${numeroATexto(v)}`;

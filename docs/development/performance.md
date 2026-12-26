@@ -165,6 +165,26 @@ a community plugin ships only `main.js`. Making the literal lazy (inside a funct
 saves nothing, since the parser still scans it. The remaining few milliseconds come
 from the new code in `src/CAS` and the translations.
 
+## Engine pulled into activation by the translations, 2026-12-25
+
+`src/i18n` imported `MOTIVOS_DIVERGENCIA` from `engine/analysis/areaBajoRama.ts`. That
+static import reached the whole symbolic engine and mathjs, so activation evaluated
+them and the `import()` in `main.ts` deferred nothing. The table now lives in
+`engine/analysis/motivosDivergencia.ts`, which imports nothing, and each language is
+built the first time it is used. Modules evaluated on activation went from 1219 to 32.
+
+Same environment as above, median of six interleaved cold launches per bundle:
+
+| Measurement | Before | After |
+|---|---:|---:|
+| Plugin activation, no LMath block open | ~318 ms | ~182 ms |
+| First block rendered (includes loading the engine) | ~464 ms | ~586 ms |
+
+Most of the saving moves to the first block. A vault that opens no LMath block at
+start-up keeps all of it. What remains of activation is mostly V8 compiling the
+5.9 MB file. `tests/tooling.test.cjs` walks the static imports of `main.ts` and fails if
+they reach `node_modules` or any engine folder again.
+
 ## Open/close cycles against 2.0.1, 2026-12-15
 
 Same environment, with a viewport 9000 px tall so that every block mounts. A note with

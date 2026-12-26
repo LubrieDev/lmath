@@ -10,8 +10,5 @@ alAbrir: () => void;
 registrar: (cerrar: () => void) => void;
 }
 
-/**
- * Una fila del panel ⓘ de `_trig`. El tercer elemento la separa de la anterior con un filete:
- * marca el cierre de la lista (la identidad pitagórica tras las seis razones), no un título.
- */
-export type FilaInfo = readonly [etiqueta: string, valor: string, separada?: boolean];
+/** Una fila de texto del panel ⓘ de `_vector`. */
+export type FilaInfo = readonly [etiqueta: string, valor: string];

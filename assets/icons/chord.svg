@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Chord</title>
+  <path d="M5.7,12A8.3,8.3 0 1,0 22.3,12A8.3,8.3 0 1,0 5.7,12Z"/>
+  <path d="M5.88,13.73L17.9,4.67"/>
+  <path fill="currentColor" d="M4.88,13.73A1,1 0 1,0 6.88,13.73A1,1 0 1,0 4.88,13.73Z M16.9,4.67A1,1 0 1,0 18.9,4.67A1,1 0 1,0 16.9,4.67Z"/>
+</svg>

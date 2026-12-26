@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Quadric surface</title>
+  <path d="M6.5,5.8A7.5,2.4 0 1,0 21.5,5.8A7.5,2.4 0 1,0 6.5,5.8Z"/>
+  <path d="M6.5,18.2A7.5,2.4 0 1,0 21.5,18.2A7.5,2.4 0 1,0 6.5,18.2Z"/>
+  <path d="M6.5,5.8C10.6,9.4 10.6,14.6 6.5,18.2 M21.5,5.8C17.4,9.4 17.4,14.6 21.5,18.2"/>
+</svg>

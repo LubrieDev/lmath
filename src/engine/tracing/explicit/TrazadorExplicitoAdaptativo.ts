@@ -17,6 +17,7 @@ import type {
 import { analizarFrecuencia, envolvente } from "./envolventeAltaFrecuencia";
 import { crearViewport } from "../../scene/viewport-utils";
 import { buscarExtremoMuestreado, type AnclaExtremo } from "./extremosMuestreados";
+import { sinRedondeoEnHuecos } from "./huecos";
 
 // PRESUPUESTO DE REFINADO, en vértices por COLUMNA DE PÍXEL.
 //
@@ -31,6 +32,10 @@ import { buscarExtremoMuestreado, type AnclaExtremo } from "./extremosMuestreado
 // (`tan(x²)` a semiY=300), así que ninguna curva normal la alcanza. Al agotarse el trazado no se
 // corta: deja de SUBDIVIDIR y sigue con el muestreo base, ya acotado por MUESTRAS.
 const VERTICES_POR_COLUMNA_MAX = 2048;
+
+// Cuando la vista se parte en tramos, cada uno recibe la parte de las muestras que le toca por su
+// ancho. Sin repartir, cien tiras de dos píxeles gastaban cien veces las muestras de una vista entera.
+const MUESTRAS_MIN_TRAMO = 32;
 
 export class TrazadorExplicitoAdaptativo implements TrazadorExplicito {
   /**
@@ -63,7 +68,7 @@ export class TrazadorExplicitoAdaptativo implements TrazadorExplicito {
       if (!(tr.b > tr.a)) continue;
       const anchoPx = Math.max(1, (viewport.anchoPx * (tr.b - tr.a)) / anchoTotal);
       const sub = crearViewport([tr.a, tr.b], viewport.domY, anchoPx, viewport.altoPx, viewport.dpr);
-      const r = this.trazarIntervalo(f, objetoId, sub, tolerancia);
+      const r = this.trazarIntervalo(f, objetoId, sub, tolerancia, (tr.b - tr.a) / anchoTotal);
       for (const rama of r.ramas) ramas.push(rama);
       for (const a of r.asintotas) asintotas.push(a);
     }
@@ -79,11 +84,12 @@ export class TrazadorExplicitoAdaptativo implements TrazadorExplicito {
     f: FuncionReal,
     objetoId: string,
     viewport: Viewport,
-    tolerancia: Tolerancia
+    tolerancia: Tolerancia,
+    parteDeLaVista = 1
   ): ResultadoTrazadoExplicito {
     // ── Adaptación de E/S a los contratos del motor ──────────────────────────
-    const evalX = (x: number): number => f.eval(x);
     const domX = viewport.domX;
+    const evalX = sinRedondeoEnHuecos(f, domX, viewport.anchoPx);
     const domY = viewport.domY;
     const H = viewport.altoPx; // alto del lienzo en px (mide el salto en pantalla)
     // Gesto en curso = menos muestras y refinado; pasada final = máxima calidad.
@@ -92,9 +98,13 @@ export class TrazadorExplicitoAdaptativo implements TrazadorExplicito {
     // ── Núcleo adaptativo ─────────────────────────────────────────────────
     // Densidad ligada a píxeles: muestras-por-ancho acotadas, así la densidad por
     // píxel se mantiene a cualquier zoom.
+    const repartir = (minimo: number, maximo: number, porUnidad: number): number => {
+      const enLaVista = Math.min(maximo, Math.max(minimo, Math.floor(((domX[1] - domX[0]) / parteDeLaVista) * porUnidad)));
+      return Math.max(MUESTRAS_MIN_TRAMO, Math.ceil(enLaVista * parteDeLaVista));
+    };
     const MUESTRAS = interactivo
-      ? Math.min(2000, Math.max(1000, Math.floor((domX[1] - domX[0]) * 20)))
-      : Math.min(8000, Math.max(2000, Math.floor((domX[1] - domX[0]) * 50)));
+      ? repartir(1000, 2000, 20)
+      : repartir(2000, 8000, 50);
     const dx = (domX[1] - domX[0]) / MUESTRAS;
     const SALTO_PX_MAX = 8; // salto en Y (px) a partir del cual se refina
     const PROF_MAX = interactivo ? 12 : 18;
@@ -128,7 +138,8 @@ export class TrazadorExplicitoAdaptativo implements TrazadorExplicito {
     let segmento: number[] = [];
 
     const flush = () => {
-      if (segmento.length >= 4) polilineas.push(segmento);
+      // Sin anchura es un valor aislado que cayó en un nodo, como x^x en x = −3 al borde de la vista.
+      if (segmento.length >= 4 && segmento[segmento.length - 2] > segmento[0]) polilineas.push(segmento);
       segmento = [];
     };
     // Emite un punto. Los valores FINITOS se emiten REALES (sin recortar a la

@@ -8,6 +8,7 @@
 // ENSAMBLADO de ecuaciones, que se quedó en `algebra/latex.ts`.
 
 import { opNodo, constNodo, simboloNodo, funcNodo, valorConstanteFactor, type Nodo } from "../formato";
+import { FUNCIONES_TRIG } from "../constantes";
 import { CENTINELAS_SIGNO } from "../../engine/parsing/dobleSigno";
 import { desdeDecimal } from "../../math/racional";
 import { analizarDecimal, exponenteRacional, radicalDecimalViable, radicalLegible } from "../potenciaRacional";
@@ -93,6 +94,15 @@ export function pelar(n: Nodo): Nodo {
   let r = n;
   while (r.type === "ParenthesisNode") r = r.content;
   return r;
+}
+
+export const esCircular = (nombre: string): boolean => (FUNCIONES_TRIG as readonly string[]).includes(nombre);
+const esNumero = (n: Nodo): boolean => n.type === "ConstantNode" || (n.op === "-" && n.args.length === 1 && esNumero(pelar(n.args[0])));
+/** El número suelto `n` de `sin(n)` o `sin(n*1)`: escrito sin unidad se leería en grados. */
+export function numeroEnRadianes(arg: Nodo): Nodo | null {
+  const m = pelar(arg), n = m.op === "*" && m.args.length === 2 && String(m.args[1].value) === "1" ? pelar(m.args[0]) : m;
+  if (n.type === "ConstantNode" && Number(n.value) === 0) return null;
+  return esNumero(n) || (n.op === "/" && n.args.length === 2 && n.args.every((x: Nodo) => esNumero(pelar(x)))) ? n : null;
 }
 
 // La política compartida de potenciaRacional decide si la fracción reducida
@@ -270,7 +280,9 @@ function manejadorFuncionesTex(node: Nodo, options: object): string | undefined 
     return `\\left(${node.args[0].toTex(options)}\\right)`;
 
   // Argumento de una función trig: `\sin x` (átomo) o `\sin\left(x+1\right)` (compuesto).
-  const argFuncion = (arg: Nodo, nombreTex: string): string => {
+  const argFuncion = (arg: Nodo, nombreTex: string, nombre: string): string => {
+    const radianes = esCircular(nombre) ? numeroEnRadianes(arg) : null;
+    if (radianes) return `${nombreTex}\\left(${radianes.toTex(options).trim()}\\,\\mathrm{rad}\\right)`;
     // Un paréntesis EXPLÍCITO alrededor de un átomo es redundante: lo pone el despeje al
     // componer sus strings (`e^y=x` ⇒ `log((x))`), no el usuario. Se pela para que la
     // atomicidad se juzgue sobre el contenido y salga `\ln x`, como en el resto del panel,
@@ -299,7 +311,7 @@ function manejadorFuncionesTex(node: Nodo, options: object): string | undefined 
       : nombre === "log" && node.args.length === 2 ? node.args[1].toTex(options).trim()
       : undefined;
     if (base !== undefined)
-      return argFuncion(node.args[0], base === "e" ? "\\ln" : `\\log_{${base}}`);
+      return argFuncion(node.args[0], base === "e" ? "\\ln" : `\\log_{${base}}`, nombre);
   }
 
   // Centinela del ± del despeje (solver/despejar.ts): `pm(u)` → `\pm <u>`. Una raíz o una
@@ -378,7 +390,7 @@ function manejadorFuncionesTex(node: Nodo, options: object): string | undefined 
         : `\\left${delim[0]}{${argTex}}\\right${delim[1]}`;
     }
     const nombreTex = NOMBRE_FUNCION_TEX[node.fn?.name];
-    if (nombreTex) return argFuncion(node.args[0], nombreTex);
+    if (nombreTex) return argFuncion(node.args[0], nombreTex, node.fn.name);
   }
   // Potencia de función: (trig(arg))^n → `\trig^{n}(arg)`. La base suele venir envuelta
   // en un ParenthesisNode (`(tan(x))^2`); se desenvuelve para llegar al FunctionNode.
@@ -403,7 +415,7 @@ function manejadorFuncionesTex(node: Nodo, options: object): string | undefined 
     const radical = radicalDeExponente(base, exp, options);
     if (radical) return radical;
     if (nombreTex && valorExp !== null && valorExp >= 0)
-      return argFuncion(b.args[0], `${nombreTex}^{${exp.toTex(options)}}`);
+      return argFuncion(b.args[0], `${nombreTex}^{${exp.toTex(options)}}`, b.fn.name);
     if (nombreTex || logConBase)
       return `\\left(${b.toTex(options)}\\right)^{${exp.toTex(options)}}`;
   }
@@ -441,8 +453,12 @@ export function opcionesTexExactas(arbol: Nodo): typeof OPCIONES_TEX {
 }
 
 /** Elimina artefactos de espaciado que mathjs introduce en el LaTeX generado. */
+const EXPONENCIAL = /(?<![\d.])(\d+)(?:\.(\d+))?\s*\\cdot\s*10\^\{\+(\d+)\}/g;
 export function limpiarTex(tex: string): string {
-  let resultado = embellecerInversasLatex(tex);
+  let resultado = embellecerInversasLatex(tex).replace(EXPONENCIAL, (_, entera: string, decimales: string | undefined, cifras: string) => {
+    const n = Number(cifras), d = decimales ?? "";
+    return n <= 15 && d.length <= n ? entera + d.padEnd(n, "0") : `${entera}${d && `.${d}`}\\cdot 10^{${n}}`;
+  });
   // Una VARIABLE de una sola letra se pinta en cursiva, como manda la tipografía matemática.
   // mathjs pinta con `\mathrm{}` (fuente recta, la de las UNIDADES) los símbolos cuyo nombre
   // coincide con una unidad suya: la `t` del parámetro paramétrico es la tonelada, así que

@@ -205,6 +205,22 @@ describe("Consolidación implícita (Etapa 5): familias y límites de muestreo",
 // 1–2 ramas explícitas con el sampler 1D (corta limpio los polos a cualquier zoom),
 // arreglando el bug de la continuación al alejar el zoom (cruzaba los polos y
 // conectaba cálices vecinos en ramas espurias de cientos de unidades en x).
+describe("Curvas que caen justo en los nodos de la rejilla", () => {
+  for (const ecuacion of ["x = 0", "x^3 = 0", "x(y^2+1) = 0"])
+    test(`${ecuacion} se ve con la vista centrada, a cualquier zoom`, () => {
+      const proveedor = crearProveedor(construirObjeto(ecuacion, "a"));
+      for (const m of [11, 22, 80]) {
+        const vp = crearViewport([-m, m], [-m * 0.6, m * 0.6], 533, 339, 1);
+        assert(proveedor.geometria(vp, TOL_FINAL).ramas.length > 0, `desaparece con x en ±${m}`);
+      }
+    });
+  test("xy = 0 dibuja los dos ejes", () => {
+    const g = crearProveedor(construirObjeto("xy = 0", "a")).geometria(crearViewport([-11, 11], [-7, 7], 533, 339, 1), TOL_FINAL);
+    const alcance = (k: number) => Math.max(...g.ramas.flatMap((r) => [...r.puntos].filter((_, i) => i % 2 === k)));
+    assert(alcance(0) > 10 && alcance(1) > 6, `x hasta ${alcance(0)}, y hasta ${alcance(1)}`);
+  });
+});
+
 describe("Implícitas separables con polos (Etapa 7)", () => {
   const ce2 = (f: (x: number, y: number) => number): CampoEscalar => ({ eval: f });
 

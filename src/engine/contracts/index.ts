@@ -8,7 +8,7 @@
 // Barril de re-exportación para que el resto del código importe desde
 // "motor/contracts" en vez de archivos sueltos.
 
-export type { Punto, Polilinea, CalidadRama, Rama, Asintota, PuntoNotable, Geometria } from "./geometria";
+export type { Punto, Polilinea, CalidadRama, Rama, Asintota, PuntoNotable, PuntoSuelto, Geometria } from "./geometria";
 export type { Viewport, LimitesVista, Tolerancia } from "./viewport";
 export type { CampoEscalar, FuncionReal, Parametrizacion } from "./oraculos";
 export type {

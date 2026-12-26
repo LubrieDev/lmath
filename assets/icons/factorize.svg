@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Factorize</title>
+  <path d="M7,4.5Q3,12 7,19.5 M10.7,4.5Q14.7,12 10.7,19.5"/>
+  <path d="M17.3,4.5Q13.3,12 17.3,19.5 M21,4.5Q25,12 21,19.5"/>
+  <path fill="currentColor" d="M7.85,12A1,1 0 1,0 9.85,12A1,1 0 1,0 7.85,12Z M18.15,12A1,1 0 1,0 20.15,12A1,1 0 1,0 18.15,12Z"/>
+</svg>

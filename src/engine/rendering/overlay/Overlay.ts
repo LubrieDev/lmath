@@ -41,9 +41,13 @@ export function generarTicks(min: number, max: number, maxTicks = 10): number[] 
   return ticksConPaso(min, max, pasoBonito(rango, maxTicks), 4 * maxTicks);
 }
 
+/** Con los ejes a escalas más distintas que esto, un paso común amontona las etiquetas de uno. */
+const DEFORMACION_MAXIMA = 1.5;
+const ANCHO_ETIQUETA = 45;
+
 /**
- * Ticks de rejilla con CELDAS CUADRADAS. La cámara mantiene la escala px/unidad
- * IDÉNTICA en ambos ejes (domX se deriva de domY·aspecto en redimensionar), así que
+ * Ticks de rejilla con CELDAS CUADRADAS. Salvo con límites propios, la cámara mantiene la
+ * escala px/unidad IDÉNTICA en ambos ejes (domX se deriva de domY·aspecto en redimensionar), así que
  * basta con usar EL MISMO paso de mundo en X e Y para que cada celda mida lo mismo en
  * píxeles: mismo paso · misma escala ⇒ mismo lado en px. NO toca los dominios.
  *
@@ -59,6 +63,13 @@ export function generarTicksCuadrados(
   const rangoX = vp.domX[1] - vp.domX[0];
   const rangoY = vp.domY[1] - vp.domY[0];
   if (!(rangoX > 0) || !(rangoY > 0)) return { x: [], y: [] };
+  const deformacion = (vp.anchoPx / rangoX) / (vp.altoPx / rangoY);
+  if (deformacion > DEFORMACION_MAXIMA || deformacion < 1 / DEFORMACION_MAXIMA) {
+    return {
+      x: generarTicks(vp.domX[0], vp.domX[1], Math.max(2, Math.floor(vp.anchoPx / ANCHO_ETIQUETA))),
+      y: generarTicks(vp.domY[0], vp.domY[1], maxTicks),
+    };
+  }
   const rangoMin = Math.min(rangoX, rangoY);
   const paso = pasoBonito(rangoMin, maxTicks);
   // El eje largo necesita hasta (rangoMax/rangoMin) veces más líneas que el corto; el
@@ -76,6 +87,12 @@ export function formatearNumero(n: number): string {
   if (Math.abs(n) < 1e-9) return "0";
   if (Math.abs(n) >= 1000 || (Math.abs(n) < 0.01 && n !== 0)) return n.toExponential(1);
   return parseFloat(n.toPrecision(4)).toString();
+}
+
+/** Las etiquetas de un eje. Hasta cien mil, el número entero ocupa menos que su exponencial. */
+export function etiquetasEje(valores: readonly number[]): string[] {
+  const cortas = valores.map((v) => Math.abs(v) >= 1000 && Math.abs(v) < 1e5 ? String(Number(v.toPrecision(7))) : formatearNumero(v));
+  return new Set(cortas).size === cortas.length ? cortas : valores.map((v) => String(Number(v.toPrecision(10))));
 }
 
 /** Ambos: el paso numérico o de π más próximo al espaciado ideal del zoom.
@@ -118,7 +135,8 @@ export function generarMarcasAmbos(vp: Viewport) {
 export class Overlay {
   constructor(
     private readonly ctx: CanvasRenderingContext2D,
-    private readonly unidades: UnidadesEjes = UNIDADES_EJES_NUMERICAS
+    private readonly unidades: UnidadesEjes = UNIDADES_EJES_NUMERICAS,
+    private readonly capas: { readonly ejes: boolean; readonly rejilla: boolean } = { ejes: true, rejilla: true }
   ) {}
 
   /** Pinta el fondo + grid + ejes + ticks + etiquetas para este viewport. */
@@ -137,22 +155,24 @@ export class Overlay {
     const enPi = adaptativas ? adaptativas.unidad === "pi" : this.unidades.unidadEjes === "pi";
     const numericos = enPi || adaptativas ? { x: [], y: [] } : generarTicksCuadrados(vp);
     const { x: marcasX, y: marcasY } = adaptativas ?? (enPi ? generarMarcasPiCuadradas(vp) : {
-      x: numericos.x.map((valor) => ({ valor, etiqueta: formatearNumero(valor) })),
-      y: numericos.y.map((valor) => ({ valor, etiqueta: formatearNumero(valor) })),
+      x: etiquetasEje(numericos.x).map((etiqueta, i) => ({ valor: numericos.x[i], etiqueta })),
+      y: etiquetasEje(numericos.y).map((etiqueta, i) => ({ valor: numericos.y[i], etiqueta })),
     });
     const pal = paletaPlano();
 
     // Rejilla tenue.
     ctx.strokeStyle = pal.rejilla;
     ctx.lineWidth = 0.5;
-    for (const { valor: x } of marcasX) {
+    if (this.capas.rejilla) for (const { valor: x } of marcasX) {
       const px = aPantallaX(vp, x);
       ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, H); ctx.stroke();
     }
-    for (const { valor: y } of marcasY) {
+    if (this.capas.rejilla) for (const { valor: y } of marcasY) {
       const py = aPantallaY(vp, y);
       ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(W, py); ctx.stroke();
     }
+
+    if (!this.capas.ejes) return;
 
     // Ejes principales.
     ctx.strokeStyle = pal.eje;
@@ -186,7 +206,7 @@ export class Overlay {
         if (px - mitad < Math.max(2, finEtiquetaX + 8) || px + mitad > W - 2) continue;
         finEtiquetaX = px + mitad;
       }
-      ctx.fillText(etiqueta, px, ceroY + 5);
+      ctx.fillText(etiqueta, px, Math.min(ceroY + 5, H - 13));
     }
 
     ctx.textAlign = "right";
@@ -198,9 +218,7 @@ export class Overlay {
       ctx.strokeStyle = pal.marca; ctx.lineWidth = 0.75;
       ctx.beginPath(); ctx.moveTo(ceroX - 3, py); ctx.lineTo(ceroX + 3, py); ctx.stroke();
       ctx.fillStyle = pal.etiqueta;
-      const etiquetaX = enPi || adaptativas
-        ? Math.min(W - 2, Math.max(ceroX - 6, ctx.measureText(etiqueta).width + 2))
-        : ceroX - 6;
+      const etiquetaX = Math.min(W - 2, Math.max(ceroX - 6, ctx.measureText(etiqueta).width + 2));
       ctx.fillText(etiqueta, etiquetaX, py);
     }
   }

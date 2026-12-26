@@ -1,35 +1,40 @@
-// Registra la familia "Lora" para el texto de la interfaz; se aplica en styles.css, acotada a
-// `.lmath-grafica`. Los `.ttf` van incrustados como data URI (loader `dataurl` de esbuild), así
-// que la release es solo main.js, manifest.json y styles.css, sin `getResourcePath`.
+// Registra las tres familias Fluvent; styles.css decide dónde va cada una. Van incrustadas como
+// data URI (loader `dataurl` de esbuild), así que la release es solo main.js, manifest.json y
+// styles.css, sin `getResourcePath`.
 
-import type { Plugin } from "obsidian";
+import sansUri from "../../assets/fonts/Fluvent/FluventSansSerif-Variable.woff2";
+import serifUri from "../../assets/fonts/Fluvent/FluventSerif-Variable.woff2";
+import monoUri from "../../assets/fonts/Fluvent/FluventMono-Variable.woff2";
 
-import loraNormalUri from "../../assets/fonts/Lora/Lora-VariableFont_wght.ttf";
-import loraItalicUri from "../../assets/fonts/Lora/Lora-Italic-VariableFont_wght.ttf";
+const FAMILIAS = [["Fluvent Sans Serif", sansUri], ["Fluvent Serif", serifUri], ["Fluvent Mono", monoUri]] as const;
 
-// Un solo archivo variable cubre los pesos 400–700 que usa la UI.
-const CARAS: ReadonlyArray<{ uri: string; estilo: "normal" | "italic" }> = [
-  { uri: loraNormalUri, estilo: "normal" },
-  { uri: loraItalicUri, estilo: "italic" },
-];
+/** Una imagen SVG no ve las fuentes del documento: lleva la suya dentro. */
+export const URI_FLUVENT = sansUri;
 
-/**
- * Registra "Lora" una vez por documento: reactivar el plugin no duplica las caras. Falla en
- * silencio por cara y la UI cae al resto del stack CSS. `_plugin` ya no se usa; se conserva por
- * compatibilidad de la API.
- */
-export async function registrarFuenteLora(_plugin?: Plugin): Promise<void> {
-  let yaEsta = false;
-  document.fonts.forEach((f) => { if (f.family === "Lora") yaEsta = true; });
-  if (yaEsta) return;
+export function retirarFuentesFluvent(doc: Document): void {
+  const nuestras = [...doc.fonts].filter((f) => FAMILIAS.some(([familia]) => f.family.replace(/["']/g, "") === familia));
+  for (const cara of nuestras) doc.fonts.delete(cara);
+}
 
-  for (const { uri, estilo } of CARAS) {
-    try {
-      const cara = new FontFace("Lora", `url("${uri}")`, { weight: "400 700", style: estilo });
-      await cara.load();
-      document.fonts.add(cara);
-    } catch (e) {
-      console.warn("LMath: no se pudo cargar la fuente Lora", estilo, e);
-    }
+/** Cada ventana de Obsidian es un documento con sus propias fuentes. Las previas se retiran: al
+ *  actualizar el plugin sin reiniciar quedarían las de la versión anterior. El navegador carga cada
+ *  una cuando un texto la pide; si falla, la interfaz cae al resto de la pila CSS. */
+export function registrarFuentesFluvent(doc: Document): void {
+  retirarFuentesFluvent(doc);
+  const Cara = (doc.defaultView as (Window & typeof globalThis) | null)?.FontFace ?? FontFace;
+  for (const [familia, uri] of FAMILIAS) doc.fonts.add(new Cara(familia, `url("${uri}")`, { weight: "400 700" }));
+}
+
+/** Para un documento que no avisa al abrirse, como el de la ventana de ajustes. */
+export function asegurarFuentesFluvent(doc: Document): void {
+  if (![...doc.fonts].some((f) => f.family.replace(/["']/g, "") === FAMILIAS[0][0])) registrarFuentesFluvent(doc);
+}
+
+/** El lienzo no se rehace solo cuando llega una letra, así que la suya se espera antes de pintar. */
+export async function cargarFuenteDelLienzo(doc: Document): Promise<void> {
+  try {
+    await doc.fonts.load(`12px "${FAMILIAS[0][0]}"`);
+  } catch (e) {
+    console.warn("LMath: no se pudo cargar la fuente Fluvent", e);
   }
 }

@@ -299,4 +299,4 @@ validation, packaging, publication and download checks.
 ---
 
 By contributing you agree that your contributions are licensed under the
-[MIT License](LICENSE).
+[GNU General Public License, version 3](LICENSE).

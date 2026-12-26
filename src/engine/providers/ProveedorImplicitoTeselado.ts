@@ -109,7 +109,7 @@ export class ProveedorImplicitoTeselado implements ProveedorGeometria {
         if (bb) base.push({ r: pieza, bb });
       }
     }
-    if (base.length === 0) return geometriaVacia();
+    if (base.length === 0) return this.respaldo.geometria(viewport, tolerancia);
 
     // Rango de copias por eje: las k tales que la CELDA trasladada toca la vista,
     // recorridas del centro hacia fuera (si un tope recorta, que caiga en la orilla).
@@ -149,10 +149,6 @@ export class ProveedorImplicitoTeselado implements ProveedorGeometria {
     }
     return { ramas, singularidades: [], puntosNotables: [], asintotas: [] };
   }
-}
-
-function geometriaVacia(): Geometria {
-  return { ramas: [], singularidades: [], puntosNotables: [], asintotas: [] };
 }
 
 /**

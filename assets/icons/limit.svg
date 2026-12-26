@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Limit</title>
+  <path d="M4.5,12.3C8,12.3 10.2,11.2 12,9.6 M16,6.8C17.8,5.2 20,4 23.5,4"/>
+  <path d="M11.6,8.2A2.4,2.4 0 1,0 16.4,8.2A2.4,2.4 0 1,0 11.6,8.2Z"/>
+  <path d="M5,18.5H11 M8.7,16.2L11,18.5L8.7,20.8 M23,18.5H17 M19.3,16.2L17,18.5L19.3,20.8"/>
+</svg>

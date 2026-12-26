@@ -1,5 +1,6 @@
 import {describe,test,assert,igual} from "../runner";
 import {calcularCASHost} from "../../src/host/cas/calcular";
+import {PLAZO_WORKER_HOST_MS} from "../../src/host/cas/plazo";
 import {lineasResumen} from "../../src/host/analysis/lineasAnalisis";
 import {analizarFuncion,tieneTrigonometria} from "../../src/solver/analisis";
 import {compilarFuncion,normalizarEntrada} from "../../src/CAS/api-legado";
@@ -10,7 +11,7 @@ import {resolverRaicesTexto,reducirCerosElementales,verificarCerosElementales,le
   evaluarConstanteRacionalTexto,type PresentacionRaicesReales} from "../../src/CAS/api";
 import {azar,fraccion,sumar,multiplicar,type Fraccion} from "../referencia/generador-simbolico";
 const o={reloj:()=>0},normal=(s:string)=>insertarProductoImplicito(normalizarEntrada(s));
-function vista(s:string):PresentacionRaicesReales{const r=calcularCASHost({tipo:"raices-panel",source:normal(s)},2000,o);assert(r.estado==="terminado"&&r.tipo==="raices-panel","raíces calculadas: "+JSON.stringify(r));if(r.estado!=="terminado"||r.tipo!=="raices-panel")throw Error("sin raíces");return r.vista;}
+function vista(s:string):PresentacionRaicesReales{const r=calcularCASHost({tipo:"raices-panel",source:normal(s)},PLAZO_WORKER_HOST_MS,o);assert(r.estado==="terminado"&&r.tipo==="raices-panel","raíces calculadas: "+JSON.stringify(r));if(r.estado!=="terminado"||r.tipo!=="raices-panel")throw Error("sin raíces");return r.vista;}
 function analisis(s:string){const ramas=expandirDobleSigno(normal(s)),fs=ramas.map(e=>compilarFuncion(e,"x")),as=fs.map(f=>analizarFuncion(x=>{const v=f(x);return typeof v==="number"?v:NaN;}));return{a:{raices:as.flatMap(a=>a.raices),vertices:as.flatMap(a=>a.vertices),intervalosRaiz:as.flatMap(a=>a.intervalosRaiz)},y:Number(fs[0](0))};}
 function lineas(s:string,v=vista(s)){fijarIdioma("es");const {a,y}=analisis(s);return lineasResumen(a,y,tieneTrigonometria(normal(s)),false,v);}
 const operativo=/certificar|sin certificar|Comprobando|quedan regiones|Calculando|superó su límite|precisión necesaria/;

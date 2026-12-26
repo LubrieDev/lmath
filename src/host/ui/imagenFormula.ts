@@ -1,18 +1,16 @@
-// La fórmula dentro del PNG exportado: el PNG sale del lienzo y la fórmula es HTML del panel, así
-// que se compone una franja encima del plano (encima para no tapar curvas).
+// Las fórmulas y los rótulos dentro del PNG exportado: el plano sale del lienzo, pero lo escrito con
+// MathJax es HTML.
 //
 // MathJax compone en HTML+CSS, que un lienzo no dibuja: se mete en un SVG (`foreignObject`) con
 // sus reglas y fuentes DENTRO —un SVG cargado como imagen no ve el documento ni pide ficheros—.
 
 import { finishRenderMath, loadMathJax, renderMath } from "obsidian";
+import { URI_FLUVENT } from "../fuentes";
+import { conLimitesDebajo } from "./limitesDebajo";
 
-/** Cuerpo de la fórmula y márgenes de la franja, en píxeles de pantalla. */
-const CUERPO_PX = 18;
-const MARGEN_PX = 12;
-const HUECO_PX = 8;
 const ESPERA_FUENTES_MS = 60;
 
-interface Dibujo {
+export interface Dibujo {
   readonly imagen: HTMLImageElement;
   readonly ancho: number;
   readonly alto: number;
@@ -89,81 +87,54 @@ async function asentar(imagen: HTMLImageElement, ancho: number, alto: number): P
   }
 }
 
+async function comoImagen(html: string, css: string, ancho: number, alto: number, escala: number): Promise<HTMLImageElement> {
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${ancho * escala}" height="${alto * escala}" ` +
+    `viewBox="0 0 ${ancho} ${alto}"><foreignObject width="${ancho}" height="${alto}">` +
+    `<div xmlns="http://www.w3.org/1999/xhtml"><style><![CDATA[${css}]]></style>${html}</div></foreignObject></svg>`;
+  const imagen = new Image();
+  // `data:` y no `blob:`: con un blob, Chromium da el lienzo por contaminado y no deja leerlo.
+  imagen.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  await imagen.decode();
+  await asentar(imagen, ancho, alto);
+  return imagen;
+}
+
 /** Una fórmula como imagen, nítida a `escala` píxeles por píxel de pantalla. */
-async function dibujar(doc: Document, latex: string, color: string, escala: number): Promise<Dibujo> {
+export async function dibujarFormula(doc: Document, latex: string, color: string, cuerpo: number, escala: number): Promise<Dibujo> {
+  await loadMathJax();
   const caja = doc.body.createDiv();
   caja.setCssStyles({
     position: "fixed", left: "-100000px", top: "0", width: "max-content",
-    fontSize: `${CUERPO_PX}px`, lineHeight: "normal", color,
+    fontSize: `${cuerpo}px`, lineHeight: "normal", color,
   });
   try {
-    const nodo = renderMath(latex, true);
+    const nodo = renderMath(conLimitesDebajo(latex), true);
     caja.appendChild(nodo);
     await finishRenderMath();
-    nodo.setCssStyles({ margin: "0", padding: "4px" });
+    nodo.setCssStyles({ margin: "0", padding: "2px 0" });
     // El primer repaso del layout es el que pide las fuentes; después se mide de verdad.
     nodo.getBoundingClientRect();
     await doc.fonts.ready;
-    const medida = caja.getBoundingClientRect();
-    const ancho = Math.ceil(medida.width);
-    const alto = Math.ceil(medida.height);
-    const css = await hojaDe(doc, nodo);
-    const html = new XMLSerializer().serializeToString(nodo);
-    const svg =
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${ancho * escala}" height="${alto * escala}" ` +
-      `viewBox="0 0 ${ancho} ${alto}"><foreignObject width="${ancho}" height="${alto}">` +
-      `<div xmlns="http://www.w3.org/1999/xhtml" style="font-size:${CUERPO_PX}px;line-height:normal;color:${color}">` +
-      `<style><![CDATA[${css}]]></style>${html}</div></foreignObject></svg>`;
-    const imagen = new Image();
-    // `data:` y no `blob:`: con un blob, Chromium da el lienzo por contaminado y no deja leerlo.
-    imagen.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-    await imagen.decode();
-    await asentar(imagen, ancho, alto);
-    return { imagen, ancho, alto };
+    const medida = caja.getBoundingClientRect(), ancho = Math.ceil(medida.width), alto = Math.ceil(medida.height);
+    const html = `<div style="font-size:${cuerpo}px;line-height:normal;color:${color}">${new XMLSerializer().serializeToString(nodo)}</div>`;
+    return { imagen: await comoImagen(html, await hojaDe(doc, nodo), ancho, alto, escala), ancho, alto };
   } finally {
     caja.remove();
   }
 }
 
-/**
- * Devuelve `plano` con las `formulas` en una franja superior, del mismo fondo. Una fórmula más
- * ancha que el plano se encoge hasta caber.
- */
-export async function anteponerFormulas(
-  plano: HTMLCanvasElement,
-  entrada: readonly string[],
-  estilo: { readonly doc: Document; readonly fondo: string; readonly color: string; readonly escala: number },
-): Promise<HTMLCanvasElement> {
-  const formulas = entrada.filter((f) => f.trim());
-  if (!formulas.length) return plano;
-  const { doc, fondo, color, escala } = estilo;
-  await loadMathJax();
-  const dibujos: Dibujo[] = [];
-  for (const latex of formulas) dibujos.push(await dibujar(doc, latex, color, escala));
+/** Un rótulo del plano tal como estaba al retratarlo: su HTML y dónde tenía el centro. */
+export interface RotuloRetratado { readonly html: string; readonly nodo: HTMLElement; readonly x: number; readonly y: number; readonly color: string; readonly cuerpo: string }
 
-  const sitio = plano.width / escala - 2 * MARGEN_PX;
-  const medidas = dibujos.map((d) => {
-    const factor = Math.min(1, sitio / d.ancho);
-    return { ancho: d.ancho * factor * escala, alto: d.alto * factor * escala };
-  });
-  const franja = Math.ceil(
-    medidas.reduce((suma, m) => suma + m.alto, 0) +
-    (2 * MARGEN_PX + HUECO_PX * (medidas.length - 1)) * escala);
-
-  const salida = createEl("canvas");
-  salida.width = plano.width;
-  salida.height = plano.height + franja;
-  const ctx = salida.getContext("2d")!;
-  ctx.fillStyle = fondo;
-  ctx.fillRect(0, 0, salida.width, salida.height);
-  let y = MARGEN_PX * escala;
-  dibujos.forEach((d, i) => {
-    const { ancho, alto } = medidas[i];
-    ctx.drawImage(d.imagen, (salida.width - ancho) / 2, y, ancho, alto);
-    y += alto + HUECO_PX * escala;
-  });
-  ctx.drawImage(plano, 0, franja);
-  // Si el motor diera el lienzo por contaminado, que falle AQUÍ y no al convertirlo en PNG.
-  ctx.getImageData(0, 0, 1, 1);
-  return salida;
+/** Todos los rótulos en una sola imagen del tamaño del plano. */
+export async function dibujarRotulos(doc: Document, rotulos: readonly RotuloRetratado[], ancho: number, alto: number, escala: number): Promise<HTMLImageElement | null> {
+  if (!rotulos.length) return null;
+  const hojas = await Promise.all(rotulos.map(({ nodo }) => hojaDe(doc, nodo)));
+  const css = [...new Set(hojas.flatMap((h) => h.split("\n")))].join("\n") +
+    `\n@font-face{font-family:"Fluvent Sans Serif";font-weight:400 700;src:url("${URI_FLUVENT}")}`;
+  const html = rotulos.map((r) =>
+    `<div style="position:absolute;left:${r.x}px;top:${r.y}px;transform:translate(-50%,-50%);white-space:nowrap;line-height:1;` +
+    `font-family:'Fluvent Sans Serif',sans-serif;font-size:${r.cuerpo};color:${r.color}">${r.html}</div>`).join("");
+  return comoImagen(`<div style="position:relative;width:${ancho}px;height:${alto}px">${html}</div>`, css, ancho, alto, escala);
 }

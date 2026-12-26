@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" height="48px" viewBox="0 -960 960 960" width="48px" fill="#e3e3e3"><path d="M555-200v-560h175v560H555Zm-325 0v-560h175v560H230Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Pause</title>
+  <path d="M9.2,4.5H11Q12,4.5 12,5.5V18.5Q12,19.5 11,19.5H9.2Q8.2,19.5 8.2,18.5V5.5Q8.2,4.5 9.2,4.5Z"/>
+  <path d="M17,4.5H18.8Q19.8,4.5 19.8,5.5V18.5Q19.8,19.5 18.8,19.5H17Q16,19.5 16,18.5V5.5Q16,4.5 17,4.5Z"/>
+</svg>

@@ -24,7 +24,9 @@ export function prepararPresentacionParametros(
   return {
     ecuaciones: nombres.size ? ecuaciones.map(e => renombrarParametros(e, parametros, nombres)) : ecuaciones,
     latex: (lineas: readonly string[], sistema = false): string => {
-      let tex = bloqueALatex(lineas, sistema);
+      // Sin la llave: diría que se resuelven juntas, y las curvas de `plot:` son independientes.
+      let tex = sistema || lineas.length < 2 ? bloqueALatex(lineas, sistema)
+        : `\\begin{array}{l}${lineas.map((l) => `\\displaystyle ${bloqueALatex([l])}`).join("\\\\[1.5ex]")}\\end{array}`;
       for (const [aliasTex, nombreTex] of restauraciones) tex = tex.split(aliasTex).join(nombreTex);
       return tex;
     },

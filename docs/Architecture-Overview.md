@@ -1,7 +1,7 @@
 # LMath — Architecture Overview
 
-**Technical guide for version 2.1.0.** This map describes one version and is meant to be
-edited along with the code; treat anything it says as true *of 2.1.0* and check it against the
+**Technical guide for version 3.0.0.** This map describes one version and is meant to be
+edited along with the code; treat anything it says as true *of 3.0.0* and check it against the
 paths it names. Companion to the
 [Technical Reference](TECHNICAL-REFERENCE.md),
 which has the detail.
@@ -41,13 +41,13 @@ general reader, structural normalizer and search are not the default pipeline.
 ## Pipeline
 
 The source tree groups responsibilities under `host/`, `engine/`, `algebra/` and
-`solver/`, alongside `math/`, `CAS/`, `trig/`, `vector/`, `i18n/` and `tools/`.
+`solver/`, alongside `math/`, `CAS/`, `trig/`, `vector/`, `espacio/`, `geometria/`, `complejos/`, `matrices/`, `sucesiones/`, `contorno/`, `diferenciales/`, `expresiones/`, `cuaderno/`, `i18n/` and `tools/`.
 `main.ts` remains at the repository root. See [the source map](SOURCE-MAP.md) for
 folder ownership and the dependencies retained during the CAS transition. The
 reorganization changes locations and removes the inactive rendering fallback;
 it does not switch mathematical algorithms or activate the replacement CAS reader.
 
-The four **graphing** blocks (`_graph`, `_system`, `_derivate`, `_integral`):
+The **graphing** blocks (`_graph`, `_system`, `_derivate`, `_integral`, `_limit`, `_sum`, `_taylor`):
 
 ```
 block source
@@ -63,9 +63,9 @@ block source
     │                                    └──────→ LaTeX          renderer + overlay
 ```
 
-`_trig` and `_vector` branch off at the first step and share none of it — no equation
-split, no `ObjetoMatematico`, no oracle and no provider. `_vector` reuses the camera
-and plane overlay; `_trig` has a fixed view. A unit circle is an `arc()` and a vector
+`_trig`, `_vector`, `_graph3d`, `_geo`, `_complex`, `_matrix`, `_sequence`, `_contour`, `_ode`, `_algebra`, `_algorithm` and `_tensor` branch off at the first step and share none of it — no equation
+split, no `ObjetoMatematico`, no oracle and no provider. `_vector`, `_geo`, `_complex`, `_matrix`, `_sequence`, `_contour` and `_ode` reuse the camera
+and plane overlay; `_trig` has a fixed view; `_algebra`, `_algorithm` and `_tensor` have no plane of their own; `_graph3d` has its own meshes, camera and WebGL renderer. A unit circle is an `arc()` and a vector
 is a segment:
 
 ```
@@ -131,6 +131,7 @@ Keep those symbolic helpers distinct from oracle-only numerical algorithms.
 | `algebra/simplificar.ts` | Simplify, gated by a numeric equivalence check including non-finiteness. |
 | `solver/despejar.ts`<br>`solver/despeje/`<br>`solver/despejeInverso.ts` | Solve for `y`: layer inversion, denominator clearing, affine-by-evaluation, radical rationalization. Every non-equivalence carries a guard or is rejected. `solver/despejar.ts` keeps the algorithm — everything to `D = lhs − rhs`, choose a strategy, validate; `solver/despeje/estrategias` holds the per-term strategies, `solver/despeje/verificacion` the numeric check, `solver/despeje/presentacion` the final tidying that only the panel sees. Two strategies recurse into the solver and receive it as an argument, so the cycle is in the signature instead of in the imports. |
 | `solver/condiciones.ts` | Resolves the domain guards as one system of inequalities (sign table + intersection), so a domain reads `x ≥ √3`. |
+| `solver/inecuacion.ts`<br>`solver/conjuntoReal.ts` | Solves an inequality in one variable: critical points, sign between them, union and intersection of intervals. |
 | `solver/derivar.ts` · `solver/integrar.ts`<br>`solver/integral.ts` | Symbolic derivative and antiderivative; definite-integral notation and area. |
 | `algebra/latex.ts` | The one typographic pipeline. Panel and plot never disagree because both start from the same normalized string. |
 | `engine/parsing/restriccionDominio.ts` | The `{0 ≤ x ≤ 2π}` written next to the formula. What tells it from a LaTeX group is the comparator inside; it is split off before anything else reads the equation, and clipping is just NaN outside the interval (the parameter's domain, in parametric and polar curves). An interval it cannot read is never half-repaired: the equation comes back untouched and the group is flagged so the block says so out loud instead of coming up blank. |

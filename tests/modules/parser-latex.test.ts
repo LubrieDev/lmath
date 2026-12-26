@@ -17,6 +17,7 @@ import { extraerIntegral } from "../../src/solver/integral";
 import { cuerpoAreaLatexExacto, etiquetaIntegral } from "../../src/host/analysis/areaIntegral";
 import { trazar, parsearEntrada, normalizarTipo } from "../../src/tools/trazador";
 import { bloqueALatex, exprALatex } from "../../src/algebra/latex";
+import { conLimitesDebajo } from "../../src/host/ui/limitesDebajo";
 import { normalizarEntrada, comandosNoSoportados } from "../../src/algebra/parser";
 import { compilarFuncion } from "../../src/algebra/evaluador";
 import { parse } from "mathjs";
@@ -672,4 +673,13 @@ describe("LaTeX · el signo de un término simbólico se pinta como un signo", (
     igual(exprALatex("-(1/x^2)"), "-\\frac{1}{x^{2}}");
     igual(exprALatex("-(2/x^3)"), "-\\frac{2}{x^{3}}");
   });
+});
+
+describe("La condición de lim, sum y prod va debajo", () => {
+  for (const [tex, sale] of [
+    ["\\lim_{n \\to \\infty} a_n", "\\lim\\limits_{n \\to \\infty} a_n"], ["\\sum_{n=1}^{4} n", "\\sum\\limits_{n=1}^{4} n"],
+    ["\\lim\\limits_{x \\to 0} x", "\\lim\\limits_{x \\to 0} x"], ["\\sum\\nolimits_{n} n", "\\sum\\nolimits_{n} n"],
+    ["\\int_0^1 x", "\\int_0^1 x"], ["\\max x", "\\max x"], ["\\limsup_{n} a_n", "\\limsup\\limits_{n} a_n"], ["\\minus_1", "\\minus_1"],
+  ]) test(tex, () => igual(conLimitesDebajo(tex), sale));
+  test("aplicarlo dos veces no cambia nada", () => igual(conLimitesDebajo(conLimitesDebajo("\\lim_{x} x")), "\\lim\\limits_{x} x"));
 });

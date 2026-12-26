@@ -17,6 +17,7 @@
 // Este archivo es el ÚNICO impresor de LaTeX del plugin, que es la condición para que
 // sustituirlo más adelante sea una operación con un solo punto de cambio.
 
+import { leerDesigualdad, type LineaDesigualdad, type SignoDesigualdad } from "../engine/parsing/desigualdad";
 import { parse } from "mathjs";
 
 import { esNoNegativo, coeficientesAlFrente, type Nodo } from "./formato";
@@ -26,6 +27,7 @@ import { simplificarCondiciones, type ExtremoCond, type ResultadoCond } from "..
 import { insertarProductoImplicito } from "../engine/parsing/productoImplicito";
 import { funcionDelParametro } from "../engine/parsing/componentesParametricas";
 import { separarRestriccion, type RestriccionDominio } from "../engine/parsing/restriccionDominio";
+import { esPorTrozos, filasEscritas } from "../engine/parsing/trozos";
 import { OPCIONES_TEX, opcionesTexExactas, limpiarTex, normalizarPotenciasRacionales } from "./latex/nodoATex";
 import { ordenarPolinomioDescendente } from "./latex/ordenPolinomio";
 import { normalizarSignosFraccion } from "./latex/signosFraccion";
@@ -89,6 +91,21 @@ function ladoALatex(lado: string, exacto = false): string {
   }
 }
 
+/** `potenciaReal(a, b)` es el nombre interno de `a^b` para exponentes que no son enteros. */
+export function sinPotenciasInternas(s: string): string {
+  const m = /potencia(?:Principal)?Real\(/.exec(s);
+  if (!m) return s;
+  const desde = m.index + m[0].length;
+  let prof = 0, coma = -1;
+  for (let i = desde; i < s.length; i++) {
+    if (s[i] === "(") prof++;
+    else if (s[i] === "," && prof === 0 && coma < 0) coma = i;
+    else if (s[i] === ")" && prof-- === 0)
+      return coma < 0 ? s : sinPotenciasInternas(`${s.slice(0, m.index)}((${s.slice(desde, coma)})^(${s.slice(coma + 1, i)}))${s.slice(i + 1)}`);
+  }
+  return s;
+}
+
 /**
  * LaTeX de UNA expresión suelta (un lado, sin `=`), por el pipeline compartido
  * (normalizarEntrada → parse → toTex → limpiarTex). Público para quien necesita
@@ -96,7 +113,7 @@ function ladoALatex(lado: string, exacto = false): string {
  * (p. ej. `_derivate`: el cuerpo de `\frac{d}{dx}\left(…\right)`).
  */
 export function exprALatex(expr: string, exacto = false): string {
-  return ladoALatex(expr, exacto);
+  return ladoALatex(sinPotenciasInternas(expr), exacto);
 }
 
 /** Separación entre la solución y su coletilla (condición de dominio, `k∈ℤ`): son DOS
@@ -230,6 +247,18 @@ export function bloqueALatex(ecuaciones: readonly string[], sistema = false): st
     : lineas[0];
 }
 
+/** Las condiciones ya son LaTeX y se quedan como se escribieron: aquí `<` y `≤` sí se dibujan distinto. */
+function trozosALatex(ec: string, alineada: boolean): string {
+  const { lado, filas } = filasEscritas(ec), { restriccion } = separarRestriccion(ec);
+  const condicion = (c: string) => c.replace(/<=/g, "\\le ").replace(/>=/g, "\\ge ").replace(/!=/g, "\\ne ")
+    .replace(/(?<![\\a-zA-Z{])[a-zA-Z]{2,}(?: [a-zA-Z]{2,})*/g, (w) => w === "pi" ? "\\pi " : `\\text{${w} }`);
+  const cuerpo = filas.map(([e, c]) => `\\displaystyle ${ladoALatex(e)}${c ? ` & ${condicion(c)}` : ""}`).join(" \\\\[1ex] ");
+  const nombre = lado === null ? "f\\left(x\\right)" : ladoIzquierdoALatex(lado);
+  return `${nombre}${alineada ? "&=" : "="}\\begin{cases}${cuerpo}\\end{cases}${restriccion ? coletillaRestriccion(restriccion) : ""}`;
+}
+
+const ladoIzquierdoALatex = (lado: string): string => /^\s*y\s*$/.test(lado) ? "y" : lado;
+
 /**
  * La coletilla de una RESTRICCIÓN DE DOMINIO (`,\quad 0 \le x \le 2\pi`).
  *
@@ -243,7 +272,7 @@ export function bloqueALatex(ecuaciones: readonly string[], sistema = false): st
  * distingue el extremo abierto del cerrado (ver `restriccionDominio.ts`), y pintar `<` afirmaría
  * una diferencia que el dibujo no tiene.
  */
-function coletillaRestriccion(r: RestriccionDominio): string {
+export function coletillaRestriccion(r: RestriccionDominio): string {
   const piezas = r.piezas.map((p) => ladoALatex(p));
   const partes = piezas.map(
     (p, i) => (i === 0 ? p : `${r.signos[i - 1] === "ge" ? "\\ge" : "\\le"} ${p}`)
@@ -251,7 +280,15 @@ function coletillaRestriccion(r: RestriccionDominio): string {
   return `${SEPARADOR_COLETILLA}${partes.join(" ")}`;
 }
 
+const COMPARADOR: Readonly<Record<SignoDesigualdad, string>> = { "<": "<", "<=": "\\le", ">": ">", ">=": "\\ge" };
+
+function desigualdadALatex({ cadenas }: LineaDesigualdad, alineada: boolean): string {
+  return cadenas.map(({ lados, signos }, c) => lados.map((l, i) =>
+    i === 0 ? ladoALatex(l) : `${alineada && c === 0 && i === 1 ? "&" : ""}${COMPARADOR[signos[i - 1]]} ${ladoALatex(l)}`).join(" ")).join("\\ \\lor\\ ");
+}
+
 function lineaALatex(ec: string, alineada: boolean): string {
+  if (esPorTrozos(ec)) return trozosALatex(ec, alineada);
   // La restricción se separa antes de tipografiar: sus llaves no son una agrupación y su `\leq`
   // no es una función, así que pasarlas por el pipeline las convertiría en basura. Vuelve al
   // final como coletilla, que es lo que son —una condición sobre la fórmula, no parte de ella—.
@@ -259,6 +296,8 @@ function lineaALatex(ec: string, alineada: boolean): string {
   if (restriccion) return `${lineaALatex(expr, alineada)}${coletillaRestriccion(restriccion)}`;
 
   const s = ec.trim();
+  const desigualdad = leerDesigualdad(s);
+  if (desigualdad) return desigualdadALatex(desigualdad, alineada);
   const tupla = separarTupla(s);
   // Par ordenado paramétrico. Se DECLARA la dependencia —`\left(x(t),\ y(t)\right)=…`— igual
   // que en las explícitas (`f(x)=`) y las polares (`r(θ)=`): la tupla desnuda no decía de qué

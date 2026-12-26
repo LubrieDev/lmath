@@ -11,6 +11,8 @@
      7. Deslizador
      8. _trig
      9. Mandos de parámetros
+    10. Punteros sobre la gráfica
+    11. Calculadora flotante
 
    PERSONALIZAR
    Todo lo que se ve sale de un token `--lmath-*`, incluida la tinta del plano (rejilla, ejes,
@@ -28,19 +30,20 @@
 
 /* ── 1 · TOKENS ────────────────────────────────────────────────────────────────────────── */
 
-:where(.lmath-container, .lmath-editor) {
+:where(.lmath-container, .lmath-editor, .lmath-pestana, .lmath-calculadora) {
   /* ·· Primitivos ·························································· */
 
-  /* Las dos materias de las que se derivan todas las superficies. Salen del tema, así que el
-     bloque encaja en cualquiera; `color-mix` hacia la tinta aclara en oscuro y oscurece en
-     claro con el mismo porcentaje. */
-  --lmath-fondo: var(--background-primary);
-  --lmath-tinta: var(--text-normal);
+  /* Las materias de las que se derivan todas las superficies: los grises neutros de Design. Para
+     que el bloque tome los colores de tu tema:
+       .lmath-container { --lmath-fondo: var(--background-primary);
+         --lmath-panel: var(--background-secondary); --lmath-tinta: var(--text-normal); } */
+  --lmath-fondo: #191919;
+  --lmath-tinta: #ffffff;
 
   /* Color de identidad: el único mando para cambiarlo en todo el plugin. */
   --lmath-acento-base: #ba5b3c;
 
-  /* Colores con nombre (paleta de Ordo, variante oscura). Son los de los sufijos de línea:
+  /* Colores con nombre (paleta de contenido de Design, variante oscura). Son los de los sufijos de línea:
      `[blue]`, `[orange]`, `[green]`, `[purple]`, `[red]`, `[cyan]`. */
   --lmath-azul: #78aeed;
   --lmath-naranja: #ffa348;
@@ -49,8 +52,16 @@
   --lmath-rojo: #ff7b63;
   --lmath-cian: #7bd5e0;
 
+  --lmath-puntero-flecha: default;
+  --lmath-puntero-mano: pointer;
+  --lmath-puntero-abierta: grab;
+  --lmath-puntero-puno: grabbing;
+  --lmath-puntero-mover: move;
+  --lmath-puntero-cruz: crosshair;
+
   --lmath-radio-xs: 4px;
   --lmath-radio-s: 8px;
+  --lmath-radio-pista: 11px;
   --lmath-radio-m: 12px;
   --lmath-radio-l: 14px;
   --lmath-radio-total: 9999px;
@@ -63,11 +74,13 @@
   --lmath-espacio-6: 16px;
   --lmath-espacio-7: 24px;
 
-  /* Lora es la letra de LMath desde la 1.0 (la carga `host/fuentes.ts`). La fórmula va en
-     KaTeX, que trae la suya. `--lmath-fuente-elegida` la pone el ajuste «Fuente de los textos»
-     (`ui/fuenteElegida`); sin él, cada texto conserva la suya. */
-  --lmath-fuente-ui: var(--lmath-fuente-elegida, "Lora", var(--font-interface));
-  --lmath-fuente-mono: var(--font-monospace);
+  /* Fluvent es la letra de LMath (la carga `host/fuentes.ts`): Sans Serif en la interfaz, Serif
+     en los títulos grandes y Mono en el código y los campos de valores. La fórmula trae la suya.
+     `--lmath-fuente-elegida` la pone el ajuste «Fuente de los textos» (`ui/fuenteElegida`) y no
+     alcanza a los títulos ni al código. */
+  --lmath-fuente-ui: var(--lmath-fuente-elegida, "Fluvent Sans Serif", var(--font-interface));
+  --lmath-fuente-titulo: "Fluvent Serif", Georgia, serif;
+  --lmath-fuente-mono: "Fluvent Mono", var(--font-monospace);
   --lmath-texto-2xs: 10px;
   --lmath-texto-xs: 11px;
   --lmath-texto-s: 12px;
@@ -75,55 +88,60 @@
   --lmath-texto-l: 14px;
   --lmath-texto-xl: 20px;
   --lmath-texto-formula: 24px;
+  --lmath-peso-control: 500;
   --lmath-peso-fuerte: 600;
 
   --lmath-duracion-corta: 80ms;
   --lmath-duracion: 150ms;
-  --lmath-curva-movimiento: cubic-bezier(0.2, 0, 0, 1);
+  --lmath-curva-movimiento: ease;
 
   --lmath-sombra-xs: 0 1px 2px rgb(0 0 0 / 0.12);
-  --lmath-sombra-m: 0 2px 4px rgb(0 0 0 / 0.25), 0 4px 16px rgb(0 0 0 / 0.2);
+  --lmath-sombra-m: 0 8px 32px rgb(0 0 0 / 0.36);
 
   /* ·· Semánticos ·························································· */
 
-  /* Superficies. El bloque lleva el color de las barras laterales del tema (el mismo, no uno
-     parecido), y todo lo que se posa encima
-     (chips, botones, tarjeta de la fórmula, menús, cuadro ⓘ) vuelve al color de la NOTA:
-     así se lee más oscuro que el bloque en un tema oscuro, como en Ordo y ADB Scan. */
+  /* Superficies. En reposo son planas y las separa una línea; solo lo que flota lleva sombra. */
   --lmath-superficie: var(--lmath-fondo);                                            /* plano */
-  --lmath-panel: var(--background-secondary);                                       /* bloque */
-  --lmath-elevado: var(--lmath-fondo);                              /* lo que se posa encima */
-  --lmath-tarjeta: var(--lmath-elevado);                                     /* fórmula, ⓘ */
-  --lmath-flotante: var(--lmath-elevado);                                          /* menús */
+  --lmath-panel: #1f1f1f;                                                           /* bloque */
+  --lmath-elevado: #262626;                                         /* lo que se posa encima */
+  --lmath-tarjeta: color-mix(in srgb, var(--lmath-tinta) 3.5%, transparent);      /* fórmula */
+  --lmath-flotante: #303030;                                                    /* menús, ⓘ */
 
   /* Capas translúcidas: un campo, su hover, lo seleccionado. */
   --lmath-campo: color-mix(in srgb, var(--lmath-tinta) 6%, transparent);
   --lmath-campo-hover: color-mix(in srgb, var(--lmath-tinta) 9%, transparent);
-  --lmath-seleccion: color-mix(in srgb, var(--lmath-tinta) 12%, transparent);
+  --lmath-seleccion: color-mix(in srgb, var(--lmath-tinta) 10%, transparent);
 
-  --lmath-borde: color-mix(in srgb, var(--lmath-tinta) 10%, transparent);
-  --lmath-borde-fuerte: color-mix(in srgb, var(--lmath-tinta) 18%, transparent);
+  --lmath-borde: color-mix(in srgb, var(--lmath-tinta) 9%, transparent);
+  --lmath-borde-fuerte: color-mix(in srgb, var(--lmath-tinta) 15%, transparent);
   --lmath-borde-tarjeta: var(--lmath-borde);
 
-  --lmath-texto: var(--lmath-tinta);
-  --lmath-texto-tenue: color-mix(in srgb, var(--lmath-tinta) 62%, transparent);
+  --lmath-texto: color-mix(in srgb, var(--lmath-tinta) 93%, transparent);
+  --lmath-texto-tenue: color-mix(in srgb, var(--lmath-tinta) 58%, transparent);
   --lmath-texto-apagado: color-mix(in srgb, var(--lmath-tinta) 40%, transparent);
   --lmath-aviso: var(--lmath-naranja);
 
-  /* Primario: lo elegido en un control segmentado (tinta llena, como en Ordo). */
-  --lmath-primario: var(--lmath-tinta);
-  --lmath-primario-texto: var(--lmath-fondo);
+  /* La acción principal es neutra y de alto contraste; el acento solo dice «activo». */
+  --lmath-primario: #efefef;
+  --lmath-primario-hover: #ffffff;
+  --lmath-primario-texto: #191919;
 
   --lmath-acento: var(--lmath-acento-base);
-  --lmath-acento-texto: color-mix(in srgb, var(--lmath-acento-base) 72%, white);
-  --lmath-acento-borde: color-mix(in srgb, var(--lmath-acento-base) 60%, transparent);
-  --lmath-acento-fondo: color-mix(in srgb, var(--lmath-acento-base) 16%, var(--lmath-superficie));
+  --lmath-acento-texto: color-mix(in srgb, var(--lmath-acento-base) 75%, white);
+  --lmath-acento-borde: color-mix(in srgb, var(--lmath-acento-base) 40%, transparent);
+  --lmath-acento-fondo: color-mix(in srgb, var(--lmath-acento-base) 18%, var(--lmath-elevado));
   --lmath-acento-contraste: #ffffff;
-  --lmath-foco: color-mix(in srgb, var(--lmath-acento-base) 70%, transparent);
+  --lmath-foco: color-mix(in srgb, var(--lmath-acento-base) 65%, transparent);
 
-  --lmath-sombra: var(--lmath-sombra-xs);
+  --lmath-sombra: none;
   --lmath-sombra-flotante: var(--lmath-sombra-m);
   --lmath-scrollbar: color-mix(in srgb, var(--lmath-tinta) 22%, transparent) transparent;
+
+  /* Lámina de una imagen exportada: el fondo de alrededor y la tarjeta. */
+  --lmath-lamina-neutro: #191919;
+  --lmath-lamina-taupe: #72645f;
+  --lmath-lamina-tinta: #1c1c1f;
+  --lmath-lamina-tarjeta: #1f1f1f;
 
   /* Velo de un bloque sin nada que dibujar. */
   --lmath-velo: rgb(0 0 0 / 0.55);
@@ -143,17 +161,17 @@
   --lmath-chip-borde: var(--lmath-borde);
   --lmath-chip-borde-activo: var(--lmath-borde-fuerte);
   --lmath-chip-radio: var(--lmath-radio-total);
-  /* Chips de acento (ⓘ, carril, unidad y reproducción de _trig). */
+  /* Un chip que abre o enciende algo (ⓘ, carril), mientras está activo. */
   --lmath-chip-acento-fondo: var(--lmath-acento-fondo);
   --lmath-chip-acento-texto: var(--lmath-acento-texto);
   --lmath-chip-acento-borde: var(--lmath-acento-borde);
 
-  /* Botones de la barra del panel (f(x), Original, ☰, mandos): el mismo material que los chips. */
-  --lmath-boton-fondo: var(--lmath-chip);
-  --lmath-boton-fondo-hover: var(--lmath-chip-hover);
-  --lmath-boton-fondo-activo: var(--lmath-chip-activo);
+  /* Botones de la barra del panel (f(x), Original, ☰, mandos): opciones de un segmentado. */
+  --lmath-boton-fondo: transparent;
+  --lmath-boton-fondo-hover: var(--lmath-campo);
+  --lmath-boton-fondo-activo: var(--lmath-seleccion);
   --lmath-boton-radio: var(--lmath-radio-s);
-  --lmath-boton-texto: var(--lmath-texto-xs);
+  --lmath-boton-texto: var(--lmath-texto-s);
 
   --lmath-formula-tarjeta-radio: var(--lmath-radio-m);
 
@@ -164,23 +182,24 @@
   --lmath-menu-item-radio: var(--lmath-radio-s);
   --lmath-menu-item-hover: var(--lmath-campo-hover);
   --lmath-menu-sombra: var(--lmath-sombra-flotante);
-  --lmath-info-fondo: var(--lmath-tarjeta);
+  --lmath-info-fondo: var(--lmath-flotante);
   --lmath-info-radio: var(--lmath-radio-m);
 
   /* Editor de ajustes del bloque: columna de opciones y vista previa. */
-  --lmath-ajustes-ancho: 320px;
+  --lmath-ajustes-ancho: 368px;
   --lmath-editor-vista-ancho: 700px;
-  --lmath-ajustes-curva-fondo: var(--lmath-campo);
+  --lmath-ajustes-curva-fondo: var(--lmath-tarjeta);
   --lmath-ajustes-muestra: 18px;
   --lmath-segmento-fondo: var(--lmath-campo);
-  --lmath-segmento-activo: var(--lmath-primario);
-  --lmath-segmento-activo-texto: var(--lmath-primario-texto);
-  --lmath-interruptor-fondo: var(--lmath-borde-fuerte);
+  --lmath-segmento-activo: var(--lmath-seleccion);
+  --lmath-segmento-activo-texto: var(--lmath-texto);
+  --lmath-interruptor-fondo: var(--lmath-campo-hover);
   --lmath-interruptor-activo: var(--lmath-acento);
   --lmath-interruptor-manija: #ffffff;
 
   --lmath-slider-pista-color: var(--lmath-borde-fuerte);
-  --lmath-slider-manija-color: var(--lmath-texto);
+  --lmath-slider-relleno-color: var(--lmath-acento);
+  --lmath-slider-manija-color: #ffffff;
 
   /* Tinta del PLANO: la lee el lienzo al pintar (`host/ui/paletaCSS.ts`). Vale cualquier
      color CSS, `color-mix` incluido. */
@@ -188,12 +207,11 @@
   --lmath-plano-eje: color-mix(in srgb, var(--lmath-tinta) 58%, transparent);
   --lmath-plano-marca: color-mix(in srgb, var(--lmath-tinta) 42%, transparent);
   --lmath-plano-etiqueta: color-mix(in srgb, var(--lmath-tinta) 66%, transparent);
-  --lmath-plano-fuente: var(--lmath-fuente-elegida, var(--lmath-fuente-mono));
+  --lmath-plano-fuente: var(--lmath-fuente-ui);
   --lmath-plano-asintota: color-mix(in srgb, var(--lmath-azul) 40%, transparent);
   --lmath-plano-halo: color-mix(in srgb, var(--lmath-tinta) 28%, transparent);
   --lmath-plano-notable: var(--lmath-naranja);
   --lmath-plano-interseccion: var(--lmath-morado);
-  --lmath-plano-cursor: var(--lmath-texto);
   --lmath-plano-guia: color-mix(in srgb, var(--lmath-azul) 32%, transparent);
   --lmath-plano-texto-cursor: color-mix(in srgb, var(--lmath-azul) 45%, var(--lmath-texto));
   --lmath-plano-carril: var(--lmath-acento-texto);
@@ -217,28 +235,42 @@
   --lmath-trig-notable: color-mix(in srgb, var(--lmath-tinta) 40%, transparent);
   --lmath-trig-radio: var(--lmath-texto);
   --lmath-trig-seno: var(--lmath-morado);
-  --lmath-trig-coseno: var(--lmath-azul);
+  --lmath-trig-coseno: var(--lmath-naranja);
   --lmath-trig-tangente: var(--lmath-verde);
-  --lmath-trig-fuente: var(--lmath-fuente-elegida, sans-serif);
+  --lmath-trig-fuente: var(--lmath-fuente-ui);
 }
 
-/* Con una fuente elegida, también la toma el texto que no tiene letra propia. Va aquí arriba y
-   con poca especificidad a propósito: lo que pide monoespaciada más abajo sigue ganando. */
-.lmath-con-fuente {
-  font-family: var(--lmath-fuente-elegida);
+/* La letra se fija en la raíz y todo la hereda. Va aquí arriba y con poca especificidad a
+   propósito: lo que pide monoespaciada o serif más abajo sigue ganando. */
+.lmath-container,
+.lmath-editor,
+.lmath-pestana,
+.lmath-calculadora {
+  font-family: var(--lmath-fuente-ui);
 }
 
-.lmath-con-fuente :where(button, input, select, textarea) {
+:where(.lmath-container, .lmath-editor, .lmath-pestana, .lmath-calculadora) :where(button, input, select, textarea) {
   font-family: inherit;
 }
 
 
 /* ── 2 · TEMA CLARO ─────────────────────────────────────────────────────────────────────
-   Superficies, bordes y textos ya salen bien del tema. Aquí va solo lo que no
-   se deriva: colores con nombre que se lean sobre blanco (paleta clara de Ordo), sombras
-   suaves, menús blancos como en ADB Scan y un acento con más cuerpo para el texto. */
+   La misma estructura con los valores claros de Design; lo que se deriva no se repite. */
 
-:where(.theme-light) :where(.lmath-container, .lmath-editor) {
+:where(.theme-light) :where(.lmath-container:not(.lmath-tema-oscuro), .lmath-editor, .lmath-calculadora),
+:where(.lmath-container.lmath-tema-claro) {
+  --lmath-fondo: #ffffff;
+  --lmath-tinta: #000000;
+  --lmath-lamina-neutro: #f0f0f0;
+  --lmath-lamina-tarjeta: #ffffff;
+  --lmath-panel: #fafafa;
+  --lmath-elevado: #ffffff;
+  --lmath-flotante: #ffffff;
+
+  --lmath-primario: #191919;
+  --lmath-primario-hover: #303030;
+  --lmath-primario-texto: #ffffff;
+
   --lmath-azul: #1a65c0;
   --lmath-naranja: #b34700;
   --lmath-verde: #1b7a4d;
@@ -247,19 +279,22 @@
   --lmath-cian: #0f6f80;
 
   --lmath-sombra-xs: 0 1px 2px rgb(0 0 0 / 0.06);
-  --lmath-sombra-m: 0 2px 4px rgb(0 0 0 / 0.08), 0 4px 16px rgb(0 0 0 / 0.07);
+  --lmath-sombra-m: 0 8px 32px rgb(0 0 0 / 0.12);
 
   --lmath-campo: color-mix(in srgb, var(--lmath-tinta) 5.5%, transparent);
   --lmath-campo-hover: color-mix(in srgb, var(--lmath-tinta) 8%, transparent);
-  --lmath-seleccion: color-mix(in srgb, var(--lmath-tinta) 9%, transparent);
-  --lmath-acento-texto: color-mix(in srgb, var(--lmath-acento-base) 85%, black);
-  --lmath-acento-fondo: color-mix(in srgb, var(--lmath-acento-base) 9%, var(--lmath-superficie));
+  --lmath-seleccion: color-mix(in srgb, var(--lmath-tinta) 7%, transparent);
+  --lmath-borde: color-mix(in srgb, var(--lmath-tinta) 10%, transparent);
+  --lmath-borde-fuerte: color-mix(in srgb, var(--lmath-tinta) 17%, transparent);
+  --lmath-texto: color-mix(in srgb, var(--lmath-tinta) 90%, transparent);
+  --lmath-texto-apagado: color-mix(in srgb, var(--lmath-tinta) 42%, transparent);
+  --lmath-acento-texto: color-mix(in srgb, var(--lmath-acento-base) 88%, black);
+  --lmath-acento-fondo: color-mix(in srgb, var(--lmath-acento-base) 12%, var(--lmath-elevado));
   --lmath-velo: rgb(255 255 255 / 0.62);
 
   --lmath-chip-hover: color-mix(in srgb, var(--lmath-elevado) 94%, var(--lmath-tinta));
   --lmath-chip-activo: color-mix(in srgb, var(--lmath-elevado) 88%, var(--lmath-tinta));
-  --lmath-chip-borde: var(--lmath-borde-fuerte);
-  --lmath-interruptor-fondo: color-mix(in srgb, var(--lmath-tinta) 20%, transparent);
+  --lmath-interruptor-fondo: color-mix(in srgb, var(--lmath-tinta) 14%, transparent);
 
   --lmath-plano-rejilla: color-mix(in srgb, var(--lmath-tinta) 8%, transparent);
   --lmath-plano-eje: color-mix(in srgb, var(--lmath-tinta) 50%, transparent);
@@ -284,13 +319,14 @@
   flex-direction: row;
   align-items: center;
   position: relative;
-  min-height: 261px;
+  min-height: 281px;
   margin: var(--lmath-bloque-margen);
   overflow: hidden;
   border: 1px solid var(--lmath-bloque-borde);
   border-radius: var(--lmath-bloque-radio);
   background-color: var(--lmath-panel);
   color: var(--lmath-texto);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Estrecho (teléfono, panel lateral): el alto lo manda el plano, y sin columna de fórmula
@@ -312,7 +348,30 @@
   padding: var(--lmath-espacio-7);
   box-sizing: border-box;
   font-size: var(--lmath-texto-formula);
-  cursor: default;
+  cursor: var(--lmath-puntero-flecha);
+}
+
+/* Al plegarse sale por la izquierda; la visibilidad cambia al final para que se la vea irse. */
+.lmath-container:not(.lmath-estrecho) > .lmath-latex,
+.lmath-container:not(.lmath-estrecho) > .lmath-grafica {
+  transition: margin-left 180ms ease, height 180ms ease, visibility 180ms;
+}
+
+.lmath-container.lmath-plegado > .lmath-grafica {
+  border-left-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lmath-container:not(.lmath-estrecho) > .lmath-latex,
+  .lmath-container:not(.lmath-estrecho) > .lmath-grafica {
+    transition: none;
+  }
+}
+
+/* Un nombre en árabe al principio de una fórmula le daría la vuelta entera. */
+[class*="lmath-"] .math {
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 .lmath-container .lmath-latex .katex {
@@ -336,17 +395,15 @@
   margin: 0;
 }
 
-/* El plano. El lienzo solo limpia, así que este fondo es el que se ve tras la rejilla.
-   Lora se fija aquí, en el plano y no en el bloque, para no tocar el panel de la fórmula. */
+/* El plano. El lienzo solo limpia, así que este fondo es el que se ve tras la rejilla. */
 .lmath-grafica {
   width: 50%;
-  height: 261px;
+  height: 281px;
   position: relative;
   overflow: hidden;
   box-sizing: border-box;
   border-left: 1px solid var(--lmath-borde);
   background-color: var(--lmath-superficie);
-  font-family: var(--lmath-fuente-ui);
 }
 
 /* MODO FÓRMULA (solo estrecho): el bloque enseña la fórmula EN VEZ del plano. Se apaga todo
@@ -359,14 +416,9 @@
 }
 
 .lmath-grafica.lmath-modo-formula > .lmath-sobre-panel,
-.lmath-grafica.lmath-modo-formula > .lmath-trig-controles-pie {
+.lmath-grafica.lmath-modo-formula > .lmath-trig-pie {
   visibility: visible;
 }
-
-.lmath-info {
-  display: none;
-}
-
 
 /* ── 4 · COMPONENTES ──────────────────────────────────────────────────────────────────────
    La GEOMETRÍA (posición, lado) la escribe cada bloque en línea, porque depende de medidas
@@ -385,7 +437,7 @@
   background: var(--lmath-chip);
   color: var(--lmath-chip-texto);
   box-shadow: var(--lmath-sombra);
-  cursor: pointer;
+  cursor: var(--lmath-puntero-mano);
   user-select: none;
   transition:
     background-color var(--lmath-duracion) var(--lmath-curva-movimiento),
@@ -413,36 +465,54 @@
   flex: none;
 }
 
-.lmath-chip.lmath-chip-acento {
+.lmath-chip.lmath-chip-acento.lmath-activo {
   background: var(--lmath-chip-acento-fondo);
   border-color: var(--lmath-chip-acento-borde);
   color: var(--lmath-chip-acento-texto);
 }
 
-.lmath-chip.lmath-chip-acento:hover {
-  border-color: var(--lmath-acento);
+/* Gestos de icono de Design: uno por icono, una vez, al pasar el ratón. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .lmath-icono-settings { transition: rotate 400ms ease-out; }
+  .lmath-icono-close { transition: rotate 400ms ease-out; }
+  :hover > .lmath-icono-settings { rotate: 60deg; }
+  :hover > .lmath-icono-close { rotate: 90deg; }
+
+  :hover > :is(.lmath-icono-home, .lmath-icono-zoom_in, .lmath-icono-zoom_out, .lmath-icono-info,
+    .lmath-icono-trace, .lmath-icono-plane, .lmath-icono-cube) {
+    animation: lmath-pop 420ms ease-out;
+  }
+
+  :hover > :is(.lmath-icono-panel_left, .lmath-icono-sliders, .lmath-icono-list) {
+    animation: lmath-desliza 480ms ease-in-out;
+  }
 }
 
-.lmath-chip.lmath-chip-acento.lmath-activo {
-  background: var(--lmath-acento);
-  border-color: var(--lmath-acento);
-  color: var(--lmath-acento-contraste);
+@keyframes lmath-pop {
+  30% { scale: 0.84; }
+  65% { scale: 1.1; }
 }
 
-/* Botón de la barra del panel: la pastilla de las cabeceras de ADB Scan. */
+@keyframes lmath-desliza {
+  30% { translate: -2px 0; }
+  70% { translate: 2px 0; }
+}
+
+/* Botón de la barra del panel: una opción de un segmentado. */
 .lmath-boton-barra {
   display: flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
   line-height: 1;
-  border: 1px solid var(--lmath-borde);
+  border: 1px solid transparent;
   border-radius: var(--lmath-boton-radio);
   background: var(--lmath-boton-fondo);
   color: var(--lmath-texto-tenue);
   font-family: var(--lmath-fuente-ui);
   font-size: var(--lmath-boton-texto);
-  cursor: pointer;
+  font-weight: var(--lmath-peso-control);
+  cursor: var(--lmath-puntero-mano);
   user-select: none;
   transition:
     background-color var(--lmath-duracion) var(--lmath-curva-movimiento),
@@ -457,13 +527,28 @@
 
 .lmath-boton-barra.lmath-activo {
   background: var(--lmath-boton-fondo-activo);
-  border-color: var(--lmath-borde-fuerte);
+  border-color: var(--lmath-borde);
   color: var(--lmath-texto);
 }
 
-/* El f(x) del bloque estrecho flota sobre el plano: lleva sombra, como un chip. */
-.lmath-grafica > .lmath-boton-barra {
-  box-shadow: var(--lmath-sombra);
+/* El botón de la fórmula flota en la esquina del bloque, a veces sobre el plano: es opaco. */
+.lmath-container > .lmath-boton-barra {
+  border-color: var(--lmath-borde);
+  background: var(--lmath-chip);
+}
+
+.lmath-container > .lmath-boton-barra:hover {
+  background: var(--lmath-chip-hover);
+}
+
+/* La pista de los botones de la barra; con uno solo, el botón se basta. */
+.lmath-barra-pista {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--lmath-radio-pista);
+  background: var(--lmath-campo);
+  box-shadow: inset 0 0 0 1px var(--lmath-borde);
 }
 
 /* Desplegable ☰. */
@@ -480,14 +565,19 @@
 }
 
 .lmath-menu-item {
-  padding: var(--lmath-espacio-3) 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: var(--lmath-espacio-2) var(--lmath-espacio-5);
   border-radius: var(--lmath-menu-item-radio);
   color: var(--lmath-texto);
-  font-size: var(--lmath-texto-xs);
-  line-height: 1.15;
+  font-size: var(--lmath-texto-s);
+  line-height: 1.2;
   text-align: center;
   white-space: nowrap;
-  cursor: pointer;
+  cursor: var(--lmath-puntero-mano);
   user-select: none;
   transition:
     background-color var(--lmath-duracion-corta) var(--lmath-curva-movimiento),
@@ -500,19 +590,60 @@
 
 .lmath-menu-item.lmath-deshabilitado {
   color: var(--lmath-texto-apagado);
-  cursor: default;
+  cursor: var(--lmath-puntero-flecha);
+}
+
+/* Menú que se abre al pulsar una curva. */
+.lmath-menu-curva {
+  position: absolute;
+  z-index: 8;
+  gap: 0;
+  max-width: calc(100% - 16px);
+  outline: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity var(--lmath-duracion-corta) var(--lmath-curva-movimiento);
+}
+
+.lmath-menu-curva.lmath-sin-transicion {
+  transition: none;
+}
+
+.lmath-menu-curva.lmath-abierto {
+  visibility: visible;
+  opacity: 1;
+}
+
+.lmath-menu-curva .lmath-menu-item {
+  justify-content: flex-start;
+  gap: var(--lmath-espacio-2);
+  padding-inline-start: 6px;
+  text-align: start;
+}
+
+.lmath-menu-curva .lmath-menu-item:focus-visible {
+  background: var(--lmath-menu-item-hover);
+  outline: none;
+}
+
+.lmath-menu-marca {
+  display: flex;
+  flex: 0 0 18px;
+  justify-content: center;
+  color: var(--lmath-acento);
 }
 
 /* Cuadro ⓘ. Sus líneas pasan por `MarkdownRenderer`, que las envuelve en `<p>`; sin margen
    desde el primer fotograma, el cuadro no salta de alto cuando KaTeX termina. */
 .lmath-info-pop {
-  padding: var(--lmath-espacio-4) 10px;
+  padding: 10px var(--lmath-espacio-5);
   border: 1px solid var(--lmath-menu-borde);
   border-radius: var(--lmath-info-radio);
   background: var(--lmath-info-fondo);
   box-shadow: var(--lmath-menu-sombra);
   color: var(--lmath-texto);
-  font-size: var(--lmath-texto-xs);
+  font-family: var(--lmath-fuente-ui);
+  font-size: var(--lmath-texto-s);
   line-height: 1.5;
 }
 
@@ -520,36 +651,11 @@
   margin: 0;
 }
 
-/* Casillas de _trig (seno, coseno, tangente). El borde de la encendida lo pone el bloque con
-   el color de su componente. */
-.lmath-casilla {
-  border: 1px solid var(--lmath-borde);
-  border-radius: var(--lmath-radio-s);
-  background: transparent;
-  color: var(--lmath-texto-apagado);
-  font-size: var(--lmath-texto-xs);
-  cursor: pointer;
-  user-select: none;
-  transition:
-    background-color var(--lmath-duracion) var(--lmath-curva-movimiento),
-    color var(--lmath-duracion) var(--lmath-curva-movimiento),
-    border-color var(--lmath-duracion) var(--lmath-curva-movimiento);
-}
-
-.lmath-casilla:hover,
-.lmath-casilla.lmath-activo {
-  background: var(--lmath-campo);
-}
-
-.lmath-casilla.lmath-activo {
-  color: var(--lmath-texto);
-}
-
 /* Muestra de color de cada curva (qué curva sigue el cursor en _system). */
 .lmath-muestra-curva {
   border: 2px solid var(--lmath-borde-fuerte);
   border-radius: 50%;
-  cursor: pointer;
+  cursor: var(--lmath-puntero-mano);
   user-select: none;
   transition: transform var(--lmath-duracion) var(--lmath-curva-movimiento);
 }
@@ -577,10 +683,15 @@
 
 /* ── 5 · EDITOR DE AJUSTES DEL BLOQUE ─────────────────────────────────────────────────────
    Una ventana sobre Obsidian: opciones a la izquierda y el bloque en vivo a la derecha. El
-   marco, el título y la X son los de las ventanas del tema; dentro, los controles de ADB Scan y
-   Ordo (rótulos en versalitas, segmentados e interruptor). Lo elegido se escribe en la nota. */
+   marco es el de las ventanas de Design; dentro, sus grupos, segmentados e interruptores. Lo elegido se escribe en la nota. */
 
 .modal.lmath-editor {
+  border: 0;
+  border-radius: var(--lmath-radio-l);
+  background: var(--lmath-panel);
+  box-shadow: 0 0 0 1px var(--lmath-borde), var(--lmath-sombra-m);
+  color: var(--lmath-texto);
+  font-family: var(--lmath-fuente-ui);
   /* Las dos columnas, su separación y los márgenes de la ventana. El ancho de la vista previa es
      el del bloque en la nota, para que se vea igual que allí. */
   width: min(calc(var(--lmath-ajustes-ancho) + max(var(--lmath-editor-vista-ancho), 420px) + 80px), 95vw);
@@ -588,6 +699,11 @@
   max-height: 85vh;
   display: flex;
   flex-direction: column;
+}
+
+/* La ✕ de Obsidian va siempre a la derecha: en árabe es donde empieza el título. */
+.lmath-editor .modal-title {
+  padding-right: var(--lmath-espacio-7);
 }
 
 .lmath-editor .lmath-editor-contenido {
@@ -659,7 +775,7 @@
   align-self: center;
   /* Un bloque muy estrecho se agranda: en ese reparto el alto sigue al ancho. */
   width: min(100%, max(var(--lmath-editor-vista-ancho), 420px));
-  min-height: 261px;
+  min-height: 281px;
 }
 
 .lmath-editor-escenario > * {
@@ -685,12 +801,19 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  border: 1px solid var(--lmath-borde);
+  border: 0;
   border-radius: var(--lmath-radio-s);
   background: var(--lmath-campo);
+  box-shadow: inset 0 0 0 1px transparent;
   color: var(--lmath-texto);
   font-family: var(--lmath-fuente-mono);
-  font-size: var(--lmath-texto-xs);
+  font-size: var(--lmath-texto-s);
+  transition: background-color var(--lmath-duracion) ease, box-shadow var(--lmath-duracion) ease;
+}
+
+.lmath-editor textarea.lmath-codigo:hover,
+.lmath-editor input.lmath-entrada:hover {
+  background: var(--lmath-campo-hover);
 }
 
 .lmath-editor textarea.lmath-codigo {
@@ -701,14 +824,15 @@
 }
 
 .lmath-editor input.lmath-entrada {
-  height: 28px;
-  padding: 0 var(--lmath-espacio-3);
+  height: 32px;
+  padding: 0 10px;
 }
 
 .lmath-editor textarea.lmath-codigo:focus-visible,
 .lmath-editor input.lmath-entrada:focus-visible {
-  outline: 2px solid var(--lmath-foco);
-  outline-offset: 1px;
+  outline: none;
+  background: var(--lmath-campo-hover);
+  box-shadow: inset 0 0 0 1px var(--lmath-foco);
 }
 
 /* Una fila de campos: etiqueta, extremo, signo, extremo. Siempre de izquierda a derecha. */
@@ -743,7 +867,7 @@
   width: 23px;
   height: 23px;
   border-radius: var(--lmath-radio-total);
-  cursor: pointer;
+  cursor: var(--lmath-puntero-mano);
 }
 
 .lmath-ajustes-quitar:hover {
@@ -792,11 +916,9 @@
 }
 
 .lmath-ajustes-rotulo {
-  color: var(--lmath-texto-apagado);
-  font-size: var(--lmath-texto-2xs);
-  font-weight: var(--lmath-peso-fuerte);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-s);
+  font-weight: var(--lmath-peso-control);
 }
 
 .lmath-ajustes-aviso {
@@ -805,13 +927,22 @@
   line-height: 1.4;
 }
 
-/* Control segmentado: opciones excluyentes en una pista; la elegida, en tinta llena. */
+/* Control segmentado: opciones excluyentes en una pista. */
 .lmath-segmentado {
   display: flex;
-  gap: var(--lmath-espacio-1);
-  padding: var(--lmath-espacio-1);
-  border-radius: var(--lmath-radio-s);
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--lmath-radio-pista);
   background: var(--lmath-segmento-fondo);
+  box-shadow: inset 0 0 0 1px var(--lmath-borde);
+}
+
+.lmath-forma {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
 }
 
 .lmath-segmento {
@@ -822,11 +953,12 @@
   min-width: 0;
   min-height: 24px;
   padding: 0 var(--lmath-espacio-3);
-  border-radius: calc(var(--lmath-radio-s) - 2px);
+  border-radius: var(--lmath-radio-s);
   color: var(--lmath-texto-tenue);
-  font-size: var(--lmath-texto-xs);
+  font-size: var(--lmath-texto-s);
+  font-weight: var(--lmath-peso-control);
   white-space: nowrap;
-  cursor: pointer;
+  cursor: var(--lmath-puntero-mano);
   user-select: none;
   transition:
     background-color var(--lmath-duracion) var(--lmath-curva-movimiento),
@@ -840,7 +972,7 @@
 .lmath-segmento.lmath-activo {
   background: var(--lmath-segmento-activo);
   color: var(--lmath-segmento-activo-texto);
-  box-shadow: var(--lmath-sombra);
+  box-shadow: inset 0 0 0 1px var(--lmath-borde);
 }
 
 .lmath-ajustes-linea {
@@ -871,18 +1003,22 @@
 }
 
 .lmath-ajustes-boton {
-  padding: 5px 10px;
-  border: 1px solid var(--lmath-borde);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 0 var(--lmath-espacio-5);
   border-radius: var(--lmath-radio-s);
   background: var(--lmath-campo);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 5%, transparent);
   color: var(--lmath-texto);
-  font-size: var(--lmath-texto-xs);
+  font-size: var(--lmath-texto-m);
+  font-weight: var(--lmath-peso-control);
   line-height: 1.2;
-  cursor: pointer;
+  cursor: var(--lmath-puntero-mano);
   user-select: none;
-  transition:
-    background-color var(--lmath-duracion) var(--lmath-curva-movimiento),
-    border-color var(--lmath-duracion) var(--lmath-curva-movimiento);
+  transition: background-color var(--lmath-duracion) var(--lmath-curva-movimiento);
 }
 
 .lmath-ajustes-boton:hover {
@@ -890,13 +1026,13 @@
 }
 
 .lmath-ajustes-boton.lmath-ajustes-boton-primario {
-  border-color: var(--lmath-acento-borde);
-  background: var(--lmath-acento-fondo);
-  color: var(--lmath-acento-texto);
+  background: var(--lmath-primario);
+  box-shadow: none;
+  color: var(--lmath-primario-texto);
 }
 
 .lmath-ajustes-boton.lmath-ajustes-boton-primario:hover {
-  border-color: var(--lmath-acento);
+  background: var(--lmath-primario-hover);
 }
 
 /* Una fila de interruptor: título y detalle a la izquierda, el mando a la derecha. */
@@ -915,36 +1051,38 @@
 }
 
 .lmath-ajustes-fila-titulo {
-  font-size: var(--lmath-texto-s);
+  font-size: var(--lmath-texto-m);
 }
 
 .lmath-ajustes-fila-detalle {
-  color: var(--lmath-texto-apagado);
-  font-size: var(--lmath-texto-2xs);
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-xs);
   line-height: 1.35;
 }
 
 .lmath-interruptor {
   position: relative;
   flex: none;
-  width: 30px;
-  height: 18px;
+  width: 40px;
+  height: 22px;
   border-radius: var(--lmath-radio-total);
   background: var(--lmath-interruptor-fondo);
-  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--lmath-borde);
+  cursor: var(--lmath-puntero-mano);
   transition: background-color var(--lmath-duracion) var(--lmath-curva-movimiento);
 }
 
 .lmath-interruptor.lmath-activo {
   background: var(--lmath-interruptor-activo);
+  box-shadow: none;
 }
 
 .lmath-interruptor-manija {
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: var(--lmath-interruptor-manija);
   box-shadow: var(--lmath-sombra-xs);
@@ -952,7 +1090,7 @@
 }
 
 .lmath-interruptor.lmath-activo > .lmath-interruptor-manija {
-  transform: translateX(12px);
+  transform: translateX(18px);
 }
 
 /* Una tarjeta por curva: color, trazo y grosor. */
@@ -960,10 +1098,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--lmath-espacio-4);
-  padding: 10px;
-  border: 1px solid var(--lmath-borde);
+  padding: var(--lmath-espacio-5);
   border-radius: var(--lmath-radio-m);
   background: var(--lmath-ajustes-curva-fondo);
+  box-shadow: inset 0 0 0 1px var(--lmath-borde);
 }
 
 .lmath-ajustes-curva-titulo {
@@ -993,7 +1131,7 @@
   border-radius: 50%;
   background: var(--lmath-ajustes-color);
   box-shadow: inset 0 0 0 1px var(--lmath-borde);
-  cursor: pointer;
+  cursor: var(--lmath-puntero-mano);
   transition:
     transform var(--lmath-duracion) var(--lmath-curva-movimiento),
     box-shadow var(--lmath-duracion) var(--lmath-curva-movimiento);
@@ -1014,10 +1152,210 @@
   box-shadow: 0 0 0 2px var(--lmath-menu-fondo), 0 0 0 3.5px var(--lmath-texto);
 }
 
+/* Pestaña «Herramientas»: rejilla de dos columnas; los datos de la abierta ocupan la fila entera. */
+.lmath-herramientas-funcion {
+  display: flex;
+  align-items: center;
+  gap: var(--lmath-espacio-4);
+  min-width: 0;
+}
+
+.lmath-herramientas-funcion .lmath-ajustes-fila-detalle {
+  flex: none;
+}
+
+.lmath-herramientas-formula {
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: var(--lmath-espacio-1) 0;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+
+.lmath-herramientas-escrita {
+  display: flex;
+  align-items: center;
+  gap: var(--lmath-espacio-3);
+  min-height: 28px;
+  padding: 0 var(--lmath-espacio-2) 0 10px;
+  border-radius: var(--lmath-radio-s);
+  background: var(--lmath-campo);
+  color: var(--lmath-texto-tenue);
+}
+
+.lmath-herramientas-escrita > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--lmath-texto);
+  font-family: var(--lmath-fuente-mono);
+  font-size: var(--lmath-texto-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lmath-herramientas-rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--lmath-espacio-3);
+}
+
+.lmath-herramienta {
+  display: flex;
+  align-items: center;
+  gap: var(--lmath-espacio-2);
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 32px;
+  padding: 3px var(--lmath-espacio-4) 3px var(--lmath-espacio-3);
+  border-radius: var(--lmath-radio-s);
+  background: var(--lmath-campo);
+  box-shadow: inset 0 0 0 1px transparent;
+  color: var(--lmath-texto);
+  font-size: var(--lmath-texto-s);
+  font-weight: var(--lmath-peso-control);
+  cursor: var(--lmath-puntero-mano);
+  user-select: none;
+  transition:
+    background-color var(--lmath-duracion) var(--lmath-curva-movimiento),
+    box-shadow var(--lmath-duracion) var(--lmath-curva-movimiento);
+}
+
+.lmath-herramienta:hover {
+  background: var(--lmath-campo-hover);
+}
+
+.lmath-herramienta:focus-visible,
+.lmath-candidato:focus-visible {
+  outline: 2px solid var(--lmath-foco);
+  outline-offset: 2px;
+}
+
+.lmath-herramienta.lmath-activo,
+.lmath-candidato.lmath-activo {
+  background: var(--lmath-acento-fondo);
+  box-shadow: inset 0 0 0 1px var(--lmath-acento-borde);
+}
+
+.lmath-herramienta.lmath-herramienta-ancha,
+.lmath-herramienta-datos {
+  grid-column: 1 / -1;
+}
+
+.lmath-herramienta-icono {
+  display: flex;
+  flex: none;
+  color: var(--lmath-texto-tenue);
+}
+
+.lmath-herramienta.lmath-activo .lmath-herramienta-icono {
+  color: var(--lmath-acento-texto);
+}
+
+.lmath-herramienta-nombre {
+  min-width: 0;
+  hyphens: auto;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+
+.lmath-herramienta-datos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lmath-espacio-4);
+  min-width: 0;
+  padding: var(--lmath-espacio-5);
+  border-radius: var(--lmath-radio-m);
+  background: var(--lmath-tarjeta);
+  box-shadow: inset 0 0 0 1px var(--lmath-borde);
+}
+
+.lmath-herramienta-campo {
+  display: grid;
+  grid-template-columns: minmax(64px, 30%) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--lmath-espacio-4);
+}
+
+.lmath-herramienta-rotulo {
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-s);
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+.lmath-grafica:has(> .lmath-lienzo-dibujo) :is(.lmath-velo, .lmath-velo-mensaje) {
+  display: none;
+}
+
+/* Dibujar y estimar: la lámina tapa los chips del plano, que mientras se dibuja no se mueve. */
+.lmath-lienzo-dibujo {
+  --lmath-trazo-mano: color-mix(in srgb, var(--lmath-tinta) 32%, transparent);
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1.5px var(--lmath-acento-borde);
+  cursor: var(--lmath-puntero-cruz);
+  touch-action: none;
+}
+
+.lmath-candidatos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lmath-espacio-3);
+}
+
+.lmath-candidato {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lmath-espacio-2);
+  min-width: 0;
+  padding: var(--lmath-espacio-4) 10px;
+  border-radius: var(--lmath-radio-s);
+  background: var(--lmath-campo);
+  cursor: var(--lmath-puntero-mano);
+  transition: background-color var(--lmath-duracion) var(--lmath-curva-movimiento);
+}
+
+.lmath-candidato:not(.lmath-activo):hover {
+  background: var(--lmath-campo-hover);
+}
+
+.lmath-candidato-cabeza {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--lmath-espacio-4);
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-xs);
+}
+
+.lmath-candidato-ajuste {
+  font-variant-numeric: tabular-nums;
+}
+
+.lmath-candidato-condicion {
+  direction: ltr;
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-s);
+}
+
+.lmath-candidato-formula {
+  direction: ltr;
+  max-height: 96px;
+  overflow: auto;
+  scrollbar-width: none;
+  font-size: var(--lmath-texto-m);
+  white-space: nowrap;
+}
+
 /* Lo que no se puede tocar ahora (bloquear sin vista fijada). */
 .lmath-ajustes .lmath-deshabilitado {
   opacity: 0.45;
-  cursor: default;
+  cursor: var(--lmath-puntero-flecha);
   pointer-events: none;
 }
 
@@ -1043,7 +1381,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--lmath-espacio-4);
-  padding: var(--lmath-espacio-7);
+  padding: var(--lmath-espacio-7) 52px;
   box-sizing: border-box;
   text-align: center;
   pointer-events: none;
@@ -1060,12 +1398,6 @@
   color: var(--lmath-texto-tenue);
   font-size: var(--lmath-texto-s);
   line-height: 1.4;
-}
-
-.lmath-aviso {
-  width: 100%;
-  text-align: center;
-  font-size: var(--lmath-texto-formula);
 }
 
 /* Nombres del plano de _vector (`\vec{v}`, `A`): KaTeX en DOM, no texto del lienzo, para que
@@ -1085,12 +1417,13 @@
   color: var(--lmath-rotulo-color, currentColor);
   font-size: var(--lmath-texto-s);
   line-height: 1;
+  width: max-content;
   white-space: nowrap;
 }
 
 
 /* ── 7 · DESLIZADOR ───────────────────────────────────────────────────────────────────────
-   Una píldora con un disco dentro. Alto, diámetro y posición llegan del host
+   Una pista fina que se llena de acento hasta el disco. Alto, diámetro y posición llegan del host
    (`--lmath-slider-alto`, `--lmath-slider-manija`, `--lmath-slider-x`), que es quien hace la
    cuenta del recorrido. `touch-action:none` para que el dedo mueva el mando y no la nota. */
 
@@ -1101,16 +1434,25 @@
   height: var(--lmath-slider-alto);
   touch-action: none;
   outline: none;
-  cursor: pointer;
+  cursor: var(--lmath-puntero-mano);
   user-select: none;
 }
 
 .lmath-slider-pista {
   position: absolute;
-  inset: 0;
+  inset: calc(50% - 2px) 0;
+  overflow: hidden;
   border-radius: var(--lmath-radio-total);
   background: var(--lmath-slider-pista-color);
   pointer-events: none;
+}
+
+.lmath-slider-pista::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--lmath-slider-x, 0px) + var(--lmath-slider-manija) / 2);
+  background: var(--lmath-slider-relleno-color);
 }
 
 .lmath-slider-manija {
@@ -1122,9 +1464,13 @@
   transform: translateY(-50%);
   border-radius: 50%;
   background: var(--lmath-slider-manija-color);
-  box-shadow: var(--lmath-sombra-m);
+  box-shadow: 0 0 0 1px var(--lmath-borde), 0 1px 3px rgb(0 0 0 / 0.28);
   transition: transform var(--lmath-duracion) var(--lmath-curva-movimiento);
   pointer-events: none;
+}
+
+.lmath-slider:hover > .lmath-slider-manija {
+  transform: translateY(-50%) scale(1.08);
 }
 
 .lmath-slider:focus-visible {
@@ -1135,68 +1481,286 @@
 
 /* ── 8 · _TRIG ─────────────────────────────────────────────────────────────────────────── */
 
-/* Banda de lectura: se queda el alto sobrante y puede encoger. */
-.lmath-trig-lectura {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-}
-
-/* Controles al pie de la columna del panel (bloque ancho)… */
-.lmath-trig-controles {
-  display: flex;
-  flex-direction: column;
-  flex: 0 0 auto;
-  gap: var(--lmath-espacio-3);
-  margin-top: auto;
-}
-
-/* …o en una franja fija al pie del plano (estrecho). El alto lo reparte el host. */
-.lmath-trig-controles-pie {
+.lmath-trig-zona {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 5;
+  inset: 0 0 var(--lmath-trig-pie, 0px);
+}
+
+.lmath-trig-zona .lmath-oculto {
+  display: none;
+}
+
+.lmath-rotulo-trig {
+  font-size: var(--lmath-texto-m);
+}
+
+/* El panel: la barra de unidades arriba, la ficha en medio y el mando abajo, junto al botón. */
+.lmath-trig-columna {
+  position: absolute;
+  inset: 44px 8px calc(var(--lmath-lado-chip) + 16px);
   display: flex;
   flex-direction: column;
-  gap: var(--lmath-espacio-3);
-  height: var(--lmath-trig-alto-controles);
-  padding: 9px var(--lmath-espacio-5);
-  box-sizing: border-box;
-  border-top: 1px solid var(--lmath-borde);
-  background: var(--lmath-superficie);
-}
-
-.lmath-trig-componentes {
-  display: flex;
   gap: var(--lmath-espacio-2);
+  font-size: var(--lmath-texto-s);
+  line-height: 1.35;
 }
 
-.lmath-trig-valor {
+.lmath-trig-avisos {
+  flex: 0 0 auto;
+  color: var(--lmath-aviso);
+  font-size: var(--lmath-texto-2xs);
+  line-height: 1.3;
+  text-align: center;
+}
+
+.lmath-ficha.lmath-trig-ficha {
+  width: 100%;
+  max-width: 340px;
+  margin: auto;
+  padding: 6px;
+}
+
+.lmath-trig-nombres {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--lmath-espacio-4);
-  color: var(--lmath-texto-tenue);
-  font-size: var(--lmath-texto-xs);
-  line-height: 1.1;
+  gap: 2px;
+  margin-bottom: 4px;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: var(--lmath-radio-s);
+  background: var(--lmath-campo);
 }
 
-/* Cifras de ancho fijo: el número no baila mientras se arrastra. */
-.lmath-trig-valor-vivo {
-  color: var(--lmath-texto);
-  font-size: var(--lmath-texto-l);
-  font-weight: var(--lmath-peso-fuerte);
+.lmath-trig-nombres .lmath-segmento {
+  flex: 1 0 auto;
+  min-width: 26px;
+  min-height: 22px;
+  padding: 0 6px;
+  cursor: var(--lmath-puntero-mano);
+}
+
+.lmath-trig-cabeza {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  gap: 5px;
+  padding: 0 8px 4px;
+  white-space: nowrap;
+}
+
+.lmath-trig-nombre,
+.lmath-trig-angulo {
+  font-size: 17px;
+}
+
+.lmath-trig-angulo {
+  font-weight: var(--lmath-peso-control);
   font-variant-numeric: tabular-nums;
 }
 
+.lmath-trig-otra {
+  margin-inline-start: auto;
+  color: var(--lmath-texto-tenue);
+  font-variant-numeric: tabular-nums;
+}
+
+.lmath-trig-razones {
+  display: grid;
+  gap: 2px;
+  padding-top: 5px;
+  border-top: 1px solid var(--lmath-borde);
+}
+
+/* Cada razón es la leyenda de su trazo y el botón que lo enciende. */
 .lmath-trig-razon {
   display: flex;
-  align-items: baseline;
-  gap: var(--lmath-espacio-4);
-  padding: var(--lmath-espacio-1) 0;
-  font-size: var(--lmath-texto-xs);
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: var(--lmath-radio-s);
+  cursor: var(--lmath-puntero-mano);
+  white-space: nowrap;
+  user-select: none;
+  transition: background-color var(--lmath-duracion) var(--lmath-curva-movimiento);
+}
+
+.lmath-trig-razon:hover {
+  background: var(--lmath-campo);
+}
+
+.lmath-trig-razon.lmath-activo {
+  background: color-mix(in srgb, var(--lmath-color) 13%, transparent);
+}
+
+.lmath-trig-razon:focus-visible,
+.lmath-trig-nombres .lmath-segmento:focus-visible {
+  outline: 2px solid var(--lmath-foco);
+  outline-offset: -2px;
+}
+
+.lmath-trig-marca {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--lmath-color);
+  border-radius: 50%;
+}
+
+.lmath-trig-razon.lmath-activo .lmath-trig-marca {
+  background: var(--lmath-color);
+}
+
+.lmath-trig-funcion {
+  flex: 0 0 auto;
+  font-size: var(--lmath-texto-m);
+}
+
+.lmath-trig-exacto {
+  flex: 1 1 auto;
+  font-size: var(--lmath-texto-m);
+  text-align: end;
+}
+
+.lmath-trig-decimal {
+  flex: 0 0 auto;
+  min-width: 50px;
+  color: var(--lmath-texto-tenue);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.lmath-trig-exacto:empty + .lmath-trig-decimal {
+  color: var(--lmath-texto);
+}
+
+.lmath-trig-razon.lmath-trig-sin-valor .lmath-trig-decimal {
+  color: var(--lmath-texto-apagado);
+}
+
+.lmath-trig-mando {
+  display: flex;
+  align-items: center;
+  gap: var(--lmath-espacio-3);
+  height: var(--lmath-lado-chip);
+}
+
+.lmath-latex > .lmath-trig-mando {
+  position: absolute;
+  right: 14px;
+  bottom: 8px;
+  left: calc(var(--lmath-lado-chip) + 16px);
+}
+
+.lmath-trig-mando .lmath-slider {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.lmath-latex > .lmath-trig-mando .lmath-trig-lectura {
+  display: none;
+}
+
+.lmath-trig-lectura {
+  flex: 0 0 auto;
+  min-width: 54px;
+  font-size: var(--lmath-texto-m);
+  font-weight: var(--lmath-peso-control);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* La franja al pie del plano, cuando la ficha no está a la vista: dos filas en estrecho y una con
+   el panel apartado. El botón de la esquina ocupa su principio. */
+.lmath-trig-pie {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--lmath-espacio-5);
+  height: var(--lmath-trig-pie, 0px);
+  padding: 0 14px 0 calc(10px + var(--lmath-hueco-formula, 0px));
+  box-sizing: border-box;
+  border-top: 1px solid var(--lmath-borde);
+  background: var(--lmath-superficie);
+  font-size: var(--lmath-texto-s);
+}
+
+.lmath-trig-pie.lmath-oculto {
+  display: none;
+}
+
+.lmath-trig-pie .lmath-trig-mando {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lmath-trig-resumen {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+
+.lmath-trig-resumen .lmath-trig-razon {
+  gap: 6px;
+  min-height: 28px;
+}
+
+.lmath-trig-resumen .lmath-trig-decimal {
+  color: var(--lmath-texto);
+}
+
+.lmath-estrecho .lmath-trig-pie {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0;
+  padding: 6px 12px 8px;
+}
+
+.lmath-estrecho .lmath-trig-pie .lmath-trig-mando {
+  flex: 0 0 auto;
+  margin-left: calc(var(--lmath-hueco-formula, 0px) - 2px);
+}
+
+.lmath-estrecho .lmath-trig-resumen .lmath-trig-razon {
+  flex: 1 1 0;
+  gap: 4px;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 2px;
+}
+
+.lmath-estrecho .lmath-trig-resumen .lmath-trig-funcion,
+.lmath-estrecho .lmath-trig-resumen .lmath-trig-decimal {
+  min-width: 0;
+  font-size: var(--lmath-texto-s);
+}
+
+.lmath-estrecho .lmath-trig-ficha .lmath-trig-razon {
+  min-height: 27px;
+}
+
+.lmath-estrecho .lmath-trig-cabeza {
+  min-height: 30px;
+  padding-bottom: 2px;
+}
+
+/* Con la ficha abierta, sus filas ya dicen lo mismo que la franja. */
+.lmath-modo-formula > .lmath-trig-pie {
+  border-top-color: transparent;
+  background: var(--lmath-panel);
+}
+
+.lmath-modo-formula > .lmath-trig-pie .lmath-trig-resumen {
+  visibility: hidden;
+}
+
+.lmath-estrecho .lmath-trig-columna {
+  bottom: 8px;
 }
 
 
@@ -1211,7 +1775,7 @@
   flex-direction: column;
   justify-content: center;
   gap: 10px;
-  padding: 40px var(--lmath-radio-l) var(--lmath-radio-l);
+  padding: 40px var(--lmath-radio-l);
   box-sizing: border-box;
   overflow-x: hidden;
   overflow-y: auto;
@@ -1240,11 +1804,2124 @@
   font-size: var(--lmath-texto-m);
 }
 
-.lmath-parametro-valor {
-  flex: 0 0 38px;
+.lmath-parametro-animar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--lmath-radio-total);
+  color: var(--lmath-texto-apagado);
+  cursor: var(--lmath-puntero-mano);
+}
+
+.lmath-parametro-animar:hover,
+.lmath-parametro-animar:focus-visible {
+  background: var(--lmath-campo-hover);
   color: var(--lmath-texto);
-  font-size: var(--lmath-texto-xs);
-  font-weight: var(--lmath-peso-fuerte);
+}
+
+.lmath-parametro-valor {
+  flex: 0 0 40px;
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-s);
+  font-weight: var(--lmath-peso-control);
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+
+/* ── _graph3d ─────────────────────────────────────────────────────────────────────────── */
+
+.lmath-lienzo-3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: var(--lmath-puntero-abierta);
+  outline: none;
+  touch-action: none;
+}
+
+.lmath-lienzo-3d.lmath-girando {
+  cursor: var(--lmath-puntero-puno);
+}
+
+.lmath-lienzo-3d.lmath-sobre-punto {
+  cursor: var(--lmath-puntero-mover);
+}
+
+/* Se ven en el lienzo; aquí solo reciben el foco y su nombre. */
+.lmath-asas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lmath-asa {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1px;
+  height: 1px;
+}
+
+.lmath-asa,
+.lmath-asa:focus-visible,
+.lmath-lienzo-3d.lmath-con-puntero:focus-visible,
+.lmath-menu-curva:focus-visible {
+  outline: none;
+}
+
+.lmath-asa:focus-visible {
+  box-shadow: none;
+}
+
+.lmath-lienzo-3d:focus-visible {
+  outline: 1px solid var(--lmath-plano-foco, var(--lmath-acento));
+  outline-offset: -1px;
+}
+
+.lmath-rotulo.lmath-oculto {
+  display: none;
+}
+
+.lmath-info-seccion:not(:first-child),
+.lmath-info-seccion + div {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--lmath-borde);
+}
+
+.lmath-info-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.lmath-info-color {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lmath-color);
+}
+
+.lmath-info-fila {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 2px 0;
+}
+
+.lmath-info-rotulo {
+  flex: 0 0 auto;
+  color: var(--lmath-texto-tenue);
+}
+
+.lmath-info-valor {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* ── _geo ─────────────────────────────────────────────────────────── */
+.lmath-lienzo-geo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: var(--lmath-puntero-abierta);
+  touch-action: none;
+}
+
+.lmath-lienzo-geo:active {
+  cursor: var(--lmath-puntero-puno);
+}
+
+.lmath-lienzo-geo.lmath-sobre-punto {
+  cursor: var(--lmath-puntero-mover);
+}
+
+.lmath-lienzo-geo.lmath-sobre-elegible {
+  cursor: var(--lmath-puntero-mano);
+}
+
+.lmath-ficha-complejo {
+  width: 100%;
+  max-width: 360px;
+  margin: auto;
+}
+
+.lmath-ficha-solucion {
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  padding: 2px 8px 2px 18px;
+  color: var(--lmath-texto-tenue);
+}
+
+.lmath-ficha-elegible {
+  border-radius: var(--lmath-radio-s);
+  cursor: var(--lmath-puntero-mano);
+}
+
+.lmath-ficha-complejo .lmath-ficha-figura {
+  box-sizing: border-box;
+  padding: 3px 6px;
+}
+
+.lmath-ficha-elegible.lmath-activo {
+  background: var(--lmath-seleccion);
+  color: var(--lmath-texto);
+}
+
+.lmath-ficha-elegible:focus-visible {
+  outline: 2px solid var(--lmath-foco);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .lmath-ficha-elegible:not(.lmath-activo):hover {
+    background: var(--lmath-campo);
+  }
+}
+
+/* La pizarra: el desarrollo de una matriz en lugar del plano. */
+.lmath-pizarra {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  box-sizing: border-box;
+  container-type: inline-size;
+  padding: 14px 48px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lmath-scrollbar);
+  background: var(--lmath-superficie);
+  color: var(--lmath-texto);
+}
+
+.lmath-pizarra.lmath-oculto {
+  display: none;
+}
+
+.lmath-pizarra:focus-visible {
+  outline: 2px solid var(--lmath-foco);
+  outline-offset: -2px;
+}
+
+.lmath-pizarra-hoja {
+  display: grid;
+  grid-template-columns: max-content;
+  gap: 16px 18px;
+  align-content: start;
+  align-items: center;
+  margin: auto;
+  direction: ltr;
+}
+
+.lmath-pizarra-con-notas {
+  grid-template-columns: max-content max-content;
+}
+
+.lmath-pizarra-paso {
+  display: contents;
+}
+
+.lmath-pizarra-titulo {
+  grid-column: 1 / -1;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--lmath-borde);
+}
+
+.lmath-pizarra-nota {
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-m, 14px);
+}
+
+.lmath-pizarra-hoja:not(.lmath-pizarra-con-notas) .lmath-pizarra-nota {
+  display: none;
+}
+
+.lmath-pizarra-nota > * {
+  display: block;
+}
+
+.lmath-pizarra-paso ~ .lmath-pizarra-titulo {
+  margin-top: 16px;
+}
+
+.lmath-pizarra-regla {
+  max-width: 220px;
+}
+
+.lmath-pizarra-regla + * {
+  margin-top: 4px;
+}
+
+.lmath-pizarra-hoja.lmath-pizarra-apilada.lmath-pizarra-con-notas {
+  grid-template-columns: max-content;
+  row-gap: 6px;
+}
+
+.lmath-pizarra-apilada .lmath-pizarra-nota:not(:empty) {
+  margin-top: 10px;
+}
+
+.lmath-pizarra-apilada .lmath-pizarra-nota:empty {
+  display: none;
+}
+
+.lmath-pizarra.lmath-pizarra-ajustada {
+  padding-inline: 46px;
+}
+
+.lmath-pizarra-ajustada > .lmath-pizarra-hoja {
+  min-width: 0;
+  max-width: 100%;
+  margin-inline: 0 auto;
+}
+
+.lmath-pizarra-ajustada > .lmath-pizarra-hoja.lmath-pizarra-apilada {
+  grid-template-columns: minmax(0, max-content);
+}
+
+.lmath-con-pizarra > .lmath-pizarra {
+  padding-bottom: 48px;
+}
+
+.lmath-con-pizarra > :is(.lmath-velo, .lmath-velo-mensaje, .lmath-solo-plano) {
+  display: none !important;
+}
+
+@container (max-width: 400px) {
+  .lmath-pizarra-hoja.lmath-pizarra-con-notas {
+    grid-template-columns: max-content;
+    row-gap: 6px;
+  }
+
+  .lmath-pizarra-nota:not(:empty) {
+    margin-top: 10px;
+  }
+
+  .lmath-pizarra-nota:empty {
+    display: none;
+  }
+}
+
+.lmath-ficha-complejo .katex .base {
+  margin-block: 3px;
+}
+
+.lmath-pizarra-aviso {
+  max-width: 320px;
+  margin-top: 6px;
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-m, 14px);
+}
+
+.lmath-info-curva {
+  display: contents;
+}
+
+.lmath-grafica > .lmath-oculto {
+  display: none;
+}
+
+.lmath-rotulo-geo {
+  font-size: var(--lmath-texto-l);
+}
+
+.lmath-geo-cambios {
+  position: absolute;
+  right: 8px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lmath-geo-cambios.lmath-en-fila {
+  flex-direction: row;
+}
+
+.lmath-geo-aviso {
+  position: absolute;
+  right: 48px;
+  bottom: 8px;
+  left: 48px;
+  z-index: 4;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 3px 10px;
+  border: 1px solid var(--lmath-borde);
+  border-radius: var(--lmath-radio-s);
+  background: var(--lmath-flotante);
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-xs);
+  text-align: center;
+  pointer-events: none;
+}
+
+.lmath-rotulos.lmath-oculto,
+.lmath-geo-cambios.lmath-oculto,
+.lmath-geo-aviso.lmath-oculto {
+  display: none;
+}
+
+.lmath-geo-aviso button {
+  height: auto;
+  margin-inline-start: 6px;
+  padding: 1px 6px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--lmath-acento);
+  font-size: inherit;
+  cursor: var(--lmath-puntero-mano);
+  pointer-events: auto;
+}
+
+.lmath-geo-pasos {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  max-width: calc(100% - 104px);
+  padding: 6px 8px;
+  border: 1px solid var(--lmath-borde);
+  border-radius: var(--lmath-radio-s);
+  background: var(--lmath-flotante);
+  color: var(--lmath-texto);
+  font-size: var(--lmath-texto-s);
+  transform: translateX(-50%);
+}
+
+.lmath-geo-pasos.lmath-oculto,
+.lmath-por-pasos .lmath-geo-aviso {
+  display: none;
+}
+
+.lmath-geo-paso-texto {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 12px;
+  max-width: 100%;
+  max-height: 72px;
+  padding: 0 6px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+.lmath-geo-paso-linea {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 8px;
+}
+
+.lmath-geo-paso-mandos {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.lmath-geo-paso-cuenta {
+  min-width: 44px;
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.lmath-geo-paso-mandos button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lmath-radio-s);
+  background: transparent;
+  box-shadow: none;
+  color: var(--lmath-texto);
+  cursor: var(--lmath-puntero-mano);
+}
+
+.lmath-geo-paso-mandos button:hover:not(:disabled) {
+  background: var(--lmath-campo);
+}
+
+.lmath-geo-paso-mandos button:focus-visible {
+  outline: 1px solid var(--lmath-acento);
+  outline-offset: 1px;
+}
+
+.lmath-geo-paso-mandos button:disabled {
+  opacity: 0.35;
+  cursor: var(--lmath-puntero-flecha);
+}
+
+.lmath-geo-paso-atras svg {
+  transform: scaleX(-1);
+}
+
+/* Ficha de la figura: lo dado arriba, lo construido debajo, cada grupo separado por una línea. */
+.lmath-ficha {
+  max-height: 100%;
+  min-height: 0;
+  margin: auto 0;
+  padding: var(--lmath-espacio-3) 14px;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lmath-scrollbar);
+  border: 1px solid var(--lmath-borde-tarjeta);
+  border-radius: var(--lmath-formula-tarjeta-radio);
+  background: var(--lmath-tarjeta);
+  color: var(--lmath-texto);
+  font-size: var(--lmath-texto-s);
+  line-height: 1.35;
+}
+
+.lmath-ficha-grupo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  padding: 7px 0;
+}
+
+.lmath-ficha-grupo + .lmath-ficha-grupo {
+  border-top: 1px solid var(--lmath-borde);
+}
+
+.lmath-ficha-grupo.lmath-ficha-lista {
+  display: grid;
+  grid-template-columns: minmax(20px, max-content) minmax(0, 1fr);
+  gap: 5px 12px;
+}
+
+.lmath-ficha-figura {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+}
+
+.lmath-ficha-titulo {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px 8px;
+  min-width: 0;
+}
+
+.lmath-ficha-titulo .lmath-ficha-nombre {
+  font-size: 15px;
+}
+
+.lmath-ficha-detalle {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--lmath-texto-m, 14px);
+}
+
+.lmath-ficha-titulo .lmath-ficha-detalle .lmath-ficha-nombre {
+  font-size: 13px;
+}
+
+.lmath-ficha-simbolo {
+  color: var(--lmath-color, inherit);
+}
+
+.lmath-ficha-nombre {
+  color: var(--lmath-texto-tenue);
+  overflow-wrap: anywhere;
+}
+
+.lmath-ficha .lmath-ficha-dato {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.lmath-info-pop summary.lmath-info-titulo {
+  margin-bottom: 0;
+  cursor: var(--lmath-puntero-mano);
+  list-style: none;
+}
+
+.lmath-info-pop summary.lmath-info-titulo::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  margin-inline: auto 3px;
+  border: solid var(--lmath-texto-tenue);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.lmath-info-pop details[open] > summary.lmath-info-titulo::after {
+  transform: rotate(-135deg);
+}
+
+.lmath-info-pop summary.lmath-info-titulo:focus-visible {
+  outline: 1px solid var(--lmath-acento);
+  outline-offset: 2px;
+}
+
+.lmath-info-fila .lmath-info-rotulo:has(+ .lmath-info-valor:empty) {
+  flex-shrink: 1;
+}
+
+.lmath-info-fila.lmath-info-apilada {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 8px 0 2px;
+}
+
+.lmath-menu-curva.lmath-menu-triangulo {
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lmath-scrollbar);
+}
+
+/* ── Exportar imagen ──────────────────────────────────────────────── */
+.modal.lmath-editor.lmath-exportar {
+  width: min(980px, 95vw);
+  max-height: 94vh;
+}
+
+.lmath-exportar .modal-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.lmath-exportar-cuerpo {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) 296px;
+  gap: 24px;
+  min-height: 0;
+  padding-bottom: 16px;
+}
+
+.lmath-exportar-vista {
+  display: grid;
+  place-items: center;
+  min-height: 300px;
+  padding: 16px;
+  overflow: hidden;
+  border: 1px solid var(--lmath-borde);
+  border-radius: var(--lmath-radio-m);
+  background: var(--lmath-campo);
+}
+
+.lmath-exportar-vista.lmath-exportar-transparente {
+  background: repeating-conic-gradient(var(--lmath-campo-hover) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
+}
+
+.lmath-exportar-vista canvas {
+  width: min(100%, var(--lmath-lamina-ancho), 62vh * var(--lmath-lamina-razon));
+  height: auto;
+  border-radius: var(--lmath-radio-s);
+}
+
+.lmath-exportar-opciones,
+.lmath-exportar-ajustes {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.lmath-exportar-opciones {
+  overflow-y: auto;
+  padding: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lmath-scrollbar);
+}
+
+.lmath-exportar.lmath-editor input.lmath-entrada {
+  font-family: var(--lmath-fuente-ui);
+}
+
+.lmath-exportar-fondos {
+  display: flex;
+  gap: 10px;
+  padding-inline: 4px;
+}
+
+.lmath-exportar-fondo {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--lmath-borde-fuerte);
+  border-radius: var(--lmath-radio-s);
+  cursor: var(--cursor-link, pointer);
+}
+
+.lmath-exportar-fondo-neutro { background: var(--lmath-lamina-neutro); }
+.lmath-exportar-claro .lmath-exportar-fondo-neutro { background: #f0f0f0; }
+.lmath-exportar-oscuro .lmath-exportar-fondo-neutro { background: #191919; }
+.lmath-exportar-fondo-taupe { background: var(--lmath-lamina-taupe); }
+.lmath-exportar-fondo-tinta { background: var(--lmath-lamina-tinta); }
+.lmath-exportar-fondo-transparente { background: repeating-conic-gradient(var(--lmath-borde-fuerte) 0 25%, transparent 0 50%) 0 0 / 12px 12px; }
+
+.lmath-exportar-fondo.lmath-activo,
+.lmath-exportar-fondo:focus-visible {
+  outline: 2px solid var(--lmath-acento);
+  outline-offset: 2px;
+}
+
+.lmath-exportar-medida {
+  flex: 1 1 auto;
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-s);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 760px) {
+  .lmath-exportar-cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: max-content max-content;
+    overflow-y: auto;
+  }
+
+  .lmath-exportar-vista {
+    min-height: 0;
+  }
+
+  .lmath-exportar-vista canvas {
+    width: min(100%, var(--lmath-lamina-ancho), 34vh * var(--lmath-lamina-razon));
+  }
+
+  .lmath-exportar-opciones {
+    overflow: visible;
+  }
+}
+
+/* ── Guía de inicio ───────────────────────────────────────────────── */
+.modal.lmath-editor.lmath-bienvenida {
+  width: min(640px, 95vw);
+  max-height: 94vh;
+}
+
+.lmath-bienvenida .modal-title {
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-m);
+  font-weight: var(--lmath-peso-control);
+}
+
+.lmath-bienvenida .modal-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.lmath-bienvenida-cuerpo {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  min-height: min(724px, 76vh);
+  padding-block: 2px 12px;
+  padding-inline: 2px 10px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  font-size: var(--lmath-texto-m);
+  line-height: 1.5;
+  outline: none;
+}
+
+.lmath-bienvenida .lmath-bienvenida-cuerpo:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.lmath-bienvenida-cuerpo.lmath-bienvenida-centrada {
+  align-items: center;
+  justify-content: center;
+  padding-inline: 48px;
+  text-align: center;
+}
+
+.lmath-bienvenida-cuerpo > * {
+  flex: none;
+}
+
+.lmath-bienvenida-cuerpo h3,
+:is(.lmath-bienvenida-cuerpo, .lmath-bienvenida-texto) > p {
+  margin: 0;
+}
+
+.lmath-bienvenida-cuerpo h3 {
+  color: var(--lmath-texto);
+  font-family: var(--lmath-fuente-titulo);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+:is(.lmath-bienvenida-cuerpo, .lmath-bienvenida-texto) > p {
+  color: var(--lmath-texto-tenue);
+}
+
+.lmath-bienvenida-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Sin alto para el texto y el plano sin fórmula uno sobre otro, van uno al lado del otro. */
+@media (max-height: 960px) and (min-width: 860px) {
+  .modal.lmath-editor.lmath-bienvenida:has(.lmath-bienvenida-texto) {
+    width: min(1040px, 95vw);
+  }
+
+  .lmath-bienvenida-cuerpo:has(> .lmath-bienvenida-texto) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+    gap: 24px;
+    align-items: center;
+    min-height: min(440px, 70vh);
+  }
+}
+
+.lmath-bienvenida-codigo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--lmath-radio-s);
+  background: var(--lmath-campo);
+}
+
+.lmath-bienvenida-codigo:focus-within {
+  box-shadow: inset 0 0 0 1px var(--lmath-foco);
+}
+
+.lmath-bienvenida-lineas {
+  display: flex;
+  flex-direction: column;
+}
+
+.lmath-bienvenida-lineas code,
+.lmath-bienvenida-lineas textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--lmath-texto);
+  font-family: var(--lmath-fuente-mono);
+  font-size: var(--lmath-texto-s);
+  line-height: 1.6;
+  white-space: pre;
+  resize: none;
+}
+
+.lmath-bienvenida-lineas code {
+  color: var(--lmath-texto-tenue);
+}
+
+.lmath-bienvenida-lineas textarea:is(:hover, :focus, :focus-visible) {
+  outline: none;
+  background: none;
+  box-shadow: none;
+}
+
+.lmath-bienvenida-codigo-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lmath-bienvenida-codigo-botones .lmath-ajustes-boton {
+  flex: none;
+}
+
+.lmath-bienvenida .lmath-invisible {
+  visibility: hidden;
+}
+
+.lmath-bienvenida-prueba {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--lmath-borde-tarjeta);
+  border-radius: var(--lmath-radio-m);
+  background: var(--lmath-tarjeta);
+}
+
+.lmath-bienvenida-probar {
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-s);
+}
+
+.lmath-bienvenida-prueba.lmath-hecha .lmath-bienvenida-icono {
+  color: var(--lmath-acento);
+}
+
+.lmath-bienvenida-muestra {
+  display: grid;
+  min-width: 0;
+  min-height: 281px;
+}
+
+/* Mientras se prepara el siguiente, los dos ocupan el mismo sitio. */
+.lmath-bienvenida-muestra > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+/* Lleva al código de la nota, y aquí el código ya está al lado. */
+:is(.lmath-bienvenida-muestra, .lmath-cuaderno-grafica) .lmath-sobre-panel:has(> .lmath-icono-edit) {
+  display: none;
+}
+
+:is(.lmath-bienvenida-muestra, .lmath-cuaderno-grafica) {
+  --lmath-hueco-editar: 0px;
+}
+
+.lmath-bienvenida-muestra .lmath-container {
+  margin: 0;
+}
+
+.lmath-bienvenida-cuerpo .lmath-bienvenida-lista {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lmath-bienvenida-lista li {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid var(--lmath-borde-tarjeta);
+  border-radius: var(--lmath-radio-m);
+  background: var(--lmath-tarjeta);
+}
+
+.lmath-bienvenida-icono {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+.lmath-segmentado.lmath-bienvenida-bloques {
+  flex-wrap: wrap;
+  height: auto;
+}
+
+.lmath-bienvenida-bloques .lmath-segmento {
+  flex: 0 0 auto;
+  flex-direction: row-reverse;
+  gap: 6px;
+  padding: 4px 10px;
+}
+
+.lmath-ajustes-boton.lmath-bienvenida-crear {
+  margin-top: 8px;
+}
+
+.lmath-bienvenida-pie {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--lmath-borde);
+}
+
+.lmath-bienvenida-avance {
+  display: flex;
+  flex: 1 1 auto;
+  margin-inline-start: -5px;
+}
+
+.lmath-bienvenida-botones {
+  display: flex;
+  gap: 8px;
+}
+
+.lmath-bienvenida-punto {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 24px;
+  border-radius: var(--lmath-radio-s);
+  cursor: pointer;
+}
+
+.lmath-bienvenida-punto::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lmath-borde);
+  transition: background-color 150ms;
+}
+
+.lmath-bienvenida-punto:hover::before {
+  background: var(--lmath-texto-tenue);
+}
+
+.lmath-bienvenida-punto:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--lmath-foco);
+}
+
+.lmath-bienvenida-punto.lmath-activo::before {
+  background: var(--lmath-acento);
+}
+
+/* La solución de una desigualdad de una variable, bajo la recta numérica. */
+.lmath-solucion-recta {
+  position: absolute;
+  inset-inline: 44px;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 1.05em;
+  color: var(--lmath-tinta);
+  pointer-events: none;
+}
+
+
+/* ── 10 · PUNTEROS ─────────────────────────────────────────────────────────────────────────
+   Los de Bibata (GPL-3.0, github.com/ful1e5/Bibata_Cursor) sobre la gráfica; sus archivos están
+   en `assets/cursors/`. Para volver a los del sistema, en un fragmento CSS:
+       .lmath-container .lmath-grafica { --lmath-puntero-flecha: default; --lmath-puntero-mano: pointer; } */
+:where(.lmath-container .lmath-grafica) {
+  --lmath-puntero-flecha: image-set(url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAACv0lEQVR42q2Vz0sbQRTHv7O7Jr3ZanqKyGpuOeQgkhIvJSBoSwVbhBbPNV6E+g9UevHmoR6KFko9pba3RcRre5ZchIrkEmKkNDQ1bFgTQrIz3152S7Sm+aEPhoF9895n5/2YB3QQkjpuQ0gKkgKAqNfrT0mmTk5OTE+nARA3BWgA0Gg0PpCklJIkHcdxXvl67wf6d25ZVpQkV1ZW3MHBwcbm5iZJ8uLi4u3Vs70CdAA4OjpaIKlM03QBEIBaWlpqkmS9Xv8yOzsb7CsvvsHx8fFzkhwfH3eFEAwEAgTAubm5Bkm6rvstnU6HPBujb8DY2JgLgJqmcWBggAAYj8ebjuOQ5PdMJhPpCfI/AAAahkEAjEQizXw+T5I/stlsvGtIJ0ArZHh42D08PCRJJ5/PP+kK0g0AAHVdJwAGg0G5t7dHkrJYLL70fbQt424BV77J7e1tSZLlcvn1f3ulFwAACiF8nVpbW3NJslarvQOgXQvpFeBD/LykUqmGB/l4bTP2A/AhXhmr5eXlJklmMpkHrZCe217XdRiGAV3XIYSAUgqGYYidnR1IKdXIyEjCO6oBQNfdqGkalFKQUqLlFn8lFospXdeN09PTuh+YrgG+cwCcnp7m/Py8Fo1GRSgUghACmqYhGo0GisXi742Nja8AIIRoDxBCXAqJlBKmaap0Oq1NTU2JWq1WLpfLP6vVquM97Tg4OPi1tbX1fn9/P+uZqn+SnM1mX7iuq0ZHRy89drFYTNq2Tdu2y+vr628ATAIIA7gH4K633/EHV9s+2N3dfUSSyWRS+nE2TVNWKhUWCoXCxMTETKep2E7nK+6XSqVcLpfj0NBQIxwON8/OzlgqlUqTk5MPW8rPH6FXV2f66urqgm3bVaUUSfL8/LyyuLj47FZmsw9JJpOPLcv6bFnWp0QiMdPp+n1BAAQADNzU+R88A1Jb32kvHQAAAABJRU5ErkJggg==") 1x, url("data:image/png;base64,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") 2x) 5 1, default;
+  --lmath-puntero-mano: image-set(url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAADlElEQVR42q1VTUgrVxg9351J1CBUS0pVLKJmYaFUAxWEomDqyopKaRd114WKCKXtopQsbRGanYsKblqKZBOwtNIG7cKFbkX8gUiFKDFvMfD6QnyKicnMPV28mZDn0zzBDhyYO3Pvd76f890PeM1DUtVaP+ohKQCwu7sbJPnx1dVVb/X3xxpXJOX8/Pw9kk9yuRy11iyVSl/+L5F4Bkj+tb29TdM0C9PT0yRZWFtba39UJN7BkZGRN0hak5OTDgBtmqadz+eZzWY/JSkkjdfZqhmmiNQBMMrlcmVfsVgkSVNECMAkadSKxKxF0NTUxFuRQWuNYDDYvbKyEhCR66p/ni0tIvreCNzcq7u88vv9RqlUglLqh5mZmcObm5svSE6k0+m3RcR2oasFoKrzTlJERIuIIyIMBAIv5djn82F2dlZCoRBWV1e7/X7/z5Zl/d7V1XVA8juSMycnJ+0uidxX4G6S77rkfpJPR0dHCUArpQiAANjc3OyEw2EbgB2Px3lxccF0Ok2SVjab7XUdVhXPd3Z2mkn+QbJ0fX3tkDyyLOsbktbY2BgBaMMwqJRiNREAtra26mAwWAZQ3NraIsk/XWcNeFIj+UsqlWJvb68TCoUYjUZZKBRIUg8PDxMADcOoGBURKqXoqsmDMz09rUn+85KA5ubmmkk+TyaTBGB7mzs6OuyjoyNOTEy8QlANEaHP5yMAe2FhgSR3vfoqAHAc52p+fv6roaGhZ5ubmwYANjQ0qEwmY0QiERweHr7Qn9b31Q3kC0W3t7cDwL8AXi30+Pj4OMmrxcVFB4B2vXoQ3OjKGxsbLBaLv1Zq4DWtp91YLPYtSfb399sAaJrm7TzfCbfw5f39feZyuR9vE1ST1B8fH/99enpKALZhGA8icGFns1lmMpmv7yKo1CQcDn9A8iIajXqXXE3DngN1dXV2Pp/n3t7e5/cRVK7peDz+PUl2dnbatRRUlR62tbXpQqHA9fX1jwAgkUjceduKW/03M5nMbiqVIoCyR+I1mtcDIuKR676+PhaLRTsWi71fcyh58hoYGPjw8vIyl0wm2djYWHZ75D6UI5GITfLZ4ODgO17KpdZEExE9NTX1ydLS0k/19fUtZ2dnUEpBKQURgYhU1o7joKWlBT6f72kgEAgBeA5AzBrDRru362+JROLJ8vLyZz09PW9prekCVe/UWuuDgwPDsqwMgELFzkPGp6uSB+2vPgoA/wFm4pmnyoeAEAAAAABJRU5ErkJggg==") 1x, url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAIR0lEQVR42tVaa0xU2xX+9jnDDCMvQRFQEUurJpIg18Q0egmmKZgWrvU2JZrgNcaYkP64Glt/XBuj1keVRJNqTGrkjyES0sg11/etRKUqXhOjSCkaNMYpA6Iij2HG8cycmbO//vCcCVBA4A4Wd7Jmzmv2Wd9e39prrb0H+MSbiGZnJNUhfUohhPwkBoKkGAGUMpkvtkVh1IUQgkII9Pf3/9putxeSTBFCuDVNOyuEaCapTElLkBQklS1btjg0TavhkBYKhYIej+frj2GJiQJQAMDj8Zy0dHa73aFbt26F/H6/bgFxuVxfTjkQljI3btz4XEpJkqHvvvtOTp8+nQCYm5vLtra2MEnp8/lai4qK4kyLiSkFoKOjo5Iku7u7QzNmzCAAOhwOAmBpaSlJGiRZX1//xWRYYaKdCdMpnQ6HYxkAXL9+Xenp6YHNZoOu61AUBXV1dXjz5o0EwJkzZ66YjIFUJjj61mGyoigzAcDlckEIEbkvpYTX64Xb7RYARExMTNaUAWA1p9MprMCl6/pAYBEwgUAAAKCqqtPCP2UAjJdzZqSO6jttHwtAKBTShRDGgJRDCiE45S0gTC4lJyf/7PXr178j+RMhhPHeILSRVK3vieRmto8AQDEMA2lpaUsBfKvr+ltd12vu3LnzjRDCM1JqYn3/3wE4HA6oqoq+vj4mJydLu90eD6B8xYoVSzRN+4HkfAAvpJQX4+Pj6wYqb8YMa8rmR6eQqqro7OzEpk2bkJOTI/Ly8tSqqioCMOx2+89jY2P/4HQ6f+t0Or+Oi4u7GgwG/3H37t00IQTv378fI4SQpt9wwhGcpGLyVDWPI+mA0+mc09PT00GS+/btMwDQZrPRHC3a7XbOmTMncm7J2bNnSdJ4+vRp6OLFi+HW1taQFbGDwaBL07RGTdOeBAKB730+31cD6TVexUfK8W0klQ8BsERVVQohaLfbKYRgSUkJq6urGR8fTwCMjY1lRUUFSYY5TNM07fzhw4fjRtNpxCKkq6trQSAQKPb7/b/xeDzLmpqa4qx78+fPz/oQANMRB0lSUhJVVeXQ5x89ekS/328cO3bMOHjwoNHS0hImqZOk1+utGlMuZT3Q1dW1NBgMfh8MBgMDRyMQCPxH07Rjvb29WQDix2KBkcQCZ7PZKITgzp07uWrVqsj92NhY1tbWSpIhkrx9+3b+qCAGZJiFuq6/HaC3EQwGB5lX1/We1tbWv/T29rpJcu/evXKsAMwK7n+uW5Sy2Wy02+00k0D29vaGSMrnz5//dUAgHLa6EmfOnEkPBoMvTCX1Xbt2yaVLlzI7O5vFxcWsrKw0NE0LWUCCwaAkyQMHDnC8FhjNKgCoKAoBsL6+PkySHR0dl0d0ZguVy+XaS5Jv374NrV69etiX5OXl8cqVK5JkWNd1SimjAmCoVRRFoRCC165dC5uV3VUAgxxZGRDxjfLy8qRZs2Z9ZRiG0dnZqdTX1wMAYmJiIISAqqqw2WxoampCcXGx2L17t6qqKoQQMAwjGkXSoGxWyvfrAKmpqQAAr9fbOzSgKQN/KKVM8/l8qqqq6oIFC9DY2IiFCxciFApBURQYhoFwOAxFUaAoCvbv3481a9ZASgmn0zkpwXDatGmYMWMGzNq790Pp+Ky0tLS1V69evWVSXLpcLmZmZg7ipCUxMTGR0nHHjh2ROf/H+MBQ/mdmZtLn84VJ8vz583/+UECzA8gC8MvKysq/WzNQY2Mjp02bFuHk0CAVDecdCcCSJUsidfWpU6d+P5aIrOTl5aUCWFZdXV1rgTh9+vSIig61TDTEGpjCwkKSlIZhcN++fWvHnFKUlJQkA/j8+vXrDRaIzZs3R5Umo4k1UOvXr5ck6fP5QuXl5b8YMwCSIj09PTUpKenL9vb2DpLs7+83srKyKISYlFEfDsD27dslSfb19Xlyc3M/G1dSZ8aG2WVlZd+8e/cuTNK4fPnyR7GCBeDIkSMGSb58+dIN4Kfjzko3btwYC2DRuXPnzllUWrdu3aSDsPqurq42SLKtre1fAFIntC2waNGihMTExF+1t7e/kFKyo6PDSElJGXZWivYsZEXhJ0+e1ANInFBhY1IpY+vWrXtCoRBJGidOnJiU6XOoNDU1hUny4cOHZwDETLgyM6mUc/PmzX9aVFq5cuWkUMmyalxcHNvb28MkefPmzb+NtpEyplkpOzs7KTc3d53H4/GSlC0tLdLhcEQqrmjTZ+7cufR6vWGSvHTp0p7haoExF/VCCG7YsMHf3Nz8Q1VVVQ0AkZOTI/fs2QPDMKCqatTzoJSUFCQkJAgA6O7u7orK0mRubm4cgOXNzc3NJBkOh42CgoKo+sNwUbiiomLtuKfQkagEYGZ+fv4mj8fjJynb2tpkRkZG1EBYfZSVlUmrNhkpCo97XUgIwZMnT/Y3NDTUHz9+vBKAmDdvnrxw4QJTUlIQDocjdcNERFXViGRkZFjrqv4HDx70R5WfRUVFcQA+q6mp+daclcIPHjyQy5Yti5ozHzp0yCDJ169ftwHIHs4CP4pP+fn5yQ0NDTm1tbV/Ki0tLTb3CWRdXZ1obm6OOLcQIlIEDTwe6VxVVZBEQUGBkZ2drb569aolMzOzEECXqXPU9hhEenp6KoCVR48ererr63vHSWhut/s2gIRhFYgGiNmzZ6d0dnZmL1++fOW2bduKcnJyFiYmJiYoiiKklDRrW5prnDS3oCJUse5b10i+/wAMVVXVZ8+eXSopKfkjyeDQFeuobXkuXrw4/vHjx2kAZgOYBcAxjLmHmv5D59Y1N4B/A/BPhgUGzWpFRUXOe/fu2fv7+8fb92jP66byn8QfR8bV/gvopLxEaDDXugAAAABJRU5ErkJggg==") 2x) 10 1, pointer;
+  --lmath-puntero-abierta: image-set(url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAETElEQVR42pVVy2tUdxT+zu8+BtSJwUIeEBSk0qEuhFglLmJJnCSEZuNCFwq1XZYQDEWIi3TjJosmIvgfOBCKFEogZBGCUjD4GiKkFJrJDHjvxIRmmMmjZObO3MfXhTeSGSdTe+DAvb/H+c7r9x1BAyGpAZDw1xcRNjgrjfbrXVB11uIkf9jd3f3y2bNnUZK3SN6am5tr2gf5VOMCANvb2xdITpD8vlgsPvB9n6lUip7nlUha6+vr3NzcJMk/k8lkO0mdpNEQKEwLtre3B0h6z58/Zy6XI0leuXLFB+BOTk7Stm0CcDVNK21sbNBxnPH/lRqSvz969IgAnJMnT3rv3r3zW1tbKSIcHBwMEomED4AA/OnpaZ/kKslZkg9evnz52X4mavMsIhKEhT2aTqeplDJs29bS6bTq6OgASZCUvb09JSIQEdXc3Kx2d3c/n5qa+sayrNsXL1787dq1ayaAjwAYRsBisZjp6uqSIAgCEYFt22hqagIA7O3tIZ/P74OhpaUFo6OjvHPnjt/d3e0C6B4fH+8UkUCvkyUBgEKh8NeZM2f2UZFKpRCNRqsAwpCxs7ODxcVF0XVdO3LkiKpUKsHKyooAgKpTYJ2kns1mU21tbYhGowoA0uk0TNMEAJRKJeRyOQDAsWPHkMlkYFkWPM8L4vG4mKa5cf369ZUqgPCh+CJSFhFvZmZm2TRNnj59WgGAZVnQ9fcBO46Dra2tDwDJZBLlchkA2N/fj1KptASg8KHIJJWIkOQgyZ9Jjp0/f/6EaZrrZ8+eBQBaloVsNgsAyOVyePPmDQAgCAK8evUKAKCUYldXF2zbXgz9Vh/63nGcn0jy6dOnXF5eZqVScUkW7969SwDUNI1hW1apUoqGYRAAY7FY4LpuMDU19TUAPH78WAMAvHjx4hxJ3rx50wVQAeD29PTw7du3nJ2dJQDqul5lOOSdg+D+8PAwSdoAThxsGNy/f/+rVCplra6u8tSpU75SigCCtrY2TkxM0DCMKoO1GoJ709PTLJfLc3V5yTCMTsuy/shkMoxEIr5pmnW9PSxNANzXr19za2vrwUHKqSK348ePd5bL5Y1EIhEA8P/L8xp1s9ksLcv68SOAgwtjY2PfkWR/f7/fqLi10UUiEW9nZ4dLS0s36gIAkJAm9GQy+Ws+n6dhGJ6maQ2j2N9rbW0NSqUSFxYW+qo6qEYUALS3t8dc1918+PBhAKCqHofkn7FYjI7jBIlE4sJhA6uKricnJ0dIcmBgwAUQaJpGpdRHqus6RSS4dOkSPc9z7t2798VBZ+uJhEU3FxYWfiHJvr4+D0AjdS9fvuyRzF+9erXjYOPUY1OKiACoxOPx20+ePDk6Pz8/lE6n4TgOwhmA90cApRR830dLSws8z2uqNaYfNtjCV/h3b2/vtyMjIzeGhoY6I5GIplR15EEQQCnFtbU1VSgU/llbWyvt0/iniNR8S81a7V7tHfwLUhDjRCuxBScAAAAASUVORK5CYII=") 1x, url("data:image/png;base64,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") 2x) 14 4, grab;
+  --lmath-puntero-puno: image-set(url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAC0UlEQVR42tVVP0gbcRT+3u8uF8mBLbgYDELBRiiEDja1GcSlCFqFDqaDQ7e6uoVOtrMU2sWhNuBoIXW1hS4OtVNAqVgE11AEawKSC1fv7vd16MWGaxLTDi198Ibj3v/f974H/O8ivRqSNEJ7RvwDEeEfZSdpkDTD4N3sVKd/ZhcnEZGg5TsH4DaAXQDXAdwFsLu2tvZcRDySAgA9ddM0dl13luQLki89z+Ph4SFJ0nVdrq+vs1ar0ff9EsmbAFSr72WzRqPReEiSW1tbrNfrLBQKBOAtLS3pxcVFH4A3MTHhNROSfF8ul6+QlK5JSEo+nzdIflpZWdEA3MnJSX9qakqLCDOZDLPZLE3T5Pj4OOfn54Ph4WGvWq2S5JMwhnkZqgyS5UKhQMMwgoGBAY6MjBAAbdtmIpEgAKZSKVqWRQDe6upqQPJt9NHNSPUQueiOuVwOQRCgVqvh9PQUAOA4zoV9pVKBZVkQETk/P1ct8S4eOgovGRsbi5F8U6lUbh0dHel4PK5CdLRtWWsNkgiCAADiHWFK0hQR33GcR77v389ms36j0TCVUtBaX4q8MIERhWrriDQAJBKJ2WKxqI+Pj6XX4M1O2jFDuw30+/v7BQCUUj1vvW3bAOBGd0FFEbSzs/Nxbm5O+vr6oLXuOPuoDA4OAkC1G8cpAEin09dIfl1eXtYAglgsxhAVbVUpRQDe3t4eq9Xqs9Zl7UhapVLpKUmm02kPAC3Lommav2gsFqNpmrRtO3Ach9vb2w+7JgDQXPOrBwcHH05OTphMJj0AQRf1Z2ZmApL16enpdHT00oFFaVnWjf39/depVCpTLBbhOA7i8TjIn2SplILneVhYWIBS6t3Q0NA9/gjAjnQtIqGNfB4dHX2wubn5OJ/P31FKmVrroE1R+uzsTG1sbLwKoa5aN1kuuQcEYAFIhsV04noC+ALg2+9eNPkbN7nXJMS/kO/PIqmUT5C7JQAAAABJRU5ErkJggg==") 1x, url("data:image/png;base64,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") 2x) 12 7, grabbing;
+  --lmath-puntero-mover: image-set(url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAADpklEQVR42q2W30scVxTHv3fG0V11QeKaH4JIXtqgdCgIQovPfWz7IqX9A/pP9D3vRXww5CVCH7Ii3QQaKZbSgLA1XUHskG2WjViq8efKRt1dd2dnPn3IjKwhCWn1PN17OfM9d77ne8650nsYYADztv2FDLDa1h8BI+2BLgV8eXm5H1hsNBoEQQCQzWazqQsFiT98+vRpP/BHLpdjaGgocF3X39raAniczWZT/5suwMpkMp3AUi6XwxjTlIQkBgYGai9evAD48XUa3xfcASzgs0ajQTKZ9CVh2zaO4yCJsbGxOsDBwcFI5NvxJqyON9BijDF+tE/5vq96vR4aYxSGoQAkmSAIjiQlurq6LGNMKCmMqTLG8FbOo/UHwK3JyckksJHNZpHUsG0bSaTT6b3NzU2AnyRZwCfAx29VV3yQyWSSwP1Wq9UEAuD+xsbGp0BxamqqIQnHcU6ePXv2EvjZ87wRIFev12N1zWcymeS5IJEKrNnZ2R5gsVQqMTo6Grqu60e3fAh8v76+jqTwxo0bR0AIfAesPnr0iHQ63XJdt7m7uwvwS4RlAeZMAcDc+vo6qVSqEaulv7+/kc/nqVQqzM/Ph5GCqqVSqXZ4eMi9e/eQFMT+g4OD1b29PYC5c+oCPgS4efNmS1LY0dFBzLekoK+vj97eXiRhjKG7uxvHcUJJoTEGy7LO1DU+Pn4KsL+/f6tdRZ2S5Pu+JBlJCoIAY4wBqFQq9cjXAVSr1ZrRzTsl2YDCMESSOTk5qUnqSiQSzllBTU5O2sBvnueRTCZP41+W9PLu3btlz/P8O3fuVCPaqvl8/qBYLIbT09MtSX7sn0qlysViEeBxhGkpTsba2to1YHV1dZXr169Xk8nk/sLCwjHwN/Dr8+fP4yQfR0n+Afhnbm6ORCJxPDQ0tFcoFFrAnxGWac+BJUmlUukq8Hur1aJarQIUK5XKt4B3+/btQFJoWVbzwYMHTWC5XC5/BRSr1Wos0yelUunqG9tHfDAzM+MAXwDfrKysDAN/xWqxbZsoqc2lpSWAJ7lc7hrwNfDlzMyM887e9HoFAp8fHR0hybcsKwbHGMOVK1dOeGUT78I4FykSjQG6AFtSo7u7W+l0OgzDULZty7IsAA0PD1clqVarNQEb6IRXwvvP7bpQKNDT03PaVlBbOzs77b3IuujAyRcKBVzXrU1MTOxvb2+HwNKFBk57sqIgi1ED9IGHnuf1XupclqTj42O3XC6PXtrQv4xny798P1fQWxMyQAAAAABJRU5ErkJggg==") 1x, url("data:image/png;base64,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") 2x) 11 11, move;
+  --lmath-puntero-cruz: image-set(url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAACM0lEQVR42sVVzWpTURD+5pwkLoqGpNy6UBSECqHPIMRAFBdKNnfZB2iXITR5gyslD9C+QleSlRGR7twUBK2lDcWNBCGFnELSUtub87nIvfX2Nq0JxjownIEzc2bmm58D/G8iqYLzMck3Ac+TlPBuWg7el8tlVioVknwXvfsbkuBUxphtx3F8x3F8Y8w2ABXTGUmJCZwNMpmMDuVxjSZxINZajBN1lNS/bpKbcUBSbWxs6KD1zhmAkBTXdcVaS5IgCWstXde9oBPl4K3Jgu/3+zsLuRwXcjn2er2dsYscRDEPYNX3/bvWWokV0epUCp+2tswuUNKA7O3trfjkx8HpaRxmAkAqlfoBYAXAvgQQNcvl8rNGowGtNSLdApK4lUigfXBQPOx2jwAw7Th37s/ONn+enUHkdyxKKQwGA5RKJdTr9bci8kIBgDFmJqp4qVBaI18sHn8F0rtA+mmh0FfqeoiNMbfP58DzvNXl5WVvaWkpDeBCVCSptWY2m1174vtVrbXaXF9f63a73+NwkkRgf+h53uv4wNwDMBPiGF9JnU6nWcjnHwHAh83Nb3Nzc8+vGDgBcASgHZ/k9nUpJ5PJ3vHJySCUAez/YUmKiDAxYrFdiIZDTTWsodKR+dEkrQzxvJS1iDCeAUcuoKHiSNjCR66yvZFVMck2ZaQ1OXUHIqKMMTaUp+UgqLFYAP3FxUUVzEgPgA07ZSp/cq1We9Vqtb60Wq3P1Wr15bT+5Dg9BPBgEoNf9UYpVO3DkkYAAAAASUVORK5CYII=") 1x, url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAE3UlEQVR42u1ZX2iTVxT/nXu/pCtmZpXqShAL28Tin00ssoeCcdLSpCLCJC9u7xNGMh+K+CAL3ZMwShGCTDbYnq1sA2eXBmSrcz7MUYejxsq20Ng/cXZrv5B8Scx3v7MH85UuK65pE42QA5d8yT3fzfnde+6553cuoUbCzBIA2V+JSOF5EWam1fxWDdFqYTwR8eLiYrfT6TwMANls9hsiumr31fPMCwCUyWSGuEyy2ezHy3Tq0ngJABMTE0eZmePxuOn3+4t9fX3Fe/fumczMt27dOly3IGwAyWTyc2ZWPT09jwAwAPb7/Y+YWSUSiU+X69bbHuCScS8CEPPz8yzlYztTqZQAIIQQLct163ITW5YFAJBSQim19Ly8r5oiauhSKz4/NwCeljQANAA0ADQANADU10m8UnrxVAGUMamKVpOZrWQyKZRSrJSyAEgAUEpZSikhhBDMrNm6a5mQcmanrUBG1kX94vF4VkpJLS0tDiFEDgA2bdrULKWEYRhZIjKrQZj+A2A5k3I4HH6Hw+GqZCWIiIrFYqFQKLw+PT39J4AvnU7n76W+V2dmZo61tbXtyefzESllE1eWIHGxWMwYhjGyIrN7EpOqVHRdX9ixY8d7APYBeK3U9u3evftEOp1Or3f8cmanMbMkIjUxMXF0w4YNJ+/evatOnTrFs7OzIKJVZ5LMrFwul3S5XJcmJye/3RoIPJweHs4BQCAQaB4eHv7r+PHjb6bT6XczmYwiIrnKlQUzw+PxYHBwkLZv394/Pj7+HRGNMLNcYkf379//gpnVoUOHijaTqrBZpc8TFwMB6QOaGPiRgR98QJMX0DRNe79Mt6LW29tbZGY1NTX1mR1whB3qDMPQlFJERGstfyxFlcDFi9ZvwMYZYMs0sOUXYOP3zMo0TatctxJRSpFSinK53Av2wmslABSNRn8OhULvRCIR9Pf3W6lUai0uRAcPHuwmok8AmFuBYKnbJCI+c+ZMz9jYmGUYhrXaAFHmQpBS0pUrV34qvf/YOK/XqwHYE4vFYlwFmZubC5YbkkqlPqjG2NFoNApgT8nmpVkgt9v9kq7rb4RCobe7u7v3ulyupkq8SQhBpmkWPB6Pp6Oj45VwOHz17NmzV4UQdPr06e5wOPxWPB7/Y25ublbTtCbLsriC2I9MJpOPxWLjkUjka7fbfVvX9UUA/yr3EYAWAG0A3PYpWmFelRsbG/vowIEDvV1dXXTjxg0AQFdXF65fv87Xrl0b9Xq9HwJoXsM+UAAWtm3b9iCZTC7a7qOV5S1/h8Ph9J07dxyVbrAjR46Imzdvmu3t7XkAVCgUHtnJYj6ftwA429vb88Fg8Pb+/fu1y5cvV7yRd+7cWRwYGFjXSf6/Bd1EInGJmbmzs9O0w19nZ6fJzJxIJC5Vu9BbzXSaaqTbIDQNAA0ADQANAA0ATx/A8kRw7RTjGdSFhBA2+Vi6mbFvaqgGSKoOIJvN5pVS3NraumT45s2boZRiwzBydeuLpQSNzp07d9K+ZvX5fKqvr09NTk6azMxDQ0MhAFSrW/t1y5OYXTmTehYZ5KrGs5ldMBg85vP59jIzj4yMjJ8/f/4rAL8CWKhmzbQWS2kzu5dLzA4AFtxu9wNd1/VqF3xljbwpd+HCBb25ufnhrl27HgQCgfnR0VGjFn/0D+uby+Mq87TQAAAAAElFTkSuQmCC") 2x) 12 12, crosshair;
+}
+
+.lmath-grafica,
+.lmath-grafica canvas.lmath-lienzo {
+  cursor: var(--lmath-puntero-flecha);
+}
+
+.lmath-grafica canvas.lmath-lienzo:active {
+  cursor: var(--lmath-puntero-puno);
+}
+
+.lmath-grafica canvas.lmath-sobre-elegible {
+  cursor: var(--lmath-puntero-mano);
+}
+
+.lmath-grafica canvas.lmath-lienzo-trig.lmath-sobre-elegible:active {
+  cursor: var(--lmath-puntero-puno);
+}
+
+/* ── _algebra ────────────────────────────────────────────────────────
+   Una hoja de cuaderno: cada línea es una fila, separadas por un hilo. */
+.lmath-container.lmath-cuaderno {
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 0;
+}
+
+.lmath-cuaderno-fila {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  gap: var(--lmath-espacio-5);
+  padding: 18px 20px 12px;
+}
+
+.lmath-cuaderno-fila + .lmath-cuaderno-fila,
+.lmath-cuaderno-mensaje + .lmath-cuaderno-fila {
+  border-top: 1px solid var(--lmath-borde);
+}
+
+.lmath-cuaderno-cuentas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  font-size: 18px;
+}
+
+.lmath-cuaderno-principal,
+.lmath-cuaderno-soluciones,
+.lmath-cuaderno-solucion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+  direction: ltr;
+}
+
+.lmath-cuaderno-soluciones {
+  gap: 10px 28px;
+}
+
+.lmath-cuaderno-escrita,
+.lmath-cuaderno-resultado,
+.lmath-cuaderno-condicion,
+.lmath-cuaderno-tachada {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.lmath-cuaderno-escrita {
+  color: var(--lmath-texto-tenue);
+}
+
+.lmath-cuaderno-escrita.lmath-cuaderno-sola {
+  color: var(--lmath-texto);
+}
+
+.lmath-cuaderno-condicion {
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-m);
+}
+
+.lmath-cuaderno-descartada {
+  color: var(--lmath-texto-tenue);
+}
+
+.lmath-cuaderno-tachada {
+  position: relative;
+}
+
+.lmath-cuaderno-tachada::after {
+  content: "";
+  position: absolute;
+  inset: 50% -2px auto;
+  border-top: 1px solid currentColor;
+}
+
+.lmath-cuaderno-nota {
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-m);
+  line-height: 1.5;
+  text-align: left;
+}
+
+.lmath-cuaderno-nota .katex {
+  white-space: nowrap;
+}
+
+.lmath-cuaderno-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-inline-start: -6px;
+}
+
+.lmath-cuaderno-otras,
+.lmath-cuaderno-utiles,
+.lmath-cuaderno-letras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.lmath-cuaderno-otras:empty {
+  display: none;
+}
+
+.lmath-cuaderno-utiles {
+  margin-inline-start: auto;
+}
+
+.lmath-cuaderno-actual {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  padding-inline: 6px;
+  border-radius: var(--lmath-radio-s);
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-s);
+  font-weight: var(--lmath-peso-control);
+}
+
+.lmath-cuaderno-actual.lmath-cuaderno-elegida {
+  background: var(--lmath-campo);
+  color: var(--lmath-texto);
+}
+
+.lmath-cuaderno-boton,
+.lmath-cuaderno-letra,
+.lmath-cuaderno-opcion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: var(--lmath-radio-s);
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-s);
+}
+
+.lmath-cuaderno-boton,
+.lmath-cuaderno-letra,
+.lmath-cuaderno-opcion,
+.lmath-cuaderno-elegida,
+.lmath-cuaderno-espera[role="button"] {
+  cursor: var(--lmath-puntero-mano);
+  user-select: none;
+  transition:
+    background-color var(--lmath-duracion) var(--lmath-curva-movimiento),
+    color var(--lmath-duracion) var(--lmath-curva-movimiento);
+}
+
+.lmath-cuaderno-letra {
+  padding-inline: 6px;
+  font-size: var(--lmath-texto-l);
+}
+
+@media (hover: hover) {
+  .lmath-cuaderno :is(.lmath-cuaderno-boton, .lmath-cuaderno-letra, .lmath-cuaderno-opcion, .lmath-cuaderno-elegida):hover {
+    background: var(--lmath-campo-hover);
+    color: var(--lmath-texto);
+  }
+}
+
+.lmath-cuaderno-letra[aria-checked="true"] {
+  background: var(--lmath-acento-fondo);
+  color: var(--lmath-acento-texto);
+}
+
+.lmath-cuaderno-boton.lmath-activo {
+  color: var(--lmath-acento-texto);
+}
+
+.lmath-cuaderno :is(.lmath-cuaderno-boton, .lmath-cuaderno-letra, .lmath-cuaderno-opcion, .lmath-cuaderno-elegida, .lmath-cuaderno-espera):focus-visible {
+  outline: 2px solid var(--lmath-foco);
+  outline-offset: -1px;
+}
+
+.lmath-cuaderno-boton > svg,
+.lmath-cuaderno-actual > svg,
+.lmath-cuaderno-opcion > svg {
+  display: block;
+  flex: none;
+}
+
+.lmath-cuaderno-panel {
+  overflow: hidden;
+  border: 1px solid var(--lmath-borde);
+  border-radius: var(--lmath-radio-m);
+}
+
+.lmath-cuaderno-panel.lmath-oculto,
+.lmath-cuaderno-panel > .lmath-oculto,
+.lmath-cuaderno-mando-acciones {
+  display: none;
+}
+
+.lmath-cuaderno-pasos > .lmath-pizarra {
+  position: relative;
+  max-height: 460px;
+  padding: 16px 20px;
+}
+
+.lmath-cuaderno-pasos > .lmath-pizarra > .lmath-pizarra-hoja {
+  margin: 0 auto 0 0;
+}
+
+.lmath-cuaderno-grafica .lmath-container {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.lmath-cuaderno-detalles {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: var(--lmath-texto-m);
+}
+
+.lmath-cuaderno-lista {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+}
+
+.lmath-cuaderno-opcion {
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 36px;
+  padding-inline: 10px;
+  font-size: var(--lmath-texto-m);
+}
+
+.lmath-cuaderno.lmath-estrecho .lmath-cuaderno-fila {
+  padding: 16px 14px 10px;
+}
+
+.lmath-cuaderno:not(.lmath-estrecho) .lmath-cuaderno-panel:has(> .lmath-cuaderno-acciones:not(.lmath-oculto)),
+.lmath-cuaderno.lmath-estrecho :is(.lmath-cuaderno-otras, .lmath-cuaderno-sobra, .lmath-cuaderno-mando-detalles) {
+  display: none;
+}
+
+.lmath-cuaderno.lmath-estrecho .lmath-cuaderno-mando-acciones {
+  display: flex;
+}
+
+.lmath-cuaderno-falla {
+  display: flex;
+  gap: 8px;
+  padding-block-end: 6px;
+  color: var(--lmath-texto);
+  font-size: var(--lmath-texto-m);
+  line-height: 1.5;
+}
+
+.lmath-cuaderno-falla > span {
+  flex: none;
+  padding-top: 1px;
+  color: var(--lmath-aviso);
+}
+
+.lmath-cuaderno-falla code {
+  color: var(--lmath-texto-tenue);
+  font-family: var(--lmath-fuente-mono);
+  font-size: var(--lmath-texto-s);
+  overflow-wrap: anywhere;
+}
+
+.lmath-cuaderno-espera {
+  margin: auto 0;
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-m);
+}
+
+.lmath-cuaderno-mensaje {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lmath-espacio-4);
+  padding: 28px 24px;
+  text-align: center;
+}
+
+
+/* ── 11 · CALCULADORA FLOTANTE ─────────────────────────────────────────────────────────── */
+
+/* Por encima de los modales de Obsidian y por debajo de sus menús y tooltips. */
+.lmath-calculadora {
+  position: fixed;
+  z-index: calc(var(--layer-modal, 50) + 5);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  container-type: inline-size;
+  width: 372px;
+  height: 536px;
+  min-width: 300px;
+  min-height: 420px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow: hidden;
+  resize: both;
+  border-radius: var(--lmath-radio-l);
+  background: var(--lmath-panel);
+  box-shadow: 0 0 0 1px var(--lmath-borde), var(--lmath-sombra-m);
+  color: var(--lmath-texto);
+  font-size: var(--lmath-texto-m);
+}
+
+.lmath-calculadora.lmath-calculadora-sin-teclado {
+  min-height: 220px;
+}
+
+.lmath-calculadora-hoja {
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  /* En Android `env()` puede valer 0 con los botones del sistema encima; Obsidian publica la medida. */
+  --lmath-suelo: max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px));
+  height: calc(min(560px, 80vh) + var(--lmath-suelo));
+  /* En `%` y no en `vh`: con el teclado abierto solo el porcentaje encoge. */
+  max-height: calc(100% - var(--safe-area-inset-top, 0px) - 8px);
+  min-height: 0;
+  padding-bottom: var(--lmath-suelo);
+  resize: none;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.lmath-calculadora-cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--lmath-espacio-3);
+  flex: none;
+  padding: var(--lmath-espacio-4) var(--lmath-espacio-4) var(--lmath-espacio-4) var(--lmath-espacio-6);
+  box-shadow: inset 0 -1px 0 var(--lmath-borde);
+  touch-action: none;
+}
+
+.lmath-calculadora:not(.lmath-calculadora-hoja) .lmath-calculadora-cabecera {
+  cursor: var(--lmath-puntero-mover);
+}
+
+.lmath-con-icono {
+  display: flex;
+  align-items: center;
+  gap: var(--lmath-espacio-3);
+}
+
+.lmath-con-icono > svg {
+  flex: none;
+  color: var(--lmath-texto-tenue);
+}
+
+.lmath-calculadora-titulo {
+  flex: 1 1 auto;
+  overflow: hidden;
+  border-radius: var(--lmath-radio-xs);
+  font-weight: var(--lmath-peso-fuerte);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.lmath-calculadora-cabecera .lmath-segmento {
+  padding: 0 var(--lmath-espacio-4);
+}
+
+.lmath-calculadora-icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--lmath-radio-s);
+  color: var(--lmath-texto-tenue);
+  cursor: var(--lmath-puntero-mano);
+}
+
+.lmath-calculadora-icono:hover {
+  background: var(--lmath-campo);
+  color: var(--lmath-texto);
+}
+
+.lmath-calculadora-icono.lmath-activo {
+  background: var(--lmath-seleccion);
+  color: var(--lmath-texto);
+}
+
+.lmath-calculadora :is([role="button"], [role="radio"]):focus-visible {
+  outline: 2px solid var(--lmath-foco);
+  outline-offset: 1px;
+}
+
+/* Al revés para que quede abajo lo último, también mientras las fórmulas crecen al pintarse. */
+.lmath-calculadora-cinta {
+  display: flex;
+  flex-direction: column-reverse;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: var(--lmath-espacio-4);
+}
+
+.lmath-calculadora-vacia {
+  margin: auto;
+  padding: var(--lmath-espacio-5);
+  color: var(--lmath-texto-tenue);
+  text-align: center;
+}
+
+.lmath-calculadora-cuenta {
+  padding: var(--lmath-espacio-4);
+}
+
+.lmath-calculadora-cuenta + .lmath-calculadora-cuenta {
+  box-shadow: 0 -1px 0 var(--lmath-borde);
+}
+
+.lmath-calculadora-escrita,
+.lmath-calculadora-exacto,
+.lmath-calculadora-aprox {
+  max-width: 100%;
+  overflow: auto hidden;
+  padding: 2px 3px;
+  border-radius: var(--lmath-radio-xs);
+  cursor: var(--lmath-puntero-mano);
+}
+
+.lmath-calculadora-escrita {
+  width: fit-content;
+  font-size: clamp(17px, 4.6cqi, 24px);
+  color: var(--lmath-texto-tenue);
+}
+
+.lmath-calculadora-escrita:hover,
+.lmath-calculadora-aprox:hover {
+  color: var(--lmath-texto);
+}
+
+.lmath-calculadora-pie {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--lmath-espacio-4);
+}
+
+.lmath-calculadora-mandos {
+  display: flex;
+  flex: none;
+  opacity: 0;
+}
+
+.lmath-calculadora-cuenta:is(:hover, :focus-within) .lmath-calculadora-mandos,
+.lmath-calculadora-hoja .lmath-calculadora-mandos {
+  opacity: 1;
+}
+
+.lmath-calculadora-resultados {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.lmath-calculadora-exacto {
+  font-size: clamp(28px, 7.6cqi, 44px);
+}
+
+.lmath-calculadora-aprox {
+  font-size: clamp(16px, 4.3cqi, 22px);
+  color: var(--lmath-texto-tenue);
+}
+
+.lmath-calculadora-entrada {
+  flex: none;
+  margin: 0 var(--lmath-espacio-4) var(--lmath-espacio-4);
+  padding: var(--lmath-espacio-4) var(--lmath-espacio-5);
+  border-radius: var(--lmath-radio-m);
+  background: var(--lmath-campo);
+  box-shadow: inset 0 0 0 1px var(--lmath-borde);
+}
+
+.lmath-calculadora-entrada:focus-within {
+  box-shadow: inset 0 0 0 1px var(--lmath-acento);
+}
+
+.lmath-calculadora-entrada input[type="text"] {
+  width: 100%;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--lmath-texto);
+  font-family: var(--lmath-fuente-mono);
+  font-size: clamp(20px, 5.4cqi, 28px);
+}
+
+.lmath-calculadora-previa {
+  height: 32px;
+  overflow: auto hidden;
+  color: var(--lmath-texto-tenue);
+  font-size: clamp(16px, 4.3cqi, 20px);
+  line-height: 32px;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.lmath-calculadora-previa.lmath-calculadora-falla {
+  font-size: var(--lmath-texto-l);
+  color: var(--lmath-aviso);
+  text-align: start;
+}
+
+.lmath-calculadora-teclado {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  flex: none;
+  gap: var(--lmath-espacio-2);
+  padding: 0 var(--lmath-espacio-4) var(--lmath-espacio-4);
+}
+
+.lmath-calculadora-sin-teclado .lmath-calculadora-teclado {
+  display: none;
+}
+
+.lmath-calculadora-tecla {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  border-radius: var(--lmath-radio-s);
+  background: var(--lmath-campo);
+  font-size: var(--lmath-texto-l);
+  cursor: var(--lmath-puntero-mano);
+  user-select: none;
+  transition: background-color var(--lmath-duracion-corta) var(--lmath-curva-movimiento);
+}
+
+.lmath-calculadora-tecla:hover {
+  background: var(--lmath-campo-hover);
+}
+
+.lmath-calculadora-tecla.lmath-calculadora-cientifica {
+  background: none;
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-s);
+}
+
+.lmath-calculadora-tecla.lmath-calculadora-cientifica:hover {
+  background: var(--lmath-campo);
+  color: var(--lmath-texto);
+}
+
+.lmath-calculadora-tecla.lmath-calculadora-cientifica.lmath-activo {
+  background: var(--lmath-seleccion);
+  color: var(--lmath-texto);
+}
+
+.lmath-calculadora-tecla.lmath-calculadora-cifra {
+  background: var(--lmath-seleccion);
+  font-weight: var(--lmath-peso-control);
+}
+
+.lmath-calculadora-tecla.lmath-calculadora-igual {
+  background: var(--lmath-primario);
+  color: var(--lmath-primario-texto);
+}
+
+.lmath-calculadora-tecla.lmath-calculadora-igual:hover {
+  background: var(--lmath-primario-hover);
+}
+
+.lmath-calculadora-hoja .lmath-calculadora-tecla {
+  height: 44px;
+}
+
+
+/* ── 12 · ALGORITMO Y HOJA DE CÁLCULO ──────────────────────────────────────────────────── */
+
+.lmath-container.lmath-algoritmo {
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 0;
+}
+
+.lmath-algoritmo .lmath-oculto {
+  display: none;
+}
+
+.lmath-algoritmo-titulo {
+  padding: var(--lmath-espacio-6) 20px 0;
+  font-size: var(--lmath-texto-l);
+  font-weight: var(--lmath-peso-fuerte);
+}
+
+.lmath-algoritmo-parte {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--lmath-espacio-5) 20px;
+}
+
+.lmath-algoritmo-parte + .lmath-algoritmo-parte {
+  border-top: 1px solid var(--lmath-borde);
+}
+
+.lmath-algoritmo-renglon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lmath-espacio-2) var(--lmath-espacio-5);
+  min-height: 34px;
+  font-size: 15px;
+}
+
+.lmath-algoritmo-escrito {
+  display: flex;
+  align-items: center;
+  gap: var(--lmath-espacio-4);
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto hidden;
+  padding-block: 2px;
+}
+
+.lmath-algoritmo-resultado {
+  min-width: 0;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+.lmath-algoritmo-entrada .lmath-algoritmo-resultado {
+  color: var(--lmath-texto-tenue);
+}
+
+.lmath-algoritmo-valor {
+  max-width: 100%;
+  overflow: auto hidden;
+  padding: 2px 4px;
+  border-radius: var(--lmath-radio-xs);
+  cursor: var(--lmath-puntero-mano);
+}
+
+.lmath-algoritmo-valor:hover {
+  background: var(--lmath-campo);
+}
+
+.lmath-algoritmo input[type="text"] {
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 var(--lmath-espacio-4);
+  border: 0;
+  border-radius: var(--lmath-radio-s);
+  background: var(--lmath-campo);
+  box-shadow: inset 0 0 0 1px var(--lmath-borde);
+  color: var(--lmath-texto);
+  font-family: var(--lmath-fuente-mono);
+  font-size: var(--lmath-texto-m);
+}
+
+.lmath-algoritmo-entrada .lmath-algoritmo-escrito > span:first-child {
+  min-width: 34px;
+}
+
+.lmath-algoritmo-entrada input[type="text"] {
+  width: 132px;
+}
+
+.lmath-algoritmo input[type="text"]:focus {
+  box-shadow: inset 0 0 0 1px var(--lmath-acento);
+}
+
+.lmath-algoritmo-rotulo,
+.lmath-algoritmo-cuenta {
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-s);
+}
+
+.lmath-algoritmo-falla {
+  color: var(--lmath-aviso);
+  font-size: var(--lmath-texto-s);
+}
+
+.lmath-algoritmo-marca {
+  display: flex;
+  flex: none;
+  color: var(--lmath-texto-tenue);
+}
+
+.lmath-algoritmo-cierto :is(.lmath-algoritmo-marca, .lmath-algoritmo-resultado) {
+  color: var(--lmath-verde);
+}
+
+.lmath-algoritmo-falso :is(.lmath-algoritmo-marca, .lmath-algoritmo-resultado) {
+  color: var(--lmath-rojo);
+}
+
+.lmath-algoritmo-mandos {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.lmath-algoritmo-mando {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--lmath-radio-s);
+  color: var(--lmath-texto-tenue);
+  cursor: var(--lmath-puntero-mano);
+}
+
+.lmath-algoritmo-mando:hover {
+  background: var(--lmath-campo);
+  color: var(--lmath-texto);
+}
+
+.lmath-algoritmo-mando:is([aria-disabled="true"], .lmath-deshabilitado) {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.lmath-algoritmo-atras > svg {
+  transform: scaleX(-1);
+}
+
+.lmath-algoritmo-cuenta {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.lmath-algoritmo :is([role="button"], .lmath-hoja):focus-visible {
+  outline: 2px solid var(--lmath-foco);
+  outline-offset: -1px;
+}
+
+.lmath-algoritmo-programa {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lmath-espacio-5);
+  margin-top: var(--lmath-espacio-4);
+}
+
+.lmath-algoritmo-codigo {
+  flex: 3 1 260px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: var(--lmath-espacio-4) 0;
+  border-radius: var(--lmath-radio-m);
+  background: var(--lmath-campo);
+  font-family: var(--lmath-fuente-mono);
+  font-size: var(--lmath-texto-m);
+  line-height: 1.7;
+}
+
+.lmath-algoritmo-codigo > div {
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding-inline: var(--lmath-espacio-5);
+  white-space: pre;
+}
+
+.lmath-algoritmo-codigo > .lmath-algoritmo-ahora {
+  background: var(--lmath-acento-fondo);
+  color: var(--lmath-acento-texto);
+}
+
+.lmath-algoritmo-codigo > .lmath-algoritmo-rota {
+  color: var(--lmath-aviso);
+}
+
+.lmath-algoritmo-variables {
+  display: flex;
+  flex: 2 1 180px;
+  flex-direction: column;
+  gap: var(--lmath-espacio-2);
+  min-width: 0;
+}
+
+.lmath-algoritmo-variable {
+  display: flex;
+  align-items: center;
+  gap: var(--lmath-espacio-2);
+  min-width: 0;
+}
+
+.lmath-algoritmo-variable > div {
+  min-width: 0;
+}
+
+.lmath-algoritmo-salida {
+  padding-inline-start: var(--lmath-espacio-4);
+  border-inline-start: 2px solid var(--lmath-acento);
+}
+
+.lmath-algoritmo-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lmath-espacio-4);
+  padding: var(--lmath-espacio-7) 20px;
+  text-align: center;
+}
+
+.lmath-algoritmo-plantillas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lmath-espacio-4);
+  width: 100%;
+  margin-block: var(--lmath-espacio-4);
+}
+
+.lmath-algoritmo-plantilla {
+  display: flex;
+  flex: 1 1 180px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--lmath-espacio-4);
+  padding: var(--lmath-espacio-5);
+  border-radius: var(--lmath-radio-m);
+  background: var(--lmath-tarjeta);
+  box-shadow: inset 0 0 0 1px var(--lmath-borde);
+  text-align: start;
+  cursor: var(--lmath-puntero-mano);
+}
+
+.lmath-algoritmo-plantilla:hover {
+  background: var(--lmath-campo-hover);
+}
+
+.lmath-algoritmo-plantilla > svg {
+  flex: none;
+  color: var(--lmath-texto-tenue);
+}
+
+.lmath-hoja-barra {
+  display: flex;
+  align-items: center;
+  gap: var(--lmath-espacio-3);
+  margin-bottom: var(--lmath-espacio-4);
+}
+
+.lmath-hoja-nombre {
+  flex: none;
+  min-width: 44px;
+  color: var(--lmath-texto-tenue);
+  font-family: var(--lmath-fuente-mono);
+  font-size: var(--lmath-texto-s);
+}
+
+.lmath-hoja-barra input[type="text"] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lmath-hoja-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lmath-espacio-3);
+  margin-bottom: var(--lmath-espacio-4);
+}
+
+.lmath-hoja-exacto:not(:empty) {
+  margin-bottom: var(--lmath-espacio-4);
+}
+
+.lmath-hoja {
+  position: relative;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--lmath-radio-s);
+  box-shadow: 0 0 0 1px var(--lmath-borde);
+  font-size: var(--lmath-texto-m);
+  font-variant-numeric: tabular-nums;
+  scrollbar-color: var(--lmath-scrollbar);
+  user-select: none;
+}
+
+.lmath-hoja-tabla {
+  --lmath-hoja-fila: 28px;
+  --lmath-hoja-margen: 40px;
+  --lmath-hoja-ancho: 104px;
+
+  min-width: 100%;
+  width: calc(var(--lmath-hoja-margen) + var(--lmath-hoja-columnas) * var(--lmath-hoja-ancho));
+}
+
+.lmath-hoja-cabeza,
+.lmath-hoja-fila {
+  display: grid;
+  grid-template-columns: var(--lmath-hoja-margen) repeat(var(--lmath-hoja-columnas), minmax(var(--lmath-hoja-ancho), 1fr));
+  height: var(--lmath-hoja-fila);
+}
+
+.lmath-hoja-cabeza {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.lmath-hoja-cuerpo {
+  position: relative;
+}
+
+.lmath-hoja-fila {
+  position: absolute;
+  inset-inline: 0;
+}
+
+.lmath-hoja-esquina,
+.lmath-hoja-rotulo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--lmath-panel);
+  box-shadow: inset -1px -1px 0 var(--lmath-borde);
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-xs);
+}
+
+.lmath-hoja-esquina,
+.lmath-hoja-fila > .lmath-hoja-rotulo {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+.lmath-hoja-celda {
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 0 var(--lmath-espacio-4);
+  box-shadow: inset -1px -1px 0 var(--lmath-borde);
+  line-height: var(--lmath-hoja-fila);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lmath-hoja-celda.lmath-hoja-texto {
+  text-align: start;
+}
+
+.lmath-hoja-celda.lmath-hoja-falla {
+  color: var(--lmath-aviso);
+}
+
+.lmath-hoja-celda.lmath-hoja-elegida {
+  background: var(--lmath-seleccion);
+}
+
+.lmath-hoja-celda.lmath-hoja-activa {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--lmath-acento);
+}
+
+.lmath-algoritmo .lmath-hoja-celda > input[type="text"] {
+  width: calc(100% + 2 * var(--lmath-espacio-4));
+  height: var(--lmath-hoja-fila);
+  margin: 0 calc(-1 * var(--lmath-espacio-4));
+  border-radius: 0;
+  background: var(--lmath-fondo);
+  box-shadow: inset 0 0 0 2px var(--lmath-acento);
+}
+
+.lmath-puntos {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  margin-inline: auto;
+}
+
+.lmath-puntos text {
+  fill: var(--lmath-plano-etiqueta);
+  font-family: var(--lmath-fuente-ui);
+  font-size: 11px;
+}
+
+.lmath-puntos-rejilla {
+  stroke: var(--lmath-plano-rejilla);
+}
+
+.lmath-puntos-eje {
+  stroke: var(--lmath-plano-eje);
+}
+
+.lmath-puntos-serie path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.lmath-puntos-serie circle {
+  fill: currentcolor;
+}
+
+.lmath-tensor[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.lmath-tensor .lmath-algoritmo-valor {
+  width: fit-content;
+}
+
+.lmath-tensor-nombre {
+  margin-bottom: var(--lmath-espacio-3);
+  color: var(--lmath-texto-tenue);
+  font-size: var(--lmath-texto-s);
+}
+
+.lmath-tensor-componente {
+  display: flex;
+  align-items: center;
+  gap: var(--lmath-espacio-3);
+  min-height: 34px;
+}
+
+.lmath-tensor-abrir[aria-expanded="true"] > svg {
+  transform: rotate(90deg);
+}
+
+.lmath-tensor-pasos {
+  padding: 0 0 var(--lmath-espacio-4) var(--lmath-espacio-5);
+}
+
+.lmath-tensor-paso {
+  overflow: auto hidden;
+  padding-block: var(--lmath-espacio-2);
+}
+
+.lmath-tensor-mas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lmath-espacio-3);
+}
+
+@media (pointer: coarse) {
+  .lmath-algoritmo-mando {
+    width: 40px;
+    height: 40px;
+  }
+
+  .lmath-algoritmo input[type="text"] {
+    height: 40px;
+    font-size: 16px;
+  }
+
+  .lmath-algoritmo .lmath-hoja-celda > input[type="text"] {
+    height: var(--lmath-hoja-fila);
+  }
 }

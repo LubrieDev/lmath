@@ -2,40 +2,59 @@
 // curvas (un vector es un segmento), pero sí `Camara` y `Navegacion`, así que el plano se recorre
 // y se acerca como el de _graph. Incluye su cuadro ⓘ (norma, dirección, cuadrante, relaciones).
 
-import { MarkdownRenderChild, type MarkdownPostProcessorContext } from "obsidian";
+import { MarkdownRenderChild, Notice, type MarkdownPostProcessorContext } from "obsidian";
 
 import { Camara } from "../../engine/interaction/Camara";
 import { Navegacion } from "../../engine/interaction/Navegacion";
 import { numeroATexto } from "../../engine/analysis/formatoNumero";
 import type { Viewport } from "../../engine/contracts";
+import { redondeado } from "../../diferenciales/edicion";
 import {
   SEMI_Y_VECTOR, ANCHO_MINIMO_COLUMNAS, PROPORCION_PLANO_FLOTANTE, ALTO_PANEL,
-  ladoChip, ladoIcono, huecoChips, aplicarCajaPanel, avisarCambioDeReparto,
+  ladoChip, ladoIcono, huecoChips, altoColumnas, aplicarCajaPanel, avisarCambioDeReparto,
   type Reparto,
 } from "../ui/reparto";
+import { montarChipExportar } from "../ui/exportar";
 import { montarChipEditar } from "../ui/edicionBloque";
 import { montarBotonFormula } from "../ui/botonFormula";
-import { estiloChipInfo, marcarChip, estiloPopoverInfo, CLASE_POPOVER_INFO } from "../ui/estilos";
+import { estiloChipInfo, marcarChip, mostrarCuadroInfo, estiloPopoverInfo, CLASE_POPOVER_INFO } from "../ui/estilos";
+import { colocarCambios } from "../ui/cambios";
 import { ponerTooltip, montarIcono, montarEtiquetaMath } from "../ui/controles";
 
 import { esTactil, esMovilVertical } from "../plataforma";
 import { t, idiomaActivo } from "../../i18n";
-import { Crosshair } from "../../engine/rendering/Crosshair";
 import { aplicarPaletaPlano } from "../ui/paletaCSS";
 import { modeloDeAngulo } from "../../trig/modeloTrig";
 import { textoAngulo } from "../../trig/renderTrig";
 import {
   parsearBloqueVector, dibujoDeBloque, hayDibujo, type DibujoVector,
 } from "../../vector/bloqueVector";
-import { etiquetaEntradaALatex, rotuloALatex } from "../../vector/latexVector";
+import { bloqueVectorALatex, etiquetaEntradaALatex, rotuloALatex } from "../../vector/latexVector";
 import { dibujarVectores, encuadreDeDibujo, rotulosDeDibujo } from "../../vector/renderVector";
 import { analizarDibujo, type Medida } from "../../vector/analisisVector";
+import { camposDeBloque, fuenteDeCampo } from "../../vector/campo";
+import { type EstudioCampo, estudiarCampoPlano } from "../../vector/estudioCampo";
+import { type CampoDibujado, dibujarCampos, prepararCampo } from "../../vector/renderCampo";
 
 import type { Motor } from "../contexto";
 import type { FilaInfo } from "../info/contratos";
+import { pasosCampo, seccionesCampo } from "../info/campo";
+import { panelRemoto, textoPendiente } from "../info/panelRemoto";
+import { pintarSecciones, type Seccion } from "../info/secciones";
 import { montarPanelVector } from "../ui/panelVector";
 import { aplicarFuente } from "../ui/fuenteElegida";
 import { resolverUnidadEje } from "../../engine/rendering/overlay/graduacionPi";
+import { recordarPlegado } from "../plegados";
+import { lineaDeValla } from "../cabeceraGraph";
+import { guardarEstado, recuperarEstado } from "../estadoBloque";
+import { escribirSeccion } from "../ui/escrituraNota";
+import type { NombreIcono } from "../ui/iconos";
+import { aCadenaRGBA } from "../ui/paletaCSS";
+import { colorCurva } from "../../engine/rendering/paleta";
+import { type Hoja, montarPizarra, renglonesHoja } from "../ui/pizarra";
+
+const SEMI_Y_CAMPO = 2.6;
+const LETRAS_PUNTO = "PQRSTABCDEGHJKLMN";
 
 /**
  * Bloque _vector. Una o dos tarjetas visibles conservan el alto habitual de los demás bloques;
@@ -61,10 +80,21 @@ export async function procesarVector(
   const redDeSeguridad = window.setTimeout(revelar, 2000);
   limpieza.register(() => window.clearTimeout(redDeSeguridad));
 
-  const bloque = parsearBloqueVector(source);
+  const heredado = recuperarEstado(ctx.sourcePath, source);
+  /** El bloque con los puntos añadidos sobre el plano que todavía no están en la nota. */
+  let texto = source;
+  let bloque = parsearBloqueVector(source);
 
-  const dibujo = dibujoDeBloque(bloque);
-  const conPlano = hayDibujo(dibujo);
+  let dibujo = dibujoDeBloque(bloque);
+  const campos = camposDeBloque(bloque), estudios = campos.map((): EstudioCampo | null => null), pendientes = campos.map((): string | null => null);
+  let dibujados: CampoDibujado[] = campos.map((c) => prepararCampo(c, []));
+  const conPlano = hayDibujo(dibujo) || campos.length > 0;
+  let enPasos = false;
+  const hojaActual = (): Hoja => ({ clave: 0, titulo: "", pasos: campos.flatMap((c, i) => {
+    const e = estudios[i];
+    return e ? pasosCampo(e, campos.length > 1 ? c.nombre : undefined) : [];
+  }) });
+  const enPizarra = (): boolean => enPasos && hojaActual().pasos.length > 0;
 
   const tactil = esTactil();
   // El número de entradas afecta al menú, nunca al alto del bloque.
@@ -73,6 +103,7 @@ export async function procesarVector(
     estrecho: false, abierto: false, panel: null, ladoChip: ladoChip(tactil),
     alto,
     panelCompleto: true,
+    ...recordarPlegado(motor.plugin.app, ctx, el, "vector", source, heredado?.plegado),
   };
   await montarPanelVector(motor, contenedor, ctx, limpieza, reparto, bloque);
   if (cerrado) return;
@@ -80,6 +111,7 @@ export async function procesarVector(
   const wrap = contenedor.createDiv({ cls: "lmath-grafica" });
   aplicarPaletaPlano(wrap);
   wrap.style.cssText = `position:relative; width:100%; height:${alto}px;`;
+  reparto.plano = wrap;
 
   // La asigna el botón f(x) al montarse, más abajo.
   let sincronizarBotonFormula: () => void = () => { /* aún no hay botón */ };
@@ -99,15 +131,13 @@ export async function procesarVector(
     sincronizarBotonFormula();
     wrap.style.height = estrecho
       ? `${Math.round(ancho * PROPORCION_PLANO_FLOTANTE)}px`
-      : `${alto}px`;
+      : `${altoColumnas(reparto)}px`;
   };
   aplicarReparto();
 
-  const canvas = wrap.createEl("canvas");
+  const canvas = wrap.createEl("canvas", { cls: "lmath-lienzo" });
   canvas.setCssStyles({
     position: "absolute", top: "0", left: "0", width: "100%", height: "100%",
-    // Con ratón el motor pinta su propio cursor; con el dedo no hay cursor que sustituir.
-    cursor: tactil ? "default" : "none",
     // El dedo mueve el plano y dos dedos hacen zoom; sin esto el navegador se quedaría todos los
     // toques para desplazar la nota. Solo en el lienzo: lo que empieza fuera sigue desplazándola.
     touchAction: "none",
@@ -118,7 +148,6 @@ export async function procesarVector(
     revelar();
     return;
   }
-  const crosshair = new Crosshair(ctx2d);
 
   // La misma `Camara` que _graph: paneo, rueda, pellizco y transiciones sin una segunda
   // implementación. Sin modo carril (un vector no es una curva que recorrer). El encuadre del
@@ -155,12 +184,21 @@ export async function procesarVector(
     aplicarPaletaPlano(wrap);
     // `auto` elige π solo con trigonometría, y aquí no hay curvas: `auto` son números.
     const preferencia = motor.obtenerAjustes().unidadEjes;
-    dibujarVectores(ctx2d, vpActual(), dibujo, { unidadEjes: resolverUnidadEje(preferencia, false) });
+    dibujarVectores(ctx2d, vpActual(), dibujo, { unidadEjes: resolverUnidadEje(preferencia, false) },
+      () => dibujarCampos(ctx2d, vpActual(), dibujados, dibujo.marcas));
     // Los rótulos van en el mismo paso: comparten paleta con las flechas.
     colocarRotulos();
-    // La cruz del cursor va la última. En táctil `cursorPx` es null y la guarda la apaga.
-    const mx = camara.cursorPx(), my = camara.cursorPy();
-    if (mx !== null && my !== null) crosshair.dibujarCursorCruz(mx, my);
+  };
+
+  /** Con un campo, pulsar el plano añade un punto, y con él la línea de flujo que pasa por ahí. */
+  let alCambiar: () => void = () => { /* los botones aún no están montados */ };
+  const anadirPunto = (x: number, y: number) => {
+    if (campos.length === 0 || enPizarra()) return;
+    const vp = vpActual(), px = (vp.domX[1] - vp.domX[0]) / vp.anchoPx, py = (vp.domY[1] - vp.domY[0]) / vp.altoPx;
+    const letra = [...LETRAS_PUNTO].find((l) => !new RegExp(`(?<![a-zA-Z])${l}(?![a-zA-Z])`).test(texto));
+    if (!letra) return;
+    texto = `${texto.trimEnd()}\n${letra} = (${redondeado(vp.domX[0] + x * px, px)}, ${redondeado(vp.domY[1] - y * py, py)})`;
+    alCambiar();
   };
 
   // Un solo repintado por frame aunque lleguen varios eventos de cámara seguidos.
@@ -173,7 +211,8 @@ export async function procesarVector(
 
   camara = new Camara(canvas, alto, {
     onViewport: () => programarPintado(),
-    onCursor: () => programarPintado(),
+    onCursor: () => undefined,
+    onToque: (x, y) => anadirPunto(x, y),
   }, { seguirCursor: !tactil });
   limpieza.register(() => camara.destruir());
 
@@ -189,11 +228,13 @@ export async function procesarVector(
     limpieza.register(() => nav.destruir());
   }
 
+  let vistaBase = "";
+  const vistaActual = () => { const v = vpActual(); return [...v.domX, ...v.domY].map((n) => n.toPrecision(9)).join(); };
   const redimensionar = () => {
     const caja = canvas.getBoundingClientRect();
     const ancho = Math.max(1, Math.round(caja.width || wrap.clientWidth || 320));
     const altoPx = Math.max(1, Math.round(caja.height || alto));
-    const dpr = Math.ceil(window.devicePixelRatio || 1);
+    const dpr = reparto.densidad ?? Math.ceil(window.devicePixelRatio || 1);
     if (ancho === W && altoPx === Hcss && dpr === dprPrev) return;
     const primera = W === 0;
     W = ancho; Hcss = altoPx; dprPrev = dpr;
@@ -209,10 +250,13 @@ export async function procesarVector(
     // usuario el zoom y el paneo.
     if (primera) {
       // El cromo se descuenta solo en táctil, donde los chips crecen y de verdad se comen el plano.
-      const semiY = encuadreDeDibujo(dibujo, SEMI_Y_VECTOR, ancho / altoPx,
-        tactil ? { margenPx: huecoChips(reparto.ladoChip), altoPx } : undefined)
-        ?? SEMI_Y_VECTOR;
-      camara.fijarEncuadreBase(semiY);
+      const ajustado = encuadreDeDibujo(dibujo, SEMI_Y_VECTOR, ancho / altoPx,
+        tactil ? { margenPx: huecoChips(reparto.ladoChip), altoPx } : undefined);
+      const semiY = ajustado ?? SEMI_Y_VECTOR;
+      // Un campo llena el plano: acercarse a sus puntos dejaría fuera lo que pasa alrededor.
+      camara.fijarEncuadreBase(campos.length ? Math.max(SEMI_Y_CAMPO, hayDibujo(dibujo) ? Math.min(SEMI_Y_VECTOR, 1.4 * semiY) : 0, ajustado ?? 0) : semiY);
+      vistaBase = vistaActual();
+      if (heredado?.vista) camara.fijarVista(heredado.vista);
     }
     pintar();
   };
@@ -243,17 +287,17 @@ export async function procesarVector(
   ponerTooltip(btnInicioV, t().botones.vistaInicial);
   btnInicioV.style.cssText = estiloZoomV(6);
   marcarChip(btnInicioV);
-  montarIcono(btnInicioV, "inicio", iconoChipV);
+  montarIcono(btnInicioV, "home", iconoChipV);
   const btnMasV = wrap.createDiv();
   ponerTooltip(btnMasV, t().botones.acercar);
   btnMasV.style.cssText = estiloZoomV(6 + escalonV);
   marcarChip(btnMasV);
-  montarIcono(btnMasV, "acercar", iconoChipV);
+  montarIcono(btnMasV, "zoom_in", iconoChipV);
   const btnMenosV = wrap.createDiv();
   ponerTooltip(btnMenosV, t().botones.alejar);
   btnMenosV.style.cssText = estiloZoomV(6 + 2 * escalonV);
   marcarChip(btnMenosV);
-  montarIcono(btnMenosV, "alejar", iconoChipV);
+  montarIcono(btnMenosV, "zoom_out", iconoChipV);
   btnInicioV.addEventListener("click", () => camara.volverAVistaBase());
   // Pulsar hace una muesca; mantener la repite (mismo esquema que en `process`).
   const CADENCIA_ZOOM_MS_V = 100;
@@ -293,9 +337,10 @@ export async function procesarVector(
     // El velo es una capa encima: rejilla y ejes siguen debajo.
   }
 
-  cerrarInfo = montarBotonInfoVector(motor, wrap, dibujo, reparto.ladoChip, () => {
-    cerrarFormula();
-  });
+  const info = montarBotonInfoVector(motor, wrap, ctx, () => dibujo, reparto.ladoChip,
+    campos.length === 0 ? null : () => campos.flatMap((c, i) => seccionesCampo(c, estudios[i], pendientes[i], dibujo, aCadenaRGBA(colorCurva(c.rol)))),
+    () => cerrarFormula());
+  cerrarInfo = info.cerrar;
 
   // Botón f(x), la misma pieza que en _graph (`ui/botonFormula`). Se monta después del ⓘ porque su
   // posición depende de si hay chip al que apartarse; sin dibujo no hay ⓘ.
@@ -318,6 +363,79 @@ export async function procesarVector(
     cerrarFormula = () => alternarFormula(false);
   }
 
+  let chipImagen: HTMLElement | null = null;
+  if (campos.length > 0) {
+    const boton = (padre: HTMLElement, icono: NombreIcono, titulo: string, accion: () => void): HTMLElement => {
+      const b = padre.createDiv({ attr: { role: "button", tabindex: "0" } });
+      ponerTooltip(b, titulo);
+      b.setCssStyles({ width: `${ladoV}px`, height: `${ladoV}px` });
+      marcarChip(b, icono === "check");
+      montarIcono(b, icono, iconoChipV);
+      b.addEventListener("click", accion);
+      b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); accion(); } });
+      return b;
+    };
+    const cambios = wrap.createDiv({ cls: "lmath-geo-cambios lmath-oculto" });
+    limpieza.register(colocarCambios(wrap, cambios, ladoV));
+    boton(cambios, "undo", t().geo.deshacer, () => { texto = source; alCambiar(); });
+    boton(cambios, "check", t().geo.guardar, () => {
+      const linea = lineaDeValla(el, ctx, "vector");
+      if (linea === null) { new Notice(t().menuBloque.sinNota); return; }
+      guardarEstado(ctx.sourcePath, texto, { vista: vistaActual() === vistaBase ? null : vpActual(), plegado: reparto.plegado === true, valores: new Map() });
+      const seccion = { cabecera: "_vector", source };
+      void escribirSeccion(motor.plugin.app, ctx.sourcePath, linea, "vector", seccion, { ...seccion, source: texto });
+    });
+    alCambiar = () => {
+      bloque = parsearBloqueVector(texto);
+      dibujo = dibujoDeBloque(bloque);
+      capaRotulos.empty();
+      nodosRotulo.length = 0;
+      cambios.toggleClass("lmath-oculto", texto === source);
+      info.refrescar();
+      programarPintado();
+    };
+
+    const pizarra = montarPizarra(motor.plugin, wrap, ctx, limpieza, t().geo.desarrollo);
+    const pasos = boton(wrap, "steps", t().sucesion.pasos, () => { enPasos = !enPizarra(); mostrar(); });
+    pasos.setCssStyles({ position: "absolute", left: "8px", top: `${6 + (tactil ? escalonV : 0)}px`, zIndex: "5" });
+    const mostrar = () => {
+      const puesta = enPizarra();
+      pizarra.pintar(puesta ? hojaActual() : null);
+      pasos.toggleClass("lmath-oculto", hojaActual().pasos.length === 0);
+      pasos.setAttr("aria-pressed", String(puesta));
+      ponerTooltip(pasos, puesta ? t().sucesion.plano : t().sucesion.pasos);
+      pasos.empty();
+      montarIcono(pasos, puesta ? "plane" : "steps", iconoChipV);
+      capaRotulos.toggleClass("lmath-oculto", puesta);
+      cambios.toggleClass("lmath-oculto", puesta || texto === source);
+      for (const b of [btnInicioV, btnMasV, btnMenosV]) b.toggleClass("lmath-oculto", puesta);
+      chipImagen?.setCssStyles({ top: `${6 + (puesta ? 0 : 3) * escalonV}px` });
+    };
+    mostrar();
+    campos.forEach((c, i) => {
+      const remoto = panelRemoto<EstudioCampo>(motor.plugin, limpieza, "campo", estudiarCampoPlano, (r) => (r.estado === "terminado" && r.tipo === "campo" ? r.vista : undefined));
+      const pedir = () => {
+        if (cerrado) return;
+        const e = remoto.obtener(fuenteDeCampo(bloque, c), pedir);
+        pendientes[i] = e.estado === "listo" ? null : textoPendiente(e);
+        if (e.estado === "listo") {
+          estudios[i] = e.valor;
+          dibujados = dibujados.map((d, k) => (k === i ? prepararCampo(c, e.valor.equilibrios) : d));
+        }
+        mostrar();
+        info.refrescar();
+        programarPintado();
+      };
+      pedir();
+    });
+  }
+
+  if (conPlano) chipImagen = montarChipExportar({
+    plugin: motor.plugin, ruta: ctx.sourcePath, wrap, canvas, reparto, repintar: () => { redimensionar(); pintar(); },
+    sinPlano: enPizarra,
+    renglones: () => enPizarra() ? renglonesHoja(hojaActual()) : bloqueVectorALatex(bloque).map((tex) => ({ tex })),
+  }, wrap, 3, () => { cerrarFormula(); cerrarInfo(); });
+
   // Chip de editar, solo en táctil (`ui/edicionBloque`).
   if (tactil) montarChipEditar(motor.plugin, wrap, contenedor, ctx, reparto.ladoChip);
 
@@ -325,23 +443,24 @@ export async function procesarVector(
 }
 
 /**
- * Botón ⓘ y popover de `_vector`. Devuelve la función que lo cierra, para el botón f(x).
+ * Botón ⓘ y popover de `_vector`. Devuelve cómo cerrarlo, para el botón f(x), y cómo rehacerlo.
  *
- * El contenido es estático: se calcula al abrir por primera vez y solo se reconstruye al plegar o
- * desplegar una sección. Los valores van en texto plano con unicode (`√13`, `π/4`), como en el ⓘ
+ * Los valores van en texto plano con unicode (`√13`, `π/4`), como en el ⓘ
  * del círculo, sin depender de un render asíncrono. Las secciones de pareja solo aparecen cuando
  * la pregunta tiene una única respuesta (ver `analizarDibujo`).
  */
 export function montarBotonInfoVector(
   motor: Motor,
   wrap: HTMLElement,
-  dibujo: DibujoVector,
+  ctx: MarkdownPostProcessorContext,
+  leerDibujo: () => DibujoVector,
   lado: number,
+  deCampos: (() => Seccion[]) | null,
   alAbrir: () => void
-): () => void {
-  const A = analizarDibujo(dibujo);
-  // Sin dibujo no hay nada que deducir (y no se debería llegar hasta aquí).
-  if (!A) return () => { /* no hay panel que cerrar */ };
+): { cerrar: () => void; refrescar: () => void } {
+  const nada = () => { /* no hay panel */ };
+  // Sin dibujo ni campo no hay nada que deducir (y no se debería llegar hasta aquí).
+  if (!deCampos && !analizarDibujo(leerDibujo())) return { cerrar: nada, refrescar: nada };
 
   const btnInfo = wrap.createDiv();
   ponerTooltip(btnInfo, t().vector.info.chip);
@@ -349,43 +468,49 @@ export function montarBotonInfoVector(
   marcarChip(btnInfo, true);
   montarIcono(btnInfo, "info", ladoIcono(lado));
 
-  const pop = wrap.createDiv({ cls: CLASE_POPOVER_INFO });
+  const pop = wrap.createDiv({ cls: `${CLASE_POPOVER_INFO} lmath-info-espacio` });
   pop.style.cssText = estiloPopoverInfo(lado);
 
   let visible = false;
-  const abiertas = new Set<number>([0]);
+  let desplegadas: Set<string> | null = null;
 
   const T = t().vector.info;
   // La misma función que rotula los ángulos de _trig: misma unidad y forma exacta.
   const unidad = motor.obtenerAjustes().unidadAngulo;
   const angulo = (rad: number): string => textoAngulo(modeloDeAngulo(rad), unidad);
-  // `√13 ≈ 3.606`: el decimal dice de un vistazo cuánto mide; el exacto es el valor.
+  // Son cuentas exactas, no estimaciones: como medidas, √17 caería en 21π/16.
+  const numero = (v: number): string => numeroATexto(v, "evaluado");
+  // `√13 ≈ 3.60555`: el decimal dice de un vistazo cuánto mide; el exacto es el valor.
   const medida = (m: Medida): string =>
-    m.exacto !== null && m.exacto !== numeroATexto(m.valor)
-      ? `${m.exacto}  ≈ ${numeroATexto(m.valor)}`
-      : m.exacto ?? numeroATexto(m.valor);
-  const par = (x: number, y: number): string => `(${numeroATexto(x)}, ${numeroATexto(y)})`;
+    m.exacto !== null && m.exacto !== numero(m.valor)
+      ? `${m.exacto}  ≈ ${numero(m.valor)}`
+      : m.exacto ?? numero(m.valor);
+  const par = (x: number, y: number): string => `(${numero(x)}, ${numero(y)})`;
 
   const construir = () => {
+    const altura = pop.scrollTop, dibujo = leerDibujo(), A = analizarDibujo(dibujo);
     pop.empty();
-    const secciones: Array<{ titulo: string; filas: FilaInfo[] }> = [];
+    const secciones: Seccion[] = deCampos?.() ?? [];
+    const anotar = (prosa: string, filas: readonly FilaInfo[]) => {
+      secciones.push({ prosa, color: null, plegable: true, filas: filas.map(([rotulo, valor]) => ({ rotulo, prosa: valor })) });
+    };
 
-    A.vectores.forEach((v, i) => {
+    A?.vectores.forEach((v, i) => {
       // El título es el nombre que escribió el autor, lo que empareja la sección con su flecha y
       // su tarjeta. Las componentes abren la sección: en una flecha entre dos puntos no son el par
       // de ninguna tarjeta, son la resta.
       const filas: FilaInfo[] = [
-        ["x", numeroATexto(v.componentes[0])],
-        ["y", numeroATexto(v.componentes[1])],
+        ["x", numero(v.componentes[0])],
+        ["y", numero(v.componentes[1])],
         [T.modulo, medida(v.modulo)],
       ];
       if (v.direccion !== null) filas.push([T.direccion, angulo(v.direccion)]);
       if (v.posicion !== null) filas.push([T.posicion, t().trig.info.posicion[v.posicion]]);
       if (v.unitario) filas.push([T.unitario, par(v.unitario[0], v.unitario[1])]);
-      secciones.push({ titulo: dibujo.flechas[i]?.etiqueta ?? "", filas });
+      anotar(dibujo.flechas[i]?.etiqueta ?? "", filas);
     });
 
-    if (A.par) {
+    if (A?.par) {
       const a = dibujo.flechas.find((f) => f.rol === A.par?.rolA)?.etiqueta ?? "";
       const b = dibujo.flechas.find((f) => f.rol === A.par?.rolB)?.etiqueta ?? "";
       const filas: FilaInfo[] = [[T.escalar, medida(A.par.escalar)]];
@@ -393,64 +518,28 @@ export function montarBotonInfoVector(
       filas.push([T.determinante, medida(A.par.determinante)]);
       filas.push([T.areaParalelogramo, medida(A.par.areaParalelogramo)]);
       filas.push([T.areaTriangulo, medida(A.par.areaTriangulo)]);
-      // La relación cierra la sección y va despegada: es lo que los datos de arriba querían decir.
-      if (A.par.relacion !== null) {
-        filas.push([
-          "", A.par.relacion === "perpendicular" ? T.perpendiculares : T.paralelos, true,
-        ]);
-      }
-      secciones.push({ titulo: T.entre(a, b), filas });
+      // La relación cierra la sección: es lo que los datos de arriba querían decir.
+      if (A.par.relacion !== null) filas.push(["", A.par.relacion === "perpendicular" ? T.perpendiculares : T.paralelos]);
+      anotar(T.entre(a, b), filas);
     }
 
-    if (A.puntos) {
+    if (A?.puntos) {
       const a = dibujo.marcas.find((m) => m.rol === A.puntos?.rolA)?.etiqueta ?? "";
       const b = dibujo.marcas.find((m) => m.rol === A.puntos?.rolB)?.etiqueta ?? "";
-      secciones.push({
-        titulo: T.entre(a, b),
-        filas: [
-          [T.distancia, medida(A.puntos.distancia)],
-          [
-            T.puntoMedio,
-            A.puntos.medioExacto
-              ? `(${A.puntos.medioExacto[0]}, ${A.puntos.medioExacto[1]})`
-              : par(A.puntos.medio[0], A.puntos.medio[1]),
-          ],
-        ],
-      });
+      anotar(T.entre(a, b), [
+        [T.distancia, medida(A.puntos.distancia)],
+        [T.puntoMedio, A.puntos.medioExacto ? `(${A.puntos.medioExacto[0]}, ${A.puntos.medioExacto[1]})` : par(A.puntos.medio[0], A.puntos.medio[1])],
+      ]);
     }
 
-    secciones.forEach((s, i) => {
-      const cab = pop.createDiv({ text: `${abiertas.has(i) ? "▾" : "▸"} ${s.titulo}` });
-      cab.setAttr("dir", "auto");
-      cab.style.cssText =
-        "cursor:pointer; user-select:none; font-weight:600; padding:3px 0; " +
-        (i > 0 ? "border-top:1px solid var(--lmath-borde); margin-top:3px;" : "");
-      cab.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        if (abiertas.has(i)) abiertas.delete(i); else abiertas.add(i);
-        construir();
-      });
-      if (!abiertas.has(i)) return;
-      for (const [etiqueta, valor, separada] of s.filas) {
-        const fila = pop.createDiv();
-        fila.style.cssText =
-          "display:flex; justify-content:space-between; gap:10px; padding:1px 0;" +
-          (separada
-            ? " border-top:1px solid var(--lmath-borde); margin-top:5px; padding-top:5px;"
-            : "");
-        const celdaEtiqueta = fila.createDiv({ text: etiqueta });
-        celdaEtiqueta.setCssStyles({ color: "var(--lmath-texto-tenue)" });
-        celdaEtiqueta.setAttr("dir", "auto");
-        const celdaValor = fila.createDiv({ text: valor });
-        celdaValor.setCssStyles({ textAlign: "right" });
-        celdaValor.setAttr("dir", "auto");
-      }
-    });
+    desplegadas ??= new Set(secciones.slice(0, 1).map((s) => s.prosa ?? s.titulo ?? ""));
+    pintarSecciones(motor.plugin, pop, ctx, secciones, desplegadas);
+    pop.scrollTop = altura;
   };
 
   const cerrar = () => {
     visible = false;
-    pop.setCssStyles({ display: "none" });
+    mostrarCuadroInfo(btnInfo, pop, false);
   };
   // Solo el chip abre y cierra este cuadro; el `cerrar` devuelto es para el botón f(x). Sin
   // «clic fuera»: un oyente en `document` lo cerraba al pulsar en cualquier sitio de la nota.
@@ -458,8 +547,8 @@ export function montarBotonInfoVector(
     ev.stopPropagation();
     visible = !visible;
     if (visible) { alAbrir(); construir(); }
-    pop.setCssStyles({ display: visible ? "block" : "none" });
+    mostrarCuadroInfo(btnInfo, pop, visible);
   });
 
-  return cerrar;
+  return { cerrar, refrescar: () => { if (visible) construir(); } };
 }

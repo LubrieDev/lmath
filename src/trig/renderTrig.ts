@@ -12,13 +12,13 @@
 //
 // ── LAS DOS REJILLAS ──────────────────────────────────────────────────────────────────────────
 //
-// El fondo lleva rejilla cartesiana 1:1 Y radios cada 15°, y no es indecisión: cada una mide una
+// El fondo lleva rejilla cartesiana 1:1 Y radios en los 16 ángulos clásicos, y no es indecisión: cada una mide una
 // cosa que la otra no sabe medir.
 //
 //   • La CARTESIANA mide longitudes verticales y horizontales, que es lo que son el seno y el
-//     coseno. «Este cateto mide medio» se COMPRUEBA contando celdas de un cuarto; sin ella hay
-//     que creerse el número del panel.
-//   • Los RADIOS miden el ángulo, y caen exactamente sobre los 24 notables, así que cada rótulo
+//     coseno. «Este cateto mide medio» se COMPRUEBA con una celda; sin ella hay que creerse
+//     el número del panel.
+//   • Los RADIOS miden el ángulo, y caen exactamente sobre los notables, así que cada rótulo
 //     del borde tiene una línea que lo ancla a su punto de la circunferencia.
 //
 // Lo que NO hay son anillos concéntricos, que es lo que completaría una rejilla polar de libro.
@@ -26,11 +26,12 @@
 // salen de la figura—, y sobre todo compiten con la protagonista: rodeada de círculos, la
 // circunferencia unidad pasa a ser uno de los aros en vez de EL círculo.
 
-import { paletaPlano } from "../engine/rendering/paleta";
+import { colorCurva, paletaPlano } from "../engine/rendering/paleta";
+import type { Etiqueta, Obstaculos, Px } from "../geometria/etiquetas";
 import type { UnidadTrig } from "./bloqueTrig";
 import type { ModeloTrig } from "./modeloTrig";
 import { DOS_PI, aGrados } from "./modeloTrig";
-import { puntoExactoTexto, radianesExactoTexto } from "./exactosTrig";
+import { radianesExactoTexto, type RazonesExactas } from "./exactosTrig";
 
 /** Centro y radio en píxeles CSS. Todo el dibujo se deriva de estos tres números. */
 export interface EncuadreTrig {
@@ -57,7 +58,10 @@ const RADIO_PARA_ROTULOS = 64;
 /** A partir de aquí se rotulan los 16 clásicos (múltiplos de 30° y 45°); por debajo, los 4 ejes. */
 const RADIO_PARA_LOS_DIECISEIS = 84;
 /** Y a partir de aquí cada rótulo lleva sus DOS unidades, una debajo de la otra. */
-const RADIO_PARA_DOBLE_UNIDAD = 96;
+const RADIO_PARA_DOBLE_UNIDAD = 125;
+const CELDA = 0.5;
+/** Distancia de la circunferencia al centro de cada rótulo del borde. */
+const SEPARACION_ROTULO = 16;
 
 export function encuadreTrig(anchoPx: number, altoPx: number): EncuadreTrig {
   return {
@@ -68,6 +72,13 @@ export function encuadreTrig(anchoPx: number, altoPx: number): EncuadreTrig {
     R: Math.max(8, (Math.min(anchoPx, altoPx) / 2) * FRACCION_RADIO),
   };
 }
+
+/** La circunferencia es la curva del bloque: lleva el color de la primera curva de los demás. */
+const colorCurva0 = (alfa = 1): string => {
+  const [r, g, b, a] = colorCurva(0);
+  return `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${a * alfa})`;
+};
+const colorSector = (): string => colorCurva0();
 
 /** Mundo → pantalla. La Y se invierte: en el plano crece hacia arriba, en el lienzo hacia abajo. */
 const px = (e: EncuadreTrig, x: number): number => e.cx + x * e.R;
@@ -95,6 +106,9 @@ export function colorComponente(c: ComponenteTrig): string {
   return c === "seno" ? p.trigSeno : c === "coseno" ? p.trigCoseno : p.trigTangente;
 }
 
+/** Centro y tamaño, en píxeles. */
+export interface Caja extends Px { readonly ancho: number; readonly alto: number }
+
 interface OpcionesDibujo {
   /** Índice del ángulo ACTIVO: el que gobierna el arco, las componentes y el panel ⓘ. */
   readonly activo: number;
@@ -102,12 +116,8 @@ interface OpcionesDibujo {
   readonly componentes: ReadonlySet<ComponenteTrig>;
   /** Color por ángulo (rol de la paleta), para cuando hay varios en el bloque. */
   readonly colorDe: (indice: number) => string;
-  /**
-   * ¿El ángulo activo tiene DERECHO a valores exactos? (entrada simbólica o imán). Lo decide el
-   * host, que es quien conoce la procedencia del número; el renderizador solo obedece. Sin este
-   * permiso, el punto se queda sin etiqueta antes que rotular una aproximación disfrazada.
-   */
-  readonly puedeExacto: boolean;
+  /** Cajas de las etiquetas ya colocadas: el rótulo del borde que caería debajo de una no se pinta. */
+  readonly ocupado: readonly Caja[];
   /**
    * Unidad con la que se ROTULA el borde. Es presentación pura: no toca ni el modelo ni la lectura
    * de la fuente —la entrada son radianes siempre—, solo cómo se escribe. Con sitio para la doble
@@ -145,10 +155,7 @@ function textoGradianes(grados: number): string {
  * color—; lo que distingue al ACTIVO es que se pinta el último (queda por encima cuando dos se
  * cruzan) y que es el que gobierna las componentes y el panel ⓘ.
  *
- * **No hay arco del ángulo**: el ángulo vivo se lee en el panel de control, que está siempre a la
- * vista (y en pantalla estrecha, clavado al pie del plano). Sobre la figura sería el único trazo que
- * depende del ángulo concreto y no de la escala, y su rótulo caería en la zona más apretada del
- * dibujo, entre el origen y el lado terminal.
+ * El sector del ángulo también es solo del activo: varios superpuestos junto al origen no se leen.
  */
 export function dibujarTrig(
   ctx: CanvasRenderingContext2D,
@@ -169,7 +176,11 @@ export function dibujarTrig(
   const m = modelos[activo];
   // El rótulo del borde que coincide con el ángulo activo se calla: ese hueco lo necesitan las
   // coordenadas de P, y dos etiquetas para el mismo punto no informan el doble, se estorban.
-  dibujarNotables(ctx, e, opciones.unidad, m ? m.radianes : null);
+  // Con la tangente encendida y el coseno negativo, la secante sale por el lado opuesto.
+  const cruce = m && opciones.componentes.has("tangente") && m.punto.x < 0
+    ? [{ x: e.cx - (e.R + SEPARACION_ROTULO) * m.punto.x, y: e.cy + (e.R + SEPARACION_ROTULO) * m.punto.y, ancho: 0, alto: 0 }] : [];
+  dibujarNotables(ctx, e, opciones.unidad, m ? m.radianes : null, [...opciones.ocupado, ...cruce]);
+  if (m) dibujarSector(ctx, e, m);
 
   modelos.forEach((mi, i) => {
     if (i !== activo) dibujarAngulo(ctx, e, mi, opciones.colorDe(i), false);
@@ -179,7 +190,6 @@ export function dibujarTrig(
     // encima taparían justo el elemento que están proyectando.
     dibujarComponentes(ctx, e, m, opciones.componentes);
     dibujarAngulo(ctx, e, m, paletaPlano().trigRadio, true);
-    if (opciones.puedeExacto) dibujarPuntoExacto(ctx, e, m);
   }
 }
 
@@ -226,7 +236,7 @@ function dibujarComponentes(
     ctx.strokeStyle = color;
     ctx.setLineDash(encendida ? [] : [3, 3]);
     ctx.lineWidth = encendida ? 3 : 1.5;
-    ctx.globalAlpha = encendida ? 1 : 0.55;
+    ctx.globalAlpha = encendida ? 1 : 0.5;
   };
 
   // La tangente primero: es la construcción más grande y la que más lejos llega, así que el resto
@@ -342,27 +352,95 @@ function dibujarComponentes(
   ctx.restore();
 }
 
-/**
- * Coordenadas exactas de P junto al punto: `(√3/2, 1/2)` donde otros ponen `(0.866, 0.5)`. Es el
- * diferenciador del bloque puesto donde más se ve. Si el ángulo no es notable no se rotula nada:
- * el hueco vacío dice la verdad y un decimal disfrazado de forma cerrada, no.
- */
-function dibujarPuntoExacto(
-  ctx: CanvasRenderingContext2D, e: EncuadreTrig, m: ModeloTrig
-): void {
-  const texto = puntoExactoTexto(m.radianes);
-  if (texto === null) return;
-  const X = px(e, m.punto.x), Y = py(e, m.punto.y);
-  // La etiqueta sale HACIA FUERA del círculo, en la dirección del radio, para no taparlo. Se
-  // alinea al lado contrario según el semiplano: en la izquierda crece hacia la izquierda.
-  const haciaDerecha = m.punto.x >= 0;
+const radioSector = (e: EncuadreTrig): number => Math.max(14, e.R * 0.2);
+const PASO_VUELTA_PX = 4;
+
+/** El giro desde el lado inicial. Con más de una vuelta se abre en espiral, para que se cuenten. */
+function dibujarSector(ctx: CanvasRenderingContext2D, e: EncuadreTrig, m: ModeloTrig): void {
+  const giro = m.radianes, r0 = radioSector(e), color = colorSector();
+  if (Math.abs(giro) < 1e-9) return;
+  const tramos = Math.max(2, Math.ceil(Math.abs(giro) / 0.08));
   ctx.save();
-  ctx.fillStyle = paletaPlano().trigRadio;
-  ctx.font = `11px ${paletaPlano().fuenteTrig}`;
-  ctx.textAlign = haciaDerecha ? "left" : "right";
-  ctx.textBaseline = m.punto.y >= 0 ? "bottom" : "top";
-  ctx.fillText(texto, X + (haciaDerecha ? 9 : -9), Y + (m.punto.y >= 0 ? -6 : 6));
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.75;
+  if (Math.abs(giro) <= DOS_PI) {
+    ctx.globalAlpha = 0.16;
+    ctx.beginPath();
+    ctx.moveTo(e.cx, e.cy);
+    ctx.arc(e.cx, e.cy, r0, 0, -giro, giro > 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  ctx.beginPath();
+  for (let i = 0; i <= tramos; i++) {
+    const a = (giro * i) / tramos, d = r0 + (Math.abs(giro) > DOS_PI ? PASO_VUELTA_PX * Math.abs(a) / DOS_PI : 0);
+    const x = e.cx + d * Math.cos(a), y = e.cy - d * Math.sin(a);
+    if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+  }
+  ctx.stroke();
   ctx.restore();
+}
+
+export interface EtiquetaTrig extends Etiqueta { readonly tex: string; readonly tinta: string }
+
+const NOMBRE_RAZON: Record<ComponenteTrig, string> = { seno: "\\sin", coseno: "\\cos", tangente: "\\tan" };
+/** Lo que ocupa un valor exacto compuesto: una fracción mide lo que su parte más larga. */
+const medidaExacta = (txt: string): number => Math.max(...txt.split("/").map((parte) => parte.length)) * 7;
+
+/** Las letras y fórmulas que van sobre la figura; las coloca el host para que no se pisen. */
+export function etiquetasTrig(
+  e: EncuadreTrig, modelos: readonly ModeloTrig[],
+  o: { readonly activo: number; readonly nombres: readonly string[]; readonly exactas: RazonesExactas | null; readonly componentes: ReadonlySet<ComponenteTrig>; readonly colorDe: (i: number) => string; readonly altoPx: number },
+): { readonly etiquetas: readonly EtiquetaTrig[]; readonly obstaculos: Obstaculos } {
+  const m = modelos[o.activo], etiquetas: EtiquetaTrig[] = [], origen: Px = { x: e.cx, y: e.cy };
+  const enBorde = (q: ModeloTrig): Px => ({ x: px(e, q.punto.x), y: py(e, q.punto.y) });
+  const alrededor = (q: ModeloTrig, ancho: number, alto: number): Px[] => [0, 22, -22, 45, -45, 70, -70].map((g) => {
+    const a = q.radianes + (g * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), d = 9 + Math.abs(c) * ancho / 2 + Math.abs(s) * alto / 2;
+    return { x: px(e, q.punto.x) + d * c, y: py(e, q.punto.y) - d * s };
+  });
+  const P = enBorde(m), pie: Px = { x: P.x, y: e.cy }, nombre = o.nombres[o.activo];
+  const tramos: Array<readonly [Px, Px]> = [[origen, P], [origen, pie], [pie, P]];
+
+  if (o.exactas && e.R >= RADIO_PARA_ROTULOS) {
+    const { cos, sin } = o.exactas, ancho = 22 + medidaExacta(cos.txt) + medidaExacta(sin.txt), alto = /\//.test(cos.txt + sin.txt) ? 28 : 18;
+    etiquetas.push({ id: "P", tex: `\\left(${cos.tex},\\,${sin.tex}\\right)`, tinta: paletaPlano().trigRadio, ancho, alto, candidatos: alrededor(m, ancho, alto) });
+  }
+  const r = radioSector(e) + 12 + (Math.abs(m.radianes) > DOS_PI ? (PASO_VUELTA_PX * Math.abs(m.radianes)) / DOS_PI : 0);
+  if (Math.abs(m.radianes) > 0.2) {
+    const candidatos = [0.5, 0.35, 0.65, 0.2, 0.8].map((k) => {
+      const a = Math.min(DOS_PI, Math.abs(m.radianes)) * Math.sign(m.radianes) * k;
+      return { x: e.cx + r * Math.cos(a), y: e.cy - r * Math.sin(a) };
+    });
+    etiquetas.push({ id: "angulo", tex: nombre, tinta: colorSector(), ancho: 10, alto: 14, candidatos });
+  }
+  if (e.R >= RADIO_PARA_ROTULOS) for (const c of COMPONENTES) {
+    if (!o.componentes.has(c)) continue;
+    const tex = `${NOMBRE_RAZON[c]} ${nombre}`, tinta = colorComponente(c), ancho = 32, alto = 14;
+    if (c === "coseno") {
+      if (Math.abs(P.x - e.cx) < 12) continue;
+      const x = (P.x + e.cx) / 2, abajo = P.y <= e.cy ? 1 : -1;
+      etiquetas.push({ id: c, tex, tinta, ancho, alto, candidatos: [abajo, -abajo].map((s) => ({ x, y: e.cy + s * 12 })) });
+    } else if (c === "seno") {
+      if (Math.abs(P.y - e.cy) < 12) continue;
+      const y = (P.y + e.cy) / 2, fuera = P.x >= e.cx ? 1 : -1;
+      const borde = e.cx + fuera * (Math.sqrt(Math.max(0, e.R ** 2 - (y - e.cy) ** 2)) + 26);
+      etiquetas.push({ id: c, tex, tinta, ancho, alto, candidatos: [P.x + fuera * 22, borde, P.x - fuera * 22].map((x) => ({ x, y })) });
+    } else if (m.razones.tan !== null) {
+      const x = px(e, 1), punta = Math.max(12, Math.min(o.altoPx - 12, py(e, m.razones.tan)));
+      if (Math.abs(punta - e.cy) < 12) continue;
+      tramos.push([{ x, y: e.cy }, { x, y: punta }]);
+      etiquetas.push({ id: c, tex, tinta, ancho, alto, candidatos: [0.5, 0.7, 0.3, 0.9].map((k) => ({ x: x + 22, y: e.cy + (punta - e.cy) * k })) });
+    }
+  }
+  if (modelos.length > 1) modelos.forEach((q, i) => {
+    if (i !== o.activo) etiquetas.push({ id: `n${i}`, tex: o.nombres[i], tinta: o.colorDe(i), ancho: 12, alto: 14, candidatos: alrededor(q, 12, 14) });
+  });
+  return {
+    etiquetas,
+    obstaculos: { tramos, circulos: [{ c: origen, r: e.R }], puntos: modelos.map(enBorde) },
+  };
 }
 
 /**
@@ -373,14 +451,12 @@ function dibujarPuntoExacto(
  * competiría con ellos por la atención en un plano tan pequeño.
  *
  * La celda se mide en UNIDADES DE MUNDO, no en píxeles, para que siga siendo 1:1 y las líneas
- * caigan siempre sobre fracciones redondas del radio; solo se afloja a media unidad cuando el
- * círculo es tan pequeño que un cuarto de unidad quedaría por debajo de lo legible.
+ * caigan siempre sobre fracciones redondas del radio.
  */
 function dibujarRejilla(
   ctx: CanvasRenderingContext2D, e: EncuadreTrig, anchoPx: number, altoPx: number
 ): void {
-  const paso = e.R * 0.25 >= 14 ? 0.25 : 0.5;
-  const celda = e.R * paso;
+  const celda = e.R * CELDA;
   ctx.save();
   ctx.strokeStyle = paletaPlano().rejilla;
   ctx.lineWidth = 1;
@@ -403,7 +479,7 @@ function dibujarRejilla(
 }
 
 /**
- * Un radio punteado cada 15°, del origen a la circunferencia, con su marca sobre ella.
+ * Un radio punteado por ángulo clásico, del origen a la circunferencia, con su marca sobre ella.
  *
  * Se paran EN la circunferencia y no siguen hasta el borde del lienzo por dos motivos: fuera del
  * círculo está el margen donde viven los rótulos, y un radio que llega hasta el punto y ahí se
@@ -421,7 +497,7 @@ function dibujarRadios(ctx: CanvasRenderingContext2D, e: EncuadreTrig): void {
   ctx.setLineDash([2, 4]);
   ctx.beginPath();
   for (let g = 0; g < 360; g += PASO_RADIO_GRADOS) {
-    if (g % 90 === 0) continue;
+    if (g % 90 === 0 || !esClasico(g)) continue;
     const a = (g * Math.PI) / 180;
     ctx.moveTo(e.cx, e.cy);
     ctx.lineTo(e.cx + e.R * Math.cos(a), e.cy - e.R * Math.sin(a));
@@ -429,13 +505,12 @@ function dibujarRadios(ctx: CanvasRenderingContext2D, e: EncuadreTrig): void {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Marca sobre la circunferencia, más gruesa en los 16 clásicos: es la misma jerarquía que
-  // siguen los rótulos, así que a simple vista se ve cuáles llevan nombre y cuáles no.
-  ctx.fillStyle = p.trigNotable;
+  ctx.fillStyle = colorCurva0();
   for (let g = 0; g < 360; g += PASO_RADIO_GRADOS) {
+    if (!esClasico(g)) continue;
     const a = (g * Math.PI) / 180;
     ctx.beginPath();
-    ctx.arc(e.cx + e.R * Math.cos(a), e.cy - e.R * Math.sin(a), esClasico(g) ? 2.2 : 1.5, 0, DOS_PI);
+    ctx.arc(e.cx + e.R * Math.cos(a), e.cy - e.R * Math.sin(a), 2, 0, DOS_PI);
     ctx.fill();
   }
   ctx.restore();
@@ -445,23 +520,18 @@ function dibujarRadios(ctx: CanvasRenderingContext2D, e: EncuadreTrig): void {
 const esClasico = (grados: number): boolean => grados % 30 === 0 || grados % 45 === 0;
 
 /**
- * Los notables rotulados por fuera de la circunferencia, en las DOS unidades: grados arriba y
- * fracción de π debajo. La correspondencia entre las dos escrituras es media lección del círculo
- * unidad, y enseñarlas juntas la da gratis — leer `120°` sobre `2π/3` en el mismo sitio hace el
- * trabajo que de otro modo hay que ir a buscar al panel.
+ * Los notables rotulados por fuera de la circunferencia. Con sitio, en las DOS unidades: leer
+ * `120°` sobre `2π/3` da gratis la correspondencia, que es media lección del círculo unidad.
  *
- * Por escalones, porque el texto no se encoge con el plano: los 16 en doble unidad cuando hay
- * sitio, los 16 en la unidad del chip cuando hay menos, los 4 de los ejes cuando hay poco y
- * ninguno cuando el círculo es diminuto. Un rótulo que no cabe no informa: mancha.
- *
- * `anguloActivo` se calla su propio rótulo: el panel ya dice cuánto vale ese ángulo, y el hueco
- * hace falta para las coordenadas de P.
+ * Por escalones, porque el texto no se encoge con el plano: los 16 en doble unidad, los 16 en la
+ * unidad elegida, los 4 de los ejes, o ninguno. Un rótulo que no cabe no informa: mancha.
  */
 function dibujarNotables(
   ctx: CanvasRenderingContext2D,
   e: EncuadreTrig,
   unidad: UnidadTrig,
-  anguloActivo: number | null
+  anguloActivo: number | null,
+  ocupado: readonly Caja[]
 ): void {
   if (e.R < RADIO_PARA_ROTULOS) return;
   const dieciseis = e.R >= RADIO_PARA_LOS_DIECISEIS;
@@ -483,8 +553,10 @@ function dibujarNotables(
       Math.abs(g - activoGrados), 360 - Math.abs(g - activoGrados)
     ) < 0.5) continue;
     const a = (g * Math.PI) / 180;
-    const x = e.cx + (e.R + 15) * Math.cos(a);
-    const y = e.cy - (e.R + 15) * Math.sin(a);
+    // Sobre un eje, el rótulo se aparta de la recta que si no lo tacharía.
+    const x = e.cx + (e.R + SEPARACION_ROTULO) * Math.cos(a) + (g % 180 === 90 ? (doble ? 16 : 14) : 0);
+    const y = e.cy - (e.R + SEPARACION_ROTULO) * Math.sin(a) - (g % 180 === 0 ? (doble ? 14 : 9) : 0);
+    if (ocupado.some((c) => Math.abs(c.x - x) < c.ancho / 2 + 15 && Math.abs(c.y - y) < c.alto / 2 + (doble ? 12 : 7))) continue;
     const rad = radianesExactoTexto(a) ?? "";
     if (doble) {
       // Las dos escrituras clásicas, una debajo de otra. El gradián NO entra aquí aunque sea la
@@ -505,46 +577,30 @@ function dibujarNotables(
 }
 
 /**
- * Los dos ejes, con punta de flecha en los cuatro extremos y sin marcas de ±1: la escala ya la da
- * la rejilla —el radio mide un número entero de celdas— y los cortes del círculo con los ejes caen
- * sobre líneas de la retícula, así que un tick ahí sería una tercera forma de decir lo mismo.
+ * Los dos ejes, sin números ni marcas de ±1: la escala ya la da la rejilla, y los cortes del
+ * círculo con los ejes caen sobre líneas de la retícula.
  */
 function dibujarEjes(
   ctx: CanvasRenderingContext2D, e: EncuadreTrig, anchoPx: number, altoPx: number
 ): void {
   ctx.save();
   ctx.strokeStyle = paletaPlano().eje;
-  ctx.fillStyle = paletaPlano().eje;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(0, e.cy); ctx.lineTo(anchoPx, e.cy);
   ctx.moveTo(e.cx, 0); ctx.lineTo(e.cx, altoPx);
   ctx.stroke();
-
-  const L = 7, A = 3.5;
-  const puntas: ReadonlyArray<readonly [number, number, number, number]> = [
-    [anchoPx - 1, e.cy, -1, 0],   // →
-    [1, e.cy, 1, 0],              // ←
-    [e.cx, 1, 0, 1],              // ↑
-    [e.cx, altoPx - 1, 0, -1],    // ↓
-  ];
-  for (const [x, y, dx, dy] of puntas) {
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + dx * L + dy * A, y + dy * L + dx * A);
-    ctx.lineTo(x + dx * L - dy * A, y + dy * L - dx * A);
-    ctx.closePath();
-    ctx.fill();
-  }
   ctx.restore();
 }
 
 function dibujarCircunferencia(ctx: CanvasRenderingContext2D, e: EncuadreTrig): void {
   ctx.save();
-  ctx.strokeStyle = paletaPlano().trigCircunferencia;
-  ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.arc(e.cx, e.cy, e.R, 0, DOS_PI);
+  ctx.fillStyle = colorCurva0(0.05);
+  ctx.fill();
+  ctx.strokeStyle = colorCurva0();
+  ctx.lineWidth = 2;
   ctx.stroke();
   ctx.restore();
 }
@@ -574,12 +630,12 @@ function dibujarAngulo(
 
   if (activo) {
     ctx.beginPath();
-    ctx.arc(X, Y, 5.5, 0, DOS_PI);
+    ctx.arc(X, Y, 8, 0, DOS_PI);
     ctx.fillStyle = paletaPlano().halo;
     ctx.fill();
   }
   ctx.beginPath();
-  ctx.arc(X, Y, activo ? 3.5 : 3, 0, DOS_PI);
+  ctx.arc(X, Y, activo ? 4.5 : 3.5, 0, DOS_PI);
   ctx.fillStyle = color;
   ctx.fill();
   ctx.restore();

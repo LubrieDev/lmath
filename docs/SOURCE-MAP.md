@@ -12,6 +12,7 @@ contributor documentation belongs here in `docs/`.
 |---|---|---|
 | [src/algebra](../src/algebra/) | Current parser, evaluator, native compiler, simplifier, expression utilities, LaTeX | [Algebra](modules/algebra.md) |
 | [src/solver](../src/solver/) | Solving, conditions, derivatives, integrals, function analysis | [Solver](modules/solver.md) |
+| [src/expresiones](../src/expresiones/) | Polynomials in several letters and their factors, exact simplification with its conditions and steps, exact zeros | [Exact algebra](TECHNICAL-REFERENCE.md#84c-exact-algebra) |
 | [src/math](../src/math/) | Exact arithmetic, polynomial roots, systems, symbolic values | [Math](modules/math.md) |
 | [src/CAS](../src/CAS/) | Symbolic core under development and its public facades | [CAS](modules/cas.md) |
 | [src/engine](../src/engine/) | Graph objects, contracts, providers, tracing, scene, camera, rendering | [Engine](modules/engine.md) |
@@ -76,8 +77,23 @@ loads the built CommonJS plugin. There is no configured formatter/lint script.
 | Numerical graph oracles | [engine/fields/](../src/engine/fields/) | [Engine](modules/engine.md) |
 | Strategy selection, geometry and sampling | [composicion.ts](../src/engine/app/composicion.ts), [providers/](../src/engine/providers/), [tracing/](../src/engine/tracing/) | [Engine](modules/engine.md) |
 | Scene, camera, gestures and canvas | [scene/](../src/engine/scene/), [interaction/](../src/engine/interaction/), [rendering/](../src/engine/rendering/) | [Engine](modules/engine.md) |
+| Step-by-step working of systems, derivatives and integrals | [desarrollo/](../src/desarrollo/), [procedimiento.ts](../src/host/ui/procedimiento.ts) | [Working](TECHNICAL-REFERENCE.md#1212-step-by-step-working-srcdesarrollo) |
 | Formula cards, panels, controls, icons and layout | [host/ui/](../src/host/ui/), [info/](../src/host/info/), [analysis/](../src/host/analysis/) | [UI and styles](development/ui-and-styles.md) |
-| Chosen text font; formulas in copied or saved images | [fuenteElegida.ts](../src/host/ui/fuenteElegida.ts), [imagenFormula.ts](../src/host/ui/imagenFormula.ts) | [Fonts](TECHNICAL-REFERENCE.md#154-fonts-srchostfuentests--stylescss) |
+| Chosen text font | [fuenteElegida.ts](../src/host/ui/fuenteElegida.ts), [fuentes.ts](../src/host/fuentes.ts) | [Fonts](TECHNICAL-REFERENCE.md#154-fonts-srchostfuentests--stylescss) |
+| Image export: window, layout and composition | [exportar.ts](../src/host/ui/exportar.ts), [medidasLamina.ts](../src/host/ui/medidasLamina.ts), [lamina.ts](../src/host/ui/lamina.ts), [imagenFormula.ts](../src/host/ui/imagenFormula.ts) | [Image export](TECHNICAL-REFERENCE.md#154a-image-export-hostuiexportarts-and-laminats) |
+| 3D graphs | [espacio/](../src/espacio/), [blocks/espacio.ts](../src/host/blocks/espacio.ts), [blocks/espacioSubida.ts](../src/host/blocks/espacioSubida.ts), worker in [host/espacio/](../src/host/espacio/), tools in [catalogo3d.ts](../src/host/herramientas/catalogo3d.ts) | [Three dimensions](TECHNICAL-REFERENCE.md#127-three-dimensions-srcespacio) |
+| Complex numbers | [complejos/](../src/complejos/), [blocks/complejo.ts](../src/host/blocks/complejo.ts) | [Complex numbers](TECHNICAL-REFERENCE.md#129-complex-numbers-srccomplejos) |
+| Matrices and linear systems | [matrices/](../src/matrices/), [blocks/matriz.ts](../src/host/blocks/matriz.ts) | [Matrices](TECHNICAL-REFERENCE.md#1210-matrices-srcmatrices) |
+| Sequences | [sucesiones/](../src/sucesiones/), [blocks/sucesion.ts](../src/host/blocks/sucesion.ts) | [Sequences](TECHNICAL-REFERENCE.md#1211-sequences-srcsucesiones) |
+| Level curves | [contorno/](../src/contorno/), [blocks/contorno.ts](../src/host/blocks/contorno.ts) | [Level curves](TECHNICAL-REFERENCE.md#1217-level-curves-srccontorno) |
+| Differential equations | [diferenciales/](../src/diferenciales/), [blocks/edo.ts](../src/host/blocks/edo.ts) | [Differential equations](TECHNICAL-REFERENCE.md#1216-differential-equations-srcdiferenciales) |
+| What's new window | [novedades.ts](../src/host/novedades.ts), [ui/bienvenida.ts](../src/host/ui/bienvenida.ts) | [Host](modules/host.md) |
+| Exact values in ⓘ, short derivatives, exact limits | [formasExactas.ts](../src/host/cas/formasExactas.ts), [presentar.ts](../src/expresiones/presentar.ts), [limiteExacto.ts](../src/solver/limiteExacto.ts) | [Exact algebra](TECHNICAL-REFERENCE.md#84c-exact-algebra) |
+| Algebra worksheet | [cuaderno/](../src/cuaderno/), [blocks/algebra.ts](../src/host/blocks/algebra.ts) | [Worksheet](TECHNICAL-REFERENCE.md#1213-algebra-worksheet-srccuaderno) |
+| Calculator | [calculadora/](../src/calculadora/), [lenguaje/](../src/lenguaje/), [ui/calculadora.ts](../src/host/ui/calculadora.ts) | [Calculator](TECHNICAL-REFERENCE.md#1214-shared-language-calculator-and-algorithms-srclenguaje-srccalculadora-srcalgoritmo) |
+| Algorithms and spreadsheet | [algoritmo/](../src/algoritmo/), [blocks/algoritmo.ts](../src/host/blocks/algoritmo.ts), [ui/hojaCalculo.ts](../src/host/ui/hojaCalculo.ts) | [Algorithms](TECHNICAL-REFERENCE.md#1214-shared-language-calculator-and-algorithms-srclenguaje-srccalculadora-srcalgoritmo) |
+| Tensors | [tensores/](../src/tensores/), [blocks/tensor.ts](../src/host/blocks/tensor.ts) | [Tensors](TECHNICAL-REFERENCE.md#1215-tensors-srctensores) |
+| Pointers over the plane | [assets/cursors/](../assets/cursors/), section 10 of [styles.css](../styles.css) | [Pointers](development/ui-and-styles.md#pointers) |
 | Specialized angle/vector blocks | [host/blocks/](../src/host/blocks/), [trig/](../src/trig/), [vector/](../src/vector/) | [Trig](modules/trig.md), [vector](modules/vector.md) |
 | Language contracts, resources and diagnosis translation | [i18n/](../src/i18n/) | [UI languages](development/ui-and-styles.md#interface-languages) |
 | Production transform tracer and CLI output | [src/tools/](../src/tools/), [tools/trazar.ts](../tools/trazar.ts) | [Debugging](development/debugging.md) |

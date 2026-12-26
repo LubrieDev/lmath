@@ -19,10 +19,8 @@
 // Dos razones:
 //
 //  1. `\leq` y `\geq` NO están en `COMANDOS_SOPORTADOS` (algebra/parser.ts), y esa lista blanca es lo
-//     que vela el bloque entero como «Símbolo no soportado». Ese veto es CORRECTO fuera de aquí:
-//     `y \le x` es una REGIÓN y este plugin no dibuja regiones, así que velarlo es decir la
-//     verdad. Aceptar el comparador globalmente sería prometer regiones sin querer. Aceptado
-//     dentro de las llaves y solo ahí, las dos cosas siguen siendo ciertas a la vez.
+//     que vela el bloque entero como «Símbolo no soportado». Fuera de las llaves un comparador hace
+//     de la línea una DESIGUALDAD, que lee `parsing/desigualdad.ts`; dentro, solo acota.
 //  2. El grupo llegaría a mathjs como una agrupación y reventaría la expresión entera.
 //
 // ── Qué NO decide este módulo ─────────────────────────────────────────────────────────────
@@ -66,6 +64,8 @@ export interface RestriccionDominio {
    */
   readonly piezas: readonly string[];
   readonly signos: readonly Sentido[];
+  /** Las cotas escritas con `<` o `>`. El recorte no las distingue; una recta entera sobre una de ellas, sí. */
+  readonly estrictas: readonly number[];
 }
 
 export interface EntradaRestringida {
@@ -100,10 +100,10 @@ export interface EntradaRestringida {
  * se leería como un intervalo. `<=` va antes que `<` porque la alternancia se resuelve de
  * izquierda a derecha y la corta se comería la larga.
  */
-const COMPARADOR = /(\\leq?(?![a-zA-Z])|<=|≤|<|\\geq?(?![a-zA-Z])|>=|≥|>)/g;
+export const COMPARADOR = /(\\leq?(?![a-zA-Z])|<=|≤|<|\\geq?(?![a-zA-Z])|>=|≥|>)/g;
 
 /** El mismo patrón sin `g`, para preguntar «¿hay comparador aquí?» sin arrastrar `lastIndex`. */
-const HAY_COMPARADOR = new RegExp(COMPARADOR.source);
+export const HAY_COMPARADOR = new RegExp(COMPARADOR.source);
 
 /**
  * El infinito escrito a mano, en las formas que llegan: `\infty`, `∞` y el `Infinity` que deja el
@@ -126,7 +126,7 @@ function cotaDe(pieza: string): number | null {
 }
 
 /** El sentido de un comparador ya reconocido. */
-const sentidoDe = (token: string): Sentido =>
+export const sentidoDe = (token: string): Sentido =>
   token.startsWith(">") || token.startsWith("≥") || token.startsWith("\\g") ? "ge" : "le";
 
 /**
@@ -134,16 +134,24 @@ const sentidoDe = (token: string): Sentido =>
  * se busca la primera llave: `\frac{1}{2} {0 ≤ x ≤ 1}` tiene tres grupos y solo el último es la
  * restricción.
  */
-function grupoFinal(s: string): { antes: string; interior: string; texto: string } | null {
+export function grupoFinal(s: string): { antes: string; interior: string; texto: string } | null {
   if (!s.endsWith("}")) return null;
   let prof = 0;
   for (let i = s.length - 1; i >= 0; i--) {
     if (s[i] === "}") prof++;
     else if (s[i] === "{" && --prof === 0) {
-      return { antes: s.slice(0, i), interior: s.slice(i + 1, -1), texto: s.slice(i) };
+      return sinBarras({ antes: s.slice(0, i), interior: s.slice(i + 1, -1), texto: s.slice(i) });
     }
   }
   return null;
+}
+
+/** En LaTeX una llave que se ve se escribe `\{`: `\{x > 0\}` acota igual que `{x > 0}`. */
+function sinBarras(g: { antes: string; interior: string; texto: string }): { antes: string; interior: string; texto: string } {
+  const abre = /(?:\\left)?\\$/, cierra = /(?:\\right)?\\$/;
+  if (!abre.test(g.antes) || !cierra.test(g.interior) || !HAY_COMPARADOR.test(g.interior)) return g;
+  const interior = g.interior.replace(cierra, "");
+  return { antes: g.antes.replace(abre, ""), interior, texto: `{${interior}}` };
 }
 
 /**
@@ -172,8 +180,9 @@ function leerIntervalo(interior: string, texto: string): RestriccionDominio | nu
   // Con grupo capturador, `split` alterna operando y separador: los pares son las piezas y los
   // impares los comparadores.
   const piezas = trozos.filter((_, i) => i % 2 === 0).map((p) => p.trim());
-  const signos = trozos.filter((_, i) => i % 2 === 1).map(sentidoDe);
-  const comun = { texto, piezas, signos };
+  const comparadores = trozos.filter((_, i) => i % 2 === 1), signos = comparadores.map(sentidoDe);
+  const estrictas = comparadores.flatMap((c, i) => /^[<>]$/.test(c) ? [cotaDe(piezas[2 * i]) ?? cotaDe(piezas[i + 1])].filter((v): v is number => v !== null) : []);
+  const comun = { texto, piezas, signos, estrictas };
 
   const acotado = (v: number | null): v is number => v !== null;
 

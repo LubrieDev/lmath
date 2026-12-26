@@ -17,6 +17,10 @@ present an expression even when it has no numerical geometry to draw.
 | [latexVector.ts](../../src/vector/latexVector.ts) | Format vector/point/field notation |
 | [analisisVector.ts](../../src/vector/analisisVector.ts) | Pure mathematical deductions for information panels |
 | [renderVector.ts](../../src/vector/renderVector.ts) | Draw points/vectors and coordinate interaction |
+| [campo.ts](../../src/vector/campo.ts) | Read a two-variable field and compile it |
+| [estudioCampo.ts](../../src/vector/estudioCampo.ts) | Divergence, curl, potential and zeros, with their steps; runs in the CAS worker |
+| [renderCampo.ts](../../src/vector/renderCampo.ts) | Draw the arrow grid, flow lines and zeros |
+| [host/info/campo.ts](../../src/host/info/campo.ts) | Panel sections and steps of a field |
 | [host/blocks/vector.ts](../../src/host/blocks/vector.ts) | Obsidian assembly and presentation |
 | [host/ui/panelVector.ts](../../src/host/ui/panelVector.ts) | Select formula cards using the shared LMath menu, styles and scroller |
 
@@ -35,8 +39,7 @@ u+v
 ````
 
 Uppercase names identify points; lowercase names identify vectors. A named function
-such as `F(x,y) = (-y,x)` is a field declaration that is typeset but is not currently
-drawn as a vector field. A reference such as `AB` can identify the displacement
+such as `F(x,y) = (-y,x)` is a field. A reference such as `AB` can identify the displacement
 between two declared points.
 
 Pair splitting must respect nested function arguments and grouping. Components
@@ -130,6 +133,18 @@ compatibility services. V1 does not establish whole-block MathJS independence.
 A block containing only unsupported geometry can still have meaningful notation.
 Keep its explanation and readable cards rather than treating lack of drawable
 vectors as a parser crash.
+
+## Vector fields
+
+A field of two variables is treated as the system `x' = P, y' = Q`, so its flow lines and zeros come from
+[src/diferenciales](../../src/diferenciales/). `dibujoDeBloque` still ignores fields: they are read by `camposDeBloque`
+and painted under the arrows and points.
+
+A potential is only reported when the curl is proved to be zero, both integrals are found and the result follows the
+field along random segments. This rejects a primitive that jumps where the field is continuous. A closed loop with
+non-zero circulation means that the domain has a hole, as in `(-y, x)/(x^2+y^2)`.
+
+Tapping the plane adds a point to a copy of the block. Nothing is written to the note until the check button is pressed.
 
 ## Rational projections and decomposition (V2a)
 

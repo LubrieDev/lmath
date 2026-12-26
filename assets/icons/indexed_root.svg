@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Indexed root</title>
+  <path d="M4.5,13.5H7L10.5,20L14.5,4.5H23.5"/>
+  <path d="M5.7,4H7.5Q8.7,4 8.7,5.2V7.6Q8.7,8.8 7.5,8.8H5.7Q4.5,8.8 4.5,7.6V5.2Q4.5,4 5.7,4Z"/>
+  <path d="M16.5,11L21.5,17 M21.5,11L16.5,17"/>
+</svg>

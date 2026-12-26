@@ -55,6 +55,8 @@ export interface HechosSimbolicos {
 export interface ObjetoExplicito extends ObjetoBase {
   readonly tipo: "explicita";
   readonly f: FuncionReal;
+  /** La `f` escrita, ya normalizada y en la variable `x`. */
+  readonly expresion?: string;
   readonly hechos?: HechosSimbolicos;
   /**
    * Coordenada donde va el VALOR de f; la variable independiente ocupa el otro eje.

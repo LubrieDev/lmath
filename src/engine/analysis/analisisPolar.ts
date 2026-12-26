@@ -36,6 +36,7 @@
 //    panel lo advierta en vez de dar un rango que se malinterpreta.
 
 import { compilarFuncion } from "../../algebra/evaluador";
+import { picoSinTope } from "../../solver/analisis";
 import { dominioPolar, periodoDeR } from "../parsing/periodoPolar";
 
 const DOS_PI = 2 * Math.PI;
@@ -48,6 +49,9 @@ const MUESTRAS = 4096;
 /** Tolerancia relativa de los tests de simetría e igualdad de amplitudes. Es holgada a
  *  propósito: compara valores de r evaluados, no coeficientes exactos. */
 const TOL_REL = 1e-6;
+
+/** Tope del orden de giro que se busca. */
+const MAX_ORDEN = 240;
 
 /** Tope de ángulos listados al pasar por el polo. Más allá, la lista deja de ser
  *  información y pasa a ser ruido (mismo criterio que "demasiadas" en el ⓘ clásico). */
@@ -110,8 +114,8 @@ function refinarExtremo(
   return { t, v: g(t) };
 }
 
-/** Raíz de r en [a,b] con cambio de signo, por bisección. */
-function refinarCero(g: (t: number) => number, a: number, b: number): number {
+/** Raíz de r en [a,b] con cambio de signo, por bisección; `null` si lo que hay es una asíntota. */
+function refinarCero(g: (t: number) => number, a: number, b: number): number | null {
   let lo = a, hi = b;
   const fLo = g(lo);
   for (let i = 0; i < 60; i++) {
@@ -121,7 +125,14 @@ function refinarCero(g: (t: number) => number, a: number, b: number): number {
     if (fm === 0) return m;
     if (fLo * fm < 0) hi = m; else lo = m;
   }
-  return (lo + hi) / 2;
+  const t = (lo + hi) / 2;
+  return Math.abs(g(t)) <= Math.min(Math.abs(fLo), Math.abs(g(b))) ? t : null;
+}
+
+/** Dónde deja de existir r entre un ángulo en el que existe y otro en el que no. */
+function bordeDominio(g: (t: number) => number, dentro: number, fuera: number): number {
+  for (let i = 0; i < 60; i++) { const m = (dentro + fuera) / 2; if (Number.isFinite(g(m))) dentro = m; else fuera = m; }
+  return dentro;
 }
 
 /**
@@ -143,7 +154,8 @@ function refinarCero(g: (t: number) => number, a: number, b: number): number {
  * `periodoDeR`, porque una r CONSTANTE (r=2) no tiene periodo simbólico y aun así se
  * repite trivialmente — sin esto, la circunferencia perdería sus tres simetrías.
  *
- * Los θ donde algún lado no es finito se saltan (un polo no invalida una simetría), pero
+ * Los θ donde algún lado no es finito se saltan (un polo no invalida una simetría) salvo
+ * que sean varios (la curva existe a un lado y no al otro), y
  * se exige un mínimo de comprobaciones REALES para no dar por buena una simetría
  * "verificada" en los dos únicos puntos donde la función existía.
  */
@@ -155,7 +167,7 @@ function simetriaValida(
   signo: 1 | -1,
   escala: number
 ): boolean {
-  let comprobadas = 0;
+  let comprobadas = 0, sueltas = 0;
   for (let i = 0; i < 64; i++) {
     const th = (i + 0.5) * (P / 64);
     let espejo = reflejar(th);
@@ -163,8 +175,11 @@ function simetriaValida(
     else if (espejo < 0 || espejo > P) return false; // su reflejo no se dibuja
 
     const a = signo * g(th), b = g(espejo);
-    if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
-    if (Math.abs(a - b) > TOL_REL * Math.max(1, escala)) return false;
+    if (!Number.isFinite(a) || !Number.isFinite(b)) {
+      if (Number.isFinite(a) !== Number.isFinite(b) && ++sueltas > 4) return false;
+      continue;
+    }
+    if (Math.abs(a - b) > TOL_REL * Math.max(escala, Math.abs(a), Math.abs(b))) return false;
     comprobadas++;
   }
   return comprobadas >= 16;
@@ -219,9 +234,9 @@ function clasificarPatron(g: (t: number) => number): PatronPolar | null {
   // Residuo tras quitar el término constante y el armónico dominante.
   energia -= mejorAmp * mejorAmp / 2;
   const residuo = Math.sqrt(Math.max(0, energia)) / escala;
-  if (residuo > 0.01) return null; // hay más armónicos: no es una familia clásica
+  if (residuo > TOL_REL) return null; // hay más armónicos: no es una familia clásica
 
-  const casiCero = (v: number) => Math.abs(v) < 0.01 * escala;
+  const casiCero = (v: number) => Math.abs(v) < TOL_REL * escala;
   if (casiCero(mejorAmp)) return { tipo: "circunferenciaCentrada" };
 
   if (casiCero(a0)) {
@@ -232,9 +247,9 @@ function clasificarPatron(g: (t: number) => number): PatronPolar | null {
   // Con término constante Y armónico, solo el primer armónico da familia con nombre.
   if (mejorK !== 1) return null;
   const a = Math.abs(a0);
-  if (Math.abs(a - mejorAmp) < 0.01 * escala) return { tipo: "cardioide" };
+  if (Math.abs(a - mejorAmp) < TOL_REL * escala) return { tipo: "cardioide" };
   if (a < mejorAmp) return { tipo: "limaconLazo" };
-  if (a < 2 * mejorAmp) return { tipo: "limaconHoyuelo" };
+  if (a < 2 * mejorAmp - TOL_REL * escala) return { tipo: "limaconHoyuelo" };
   return { tipo: "limaconConvexo" };
 }
 
@@ -253,7 +268,10 @@ export function analizarPolar(exprR: string): AnalisisPolar | null {
   // El intervalo de trabajo es el que TRAZA el motor: así el panel describe la curva
   // que se está viendo, no una porción distinta de ella.
   const [, periodoCurva] = dominioPolar(exprR);
-  const periodoR = periodoDeR(exprR);
+  let periodoR = periodoDeR(exprR);
+
+  const mitad = periodoR === null ? NaN : periodoR / 2;
+  if (periodoR !== null && Array.from({ length: 24 }, (_, i) => (i + 0.37) * (DOS_PI / 24)).every((t) => { const a = g(t), b = g(t + mitad); return Number.isFinite(a) ? Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a)) : !Number.isFinite(b); })) periodoR = mitad;
 
   const paso = periodoCurva / MUESTRAS;
   const ths: number[] = new Array<number>(MUESTRAS + 1);
@@ -292,7 +310,21 @@ export function analizarPolar(exprR: string): AnalisisPolar | null {
   const rMax = mejoraMax ? extMax.v : rs[iMax];
   const thetaRMax = mejoraMax ? extMax.t : ths[iMax];
 
-  const escala = Math.max(Math.abs(rMin), Math.abs(rMax));
+  // ── Ángulos en los que la curva se va al infinito ────────────────────────
+  // Se reconocen porque |r| no deja de crecer al acercarse; el mayor valor muestreado no es un máximo.
+  let haciaMas = false, haciaMenos = false;
+  for (let i = 0; i <= MUESTRAS; i++) {
+    const v = Math.abs(rs[i]);
+    if (!Number.isFinite(v) || !(v >= Math.abs(rs[i - 1] ?? 0) || !Number.isFinite(rs[i - 1])) || !(v >= Math.abs(rs[i + 1] ?? 0) || !Number.isFinite(rs[i + 1]))) continue;
+    const [a, b] = vecindad(i), alto = refinarExtremo((t) => Math.abs(g(t)), a, b, true);
+    if (!picoSinTope(g, a, b)) continue;
+    for (const s of [alto.t - paso / 8, alto.t + paso / 8].filter((t) => t >= 0 && t <= periodoCurva).map(g).filter(Number.isFinite)) if (s > 0) haciaMas = true; else haciaMenos = true;
+  }
+  const acotada = !haciaMas && !haciaMenos;
+
+  // La mediana, y no el máximo: junto a una asíntota el máximo haría cierta cualquier comparación.
+  const ordenados = rs.filter(Number.isFinite).map(Math.abs).sort((p, q) => p - q);
+  const escala = acotada ? Math.max(Math.abs(rMin), Math.abs(rMax)) : ordenados[ordenados.length >> 1];
 
   // ── Pasos por el polo (r=0) ──────────────────────────────────────────────
   // El análogo polar de las "raíces": dice si la curva toca el origen y dónde, que es
@@ -301,16 +333,26 @@ export function analizarPolar(exprR: string): AnalisisPolar | null {
   let demasiadosCeros = false;
   for (let i = 0; i < MUESTRAS && !demasiadosCeros; i++) {
     const a = rs[i], b = rs[i + 1];
-    if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
-    if (a !== 0 && a * b >= 0) continue;
-    const raiz = a === 0 ? ths[i] : refinarCero(g, ths[i], ths[i + 1]);
+    if (!Number.isFinite(a) && !Number.isFinite(b)) continue;
+    let raiz: number | null = null;
+    if (a === 0) raiz = ths[i];
+    else if (!Number.isFinite(a) || !Number.isFinite(b)) {
+      const t = Number.isFinite(a) ? bordeDominio(g, ths[i], ths[i + 1]) : bordeDominio(g, ths[i + 1], ths[i]);
+      if (Math.abs(g(t)) <= 1e-6 * escala) raiz = t;
+    } else if (a * b < 0) raiz = refinarCero(g, ths[i], ths[i + 1]);
+    else if (i > 0 && Math.abs(a) <= Math.abs(rs[i - 1]) && Math.abs(a) <= Math.abs(b)) {
+      const bajo = refinarExtremo((t) => Math.abs(g(t)), ths[i - 1], ths[i + 1], false);
+      if (bajo.v <= 1e-12 * escala) raiz = bajo.t;
+    }
+    if (raiz === null) continue;
+    const suya = raiz;
     // Dedupe: el mismo ángulo puede llegar por dos vías (muestra exacta y cambio de
     // signo contiguo) y, si r se repite, por varios periodos.
     const repetido = cerosPolo.some(
-      (t) => Math.abs(t - raiz) < paso || (periodoR !== null &&
-        Math.abs(((raiz - t) % periodoR + periodoR) % periodoR) < paso)
+      (t) => Math.abs(t - suya) < paso || (periodoR !== null &&
+        Math.abs(suya - t - periodoR * Math.round((suya - t) / periodoR)) < paso)
     );
-    if (!repetido) cerosPolo.push(raiz);
+    if (!repetido) cerosPolo.push(suya);
     if (cerosPolo.length > MAX_ANGULOS_POLO) demasiadosCeros = true;
   }
   const angulosPolo: number[] | null = demasiadosCeros ? null : cerosPolo;
@@ -324,44 +366,46 @@ export function analizarPolar(exprR: string): AnalisisPolar | null {
     const th = (i + 0.5) * (periodoCurva / 16);
     const a = g(th), b = g(th + periodoCurva);
     if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
-    if (Math.abs(a - b) > TOL_REL * Math.max(1, escala)) periodicaEnDominio = false;
+    if (Math.abs(a - b) > TOL_REL * Math.max(escala, Math.abs(a), Math.abs(b))) periodicaEnDominio = false;
   }
 
-  // Cada simetría tiene DOS formas de comprobarse, porque el punto reflejado admite dos
-  // representaciones polares —(r,θ) y (−r,θ+π)—; basta que pase una. El polo es la
-  // excepción: su única prueba útil es r(θ+π)=r(θ), ya que la otra representación
-  // degenera en −r(θ)=r(θ), cierta solo donde r se anula.
-  const sim = (reflejar: (t: number) => number, signo: 1 | -1): boolean =>
-    simetriaValida(g, periodoCurva, periodicaEnDominio, reflejar, signo, escala);
+  // El punto reflejado admite varias representaciones polares, (r,θ+2kπ) y (−r,θ+(2k+1)π), y
+  // basta que pase una. En una curva que tarda varias vueltas en cerrarse, como cos(θ/2),
+  // hay que mirarlas todas.
+  const vueltas = Math.max(1, Math.round(periodoCurva / DOS_PI));
+  const sim = (reflejar: (t: number) => number): boolean => {
+    for (let k = 0; k < 2 * vueltas; k++)
+      if (simetriaValida(g, periodoCurva, periodicaEnDominio, (t) => reflejar(t) + k * Math.PI, k % 2 ? -1 : 1, escala)) return true;
+    return false;
+  };
 
   const simetrias: SimetriaPolar[] = [];
-  if (sim((t) => t + Math.PI, 1)) simetrias.push("polo");
-  if (sim((t) => -t, 1) || sim((t) => Math.PI - t, -1)) simetrias.push("ejePolar");
-  if (sim((t) => Math.PI - t, 1) || sim((t) => -t, -1)) simetrias.push("vertical");
+  if (sim((t) => t + Math.PI)) simetrias.push("polo");
+  if (sim((t) => -t)) simetrias.push("ejePolar");
+  if (sim((t) => Math.PI - t)) simetrias.push("vertical");
 
   // ── Área barrida: ½∫r²dθ por Simpson sobre el intervalo trazado ──────────
   let areaBarrida: number | null = null;
-  if (finitas === MUESTRAS + 1) {
+  if (acotada && finitas === MUESTRAS + 1) {
     let suma = rs[0] * rs[0] + rs[MUESTRAS] * rs[MUESTRAS];
     for (let i = 1; i < MUESTRAS; i++) suma += (i % 2 === 1 ? 4 : 2) * rs[i] * rs[i];
     const integral = (suma * paso) / 3;
     if (Number.isFinite(integral)) areaBarrida = integral / 2;
   }
 
-  // Orden rotacional: solo si 2π/P es un entero ≥2 (es lo que se puede enunciar como
-  // "la figura se repite n veces al dar la vuelta").
+  // Orden rotacional: el mayor giro que deja la figura igual. No basta con 2π/periodo: sin(2θ) se
+  // repite cada π y su rosa de cuatro pétalos coincide consigo misma cada π/2, con el radio negativo.
   let ordenRotacional: number | null = null;
-  if (periodoR !== null && periodoR > 0) {
-    const n = DOS_PI / periodoR;
-    const redondeado = Math.round(n);
-    if (redondeado >= 2 && Math.abs(n - redondeado) < 1e-6) ordenRotacional = redondeado;
+  if (periodoR !== null && periodoR > 0 && Math.abs(rMax - rMin) > TOL_REL * escala) {
+    const tope = Math.min(MAX_ORDEN, Math.max(4, Math.ceil((4 * DOS_PI) / periodoR)));
+    for (let n = tope; n >= 2 && ordenRotacional === null; n--) if (sim((t) => t + DOS_PI / n)) ordenRotacional = n;
   }
 
   return {
     periodoR,
     ordenRotacional,
     simetrias,
-    rMin, rMax, thetaRMin, thetaRMax,
+    rMin: haciaMenos ? -Infinity : rMin, rMax: haciaMas ? Infinity : rMax, thetaRMin, thetaRMax,
     cambiaSigno: rMin < 0 && rMax > 0,
     angulosPolo,
     areaBarrida,

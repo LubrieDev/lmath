@@ -17,12 +17,11 @@
 // se aparta antes de que nadie intente leerla como tal (ver restriccionDominio.ts).
 //
 // ── Qué es una declaración, exactamente ───────────────────────────────────────────────────
-// `nombre = constante`, y nada más. El lado derecho tiene que evaluarse con ÁMBITO VACÍO
-// (`evaluarConstante`), lo cual decide dos cosas de una vez:
+// `nombre = constante`, donde la constante puede usar parámetros declarados MÁS ARRIBA:
 //
-//   · `B = 2A` NO es una declaración. Un parámetro que depende de otro pide un grafo de
-//     dependencias, y esa es la misma decisión que ya se tomó en _vector con `w = u+v`: se
-//     escribe, no se resuelve. Al no serlo, la línea sigue su camino de siempre.
+//   · `B = 2A` es un parámetro que depende de `A`: no tiene mando y sigue al de `A`. Al mirar solo
+//     hacia arriba no hay ciclos ni hace falta un grafo de dependencias. Si `A` no está declarado
+//     antes, la línea sigue su camino de siempre.
 //   · `y = 2` NO es una declaración: `y` es una COORDENADA, y esa línea es la recta horizontal
 //     de toda la vida. Igual `x`, y el `r`/`t`/`theta` de las polares y paramétricas.
 //
@@ -40,7 +39,8 @@
 import { normalizarEntrada } from "../../algebra/parser";
 import { evaluarConstante } from "../../algebra/evaluador";
 import { partirEnAtomos, insertarProductoImplicito } from "./productoImplicito";
-import { leerFormaDeclaracion } from "./formaDeclaracion";
+import { leerFormaDeclaracion, type FormaDeclaracion } from "./formaDeclaracion";
+import { separarRestriccion } from "./restriccionDominio";
 export { esDeclaracion } from "./formaDeclaracion";
 
 /** Un parámetro declarado, con lo que hace falta para pintarlo y para sustituirlo. */
@@ -57,6 +57,12 @@ export interface Parametro {
   readonly valor: number;
   /** Constante escrita; se conserva hasta que el usuario mueve el mando. */
   readonly expresion?: string;
+  /** Recorrido escrito tras el valor: `A = 1 {0 \leq A \leq 5}`. */
+  readonly rango?: readonly [number, number];
+  /** De qué parámetros con mando sale su valor, si no es una constante: `expresion` los nombra. */
+  readonly depende?: readonly Parametro[];
+  /** Solo toma valores enteros (el tope de una suma, el grado de un polinomio). */
+  readonly entero?: boolean;
 }
 
 export interface EntradaParametrizada {
@@ -66,19 +72,49 @@ export interface EntradaParametrizada {
   readonly source: string;
 }
 
+/** Separa el recorrido escrito al final de una declaración, con su texto para poder conservarlo. */
+export function partirRango(linea: string): { declaracion: string; rango: ReturnType<typeof separarRestriccion>["restriccion"] } {
+  if (!linea.includes("{")) return { declaracion: linea, rango: null };
+  const { expr, restriccion } = separarRestriccion(linea);
+  return { declaracion: expr, rango: restriccion };
+}
+
+/** El valor de un parámetro, escrito para ponerlo en su sitio, con los mandos donde estén. */
+function escrituraDe(p: Parametro, valores?: ReadonlyMap<string, number>): string {
+  if (p.depende) return `(${sustituirParametros(p.expresion!, p.depende, valores)})`;
+  const v = valores?.get(p.nombre) ?? p.valor;
+  return `(${v === p.valor && p.expresion ? p.expresion : v})`;
+}
+
 /**
- * Lee una línea como declaración de parámetro, o devuelve `null`.
+ * Lee una línea como declaración de parámetro, o devuelve `null`. `previos` son los declarados más
+ * arriba.
  *
  * El `[^=]` del lado derecho no es cosmética: descarta de entrada cualquier línea con un segundo
  * `=` (`x = y = 2`), que no es una declaración de nada.
  */
-function leerDeclaracion(linea: string, coordenadas: ReadonlySet<string> | undefined): Parametro | null {
-  const forma = leerFormaDeclaracion(linea, coordenadas);
-  if (!forma) return null;
+export function leerDeclaracion(linea: string, coordenadas: ReadonlySet<string> | undefined, previos: readonly Parametro[] = []): Parametro | null {
+  const { declaracion, rango } = partirRango(linea);
+  const forma = leerFormaDeclaracion(declaracion, coordenadas);
+  if (!forma || (rango && (rango.variable !== forma.nombre || !(rango.max - rango.min > 0 && rango.max - rango.min < Infinity)))) return null;
   const valor = evaluarConstante(forma.derecha);
   return valor === null
-    ? null
-    : { nombre: forma.nombre, escrito: forma.escrito, valor, expresion: insertarProductoImplicito(normalizarEntrada(forma.derecha.trim())) };
+    ? rango ? null : leerDependiente(forma, previos.filter((p) => p.nombre !== forma.nombre))
+    : { nombre: forma.nombre, escrito: forma.escrito, valor, expresion: insertarProductoImplicito(normalizarEntrada(forma.derecha.trim())),
+        ...(rango ? { rango: [rango.min, rango.max] as const } : {}) };
+}
+
+function leerDependiente({ nombre, escrito, derecha }: FormaDeclaracion, previos: readonly Parametro[]): Parametro | null {
+  const usados = previos.filter((p) => sustituirParametros(derecha, [p]) !== derecha);
+  if (usados.length === 0) return null;
+  const valor = evaluarConstante(sustituirParametros(derecha, usados));
+  if (valor === null || !Number.isFinite(valor)) return null;
+  const conMando = usados.filter((p) => !p.depende), heredados = usados.flatMap((p) => p.depende ?? []);
+  return {
+    nombre, escrito, valor,
+    expresion: reemplazarParametros(derecha.trim(), usados.filter((p) => p.depende), (p) => `(${p.expresion})`),
+    depende: [...new Map([...heredados, ...conMando].map((p) => [p.nombre, p])).values()],
+  };
 }
 
 /**
@@ -94,7 +130,7 @@ export function separarParametros(source: string, coordenadas: ReadonlySet<strin
   const resto: string[] = [];
 
   for (const linea of lineas) {
-    const p = leerDeclaracion(linea, coordenadas);
+    const p = leerDeclaracion(linea, coordenadas, [...porNombre.values()]);
     if (p) porNombre.set(p.nombre, p);
     else resto.push(linea);
   }
@@ -113,10 +149,23 @@ export interface Recorrido {
   readonly decimales: number;
 }
 
+/** El recorrido escrito, con unas doscientas posiciones y un paso de una sola cifra. */
+function recorridoEscrito(min: number, max: number, entero: boolean): Recorrido {
+  const ideal = (max - min) / 200;
+  const potencia = Math.pow(10, Math.floor(Math.log10(ideal)));
+  const paso = entero ? 1 : ([5, 2, 1].find((k) => k * potencia <= ideal * (1 + 1e-9)) ?? 1) * potencia;
+  const decimales = Math.max(0, -Math.floor(Math.log10(paso) + 1e-9));
+  return { min, max, paso, pasoGrande: entero ? Math.max(1, Math.round((max - min) / 10)) : paso * 10, decimales: Math.min(decimales, 12) };
+}
+
+/** El recorrido del mando de `p`: el escrito, estirado hasta el valor declarado, o el automático. */
+export function recorridoDeParametro(p: Parametro): Recorrido {
+  if (p.rango) return recorridoEscrito(Math.min(p.rango[0], p.valor), Math.max(p.rango[1], p.valor), p.entero === true);
+  return p.entero ? recorridoEscrito(Math.min(0, p.valor), Math.max(20, 2 * p.valor), true) : recorridoDe(p.valor);
+}
+
 /**
- * El recorrido de un parámetro a partir de su valor declarado. **No hay sintaxis para
- * declararlo**, y eso es deliberado: el issue no la pidió, y una sintaxis de rango es una
- * decisión que conviene tomar viendo cómo se usa esto, no antes.
+ * El recorrido de un parámetro que no lo escribe, a partir de su valor declarado.
  *
  * `−10..10` por defecto, que es lo que hace Desmos y cubre casi todo lo que uno teclea. Si el
  * valor declarado se sale de ahí, el recorrido crece hasta contenerlo: un mando que arranca
@@ -187,10 +236,7 @@ export function sustituirParametros(
   parametros: readonly Parametro[],
   valores?: ReadonlyMap<string, number>,
 ): string {
-  return reemplazarParametros(expr, parametros, (p) => {
-    const v = valores?.get(p.nombre) ?? p.valor;
-    return `(${v === p.valor && p.expresion ? p.expresion : v})`;
-  });
+  return reemplazarParametros(expr, parametros, (p) => escrituraDe(p, valores));
 }
 
 /** Nombres temporales para transformar el panel sin partir parámetros compuestos. */
@@ -247,6 +293,10 @@ function reemplazarParametros(
     return `${prefijo}${literales.push(literal) - 1}\uE001`;
   };
   const restaurar = (s: string) => s.replace(new RegExp(`${prefijo}(\\d+)\uE001`, "g"), (_, i: string) => literales[Number(i)]);
+
+  // En `\begin{cases}` y en el texto de sus condiciones hay letras que no son variables.
+  if (/\\begin\{(?:[dr]?cases|array)\}/.test(expr))
+    expr = expr.replace(/\\(?:begin|end|text(?:rm|it|normal)?|mathrm|mbox)\s*\{[^{}]*\}(?:\{[lcr| ]+\})?/g, (t) => `${prefijo}${literales.push(t) - 1}\uE001`);
 
   // 1. Los comandos, de más largo a más corto para que `\pi` no entre dentro de `\pixel`.
   const comandos = parametros

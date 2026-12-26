@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Isolate a variable</title>
+  <path d="M4,12.3L9.4,19.5 M9.4,12.3L4,19.5"/>
+  <path d="M12.3,14.1H16.3 M12.3,17.7H16.3"/>
+  <path d="M6.7,8.6C8,2.4 21.7,1.6 21.7,18.5 M19.2,16L21.7,18.5L24.2,16"/>
+</svg>

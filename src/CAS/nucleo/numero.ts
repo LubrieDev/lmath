@@ -86,7 +86,6 @@ export function numAlgebraico(valor: Algebraico): Numero {
 
 export const CERO_N = numRacional(CERO);
 export const UNO_N = numRacional(UNO);
-export const MENOS_UNO_N = numRacional(rac(-1n));
 
 /**
  * Un decimal ESCRITO, como número de la torre. `"0.1"` → 1/10 exacto, `"1.25"` → 5/4.

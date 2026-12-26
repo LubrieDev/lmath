@@ -2,7 +2,7 @@
 
 [Documentation index](../README.md) · [Source map](../SOURCE-MAP.md) · [Glossary](../GLOSSARY.md)
 
-This guide follows the active 2.1.0 code. Use it to choose a breakpoint or decide
+This guide follows the active 3.0.0 code. Use it to choose a breakpoint or decide
 which layer owns a change. The [technical reference](../TECHNICAL-REFERENCE.md)
 describes the algorithms and their budgets.
 
@@ -96,14 +96,24 @@ Use the [algebra](../modules/algebra.md), [engine](../modules/engine.md) and
 | Block | Mathematics passed to the canvas | Panel/analysis path |
 |---|---|---|
 | `_system` | One scene object per written equation; `±` branches of an equation share identity and color | Solution panel calls `resolverBloque` on equations. With more than two equations it lists pairwise crossings, not a common solution of all equations |
-| `_derivate` | Derivative of the first extracted function in `x` | Substitute parameters, extract and classify the original function, then differentiate. Operator/result/both views share the result |
+| `_derivate` | Derivative of the first extracted function in `x` | Substitute parameters, extract and classify the original function, then differentiate. The operator is written at once; the typeset derivative arrives from the `derivada-panel` CAS-host job, and the result and combined views are disabled until it does |
 | `_integral` | Integrand, with separately evaluated shading limits | Substitute parameters before `extraerIntegral`; compute signed area and attempt a primitive. Declarations after the differential remain declarations |
-| `_trig` | Analytically drawn unit circle and angle segments | `parsearBloqueTrig`, angle model, exact-value table and controls; no curve scene, provider or tracer |
+| `_limit`, `_sum`, `_taylor` | Curves plus marks (points, stems, asymptotes) prepared by `describirCalculo` | The same `Calculo` supplies operator, result and information lines |
+| `_graph3d` | Meshes, lines and points built by `src/espacio/` in the 3D worker (`src/host/espacio/`); no 2D scene, camera or tracer | `info/espacio.ts` and the steps sheet, both from the `espacio-panel` CAS-host job (`src/espacio/examen/`) |
+| `_geo` | Labeled plane figure built by `src/geometria/`; shares the camera, but no curve scene or tracer | `info/geo.ts` over the same `Figura` |
+| `_complex` | Arrows, roots and guides built by `src/complejos/`; shares the camera, but no curve scene or tracer | `info/complejo.ts` over the same `BloqueComplejo` |
+| `_matrix` | Transformed grid, vectors and lines built by `src/matrices/`, or a DOM board with the steps; shares the camera, but no curve scene or tracer | `info/matriz.ts` over the same `BloqueMatrices` |
+| `_sequence` | Terms, partial sums, limit band and cobweb diagram built by `src/sucesiones/`, or the same DOM board with the steps; shares the camera, but no curve scene or tracer | `info/sucesion.ts` over the same `BloqueSucesiones` |
+| `_algebra` | Rows of typeset results; the graph of a row is a whole `_graph` or `_system` block over a text in memory (`host/ui/bloqueEnMemoria.ts`) | `cuaderno-panel` CAS-host job, one per row, over `src/cuaderno/` and `src/expresiones/` |
+| `_ode` | Slope field, solution curves, phase plane and method points built by `src/diferenciales/escena.ts`, or the DOM board with the steps; shares the camera, but no curve scene or tracer | `info/edo.ts` over the result of the `edo` CAS-host job (`src/diferenciales/hallar.ts`) |
+| `_algorithm` | Rows, a virtualized sheet, a step player and SVG charts (`host/blocks/algoritmo.ts`); no scene | `algoritmo` CAS-host job over `src/algoritmo/` |
+| `_tensor` | Rows of typeset components (`host/blocks/tensor.ts`); no scene | `tensor` CAS-host job over `src/tensores/` |
+| `_trig` | Analytically drawn unit circle and angle segments, with typeset labels over it | `parsearBloqueTrig`, angle model, exact-value table and `panelTrig`; no curve scene, provider or tracer |
 | `_vector` | Analytically drawn arrows and points | `parsearBloqueVector`, cards and pure deductions; shares camera/overlay, but no curve scene or tracer. Field declarations are typeset |
 
-Parameters are supported in all four curve blocks. Mathematical interval
+Parameters are supported in every curve block. Mathematical interval
 restrictions are supported in `_graph` and `_system`; view headers (limits, axis unit,
-lock) are supported in all four curve blocks. A trailing `[dashed, thick, red]` list on an
+lock) are supported in every curve block. A trailing `[dashed, thick, red]` list on an
 equation line is a line style: `separarEstilosLinea` removes it after parameter separation
 and the scene receives it per equation. See the [user examples](../../README.md#usage) for input syntax.
 

@@ -2,9 +2,9 @@
 // browser/pixel claim. Mathematical jobs and structured worker states retained.
 const {test,before}=require('node:test'),assert=require('node:assert/strict'),{build}=require('esbuild'),{runInNewContext}=require('node:vm');
 let code;
-before(async()=>{const b=await build({stdin:{contents:'export {montarBotonInfo} from "./src/host/info/botones";export {calcularCASHost} from "./src/host/cas/calcular";export {fijarIdioma} from "./src/i18n";',resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs',external:['obsidian'],plugins:[{name:'graph-information-double',setup(b){
+before(async()=>{const b=await build({stdin:{contents:'export {montarBotonInfo} from "./src/host/info/botones";export {calcularCASHost} from "./src/host/cas/calcular";export {fijarIdioma} from "./src/i18n";',resolveDir:process.cwd(),loader:'ts'},bundle:true,loader:{'.woff2':'dataurl'},write:false,platform:'node',format:'cjs',external:['obsidian'],plugins:[{name:'graph-information-double',setup(b){
  b.onLoad({filter:/[\\/]3d[\\/]/i},()=>{throw Error('Reserved working source refused');});
- b.onLoad({filter:/host[\\/]ui[\\/]controles\.ts$/},()=>({loader:'js',contents:'export const ponerTooltip=()=>{};export const montarIcono=()=>{};export const pintarLineaPanel=(_plugin,e,s)=>{e.texto=s;};'}));
+ b.onLoad({filter:/host[\\/]ui[\\/]controles\.ts$/},()=>({loader:'js',contents:'export const ponerTooltip=()=>{};export const montarIcono=()=>{};export const montarEtiquetaMath=()=>{};export const pintarLineaPanel=(_plugin,e,s)=>{e.texto=s;};'}));
  }}]});code=b.outputFiles[0].text;});
 class Element{
  constructor(){this.children=[];this.style={};this.listeners=new Map();}

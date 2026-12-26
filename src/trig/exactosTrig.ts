@@ -155,16 +155,6 @@ export function razonesExactas(rad: number): RazonesExactas | null {
 }
 
 /**
- * Coordenadas exactas de P = (cos θ, sin θ) en texto plano, para rotularlas junto al punto.
- * `null` si el ángulo no es notable: el lienzo se queda sin etiqueta antes que enseñar una
- * aproximación disfrazada de valor exacto.
- */
-export function puntoExactoTexto(rad: number): string | null {
-  const r = razonesExactas(rad);
-  return r ? `(${r.cos.txt}, ${r.sin.txt})` : null;
-}
-
-/**
  * El ángulo en radianes como múltiplo exacto de π, en LaTeX (`\frac{5\pi}{6}`, `-\frac{\pi}{4}`,
  * `2\pi`, `0`). Solo para notables; `null` en cualquier otro caso.
  */

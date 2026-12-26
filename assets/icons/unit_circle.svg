@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Unit circle</title>
+  <path d="M5.7,12A8.3,8.3 0 1,0 22.3,12A8.3,8.3 0 1,0 5.7,12Z"/>
+  <path d="M5.7,12H22.3 M14,12L20.8,7.24V12"/>
+</svg>

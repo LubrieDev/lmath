@@ -2,7 +2,7 @@
 
 import { opNodo, constNodo, funcNodo, simboloNodo, esNoNegativo, signoDe, SIG_POS, type Nodo } from "../formato";
 import {
-  NOMBRE_FUNCION_TEX, PAREN_DESNUDA, GRUPO_ANIDADO, OPCIONES_TEX, pelar,
+  NOMBRE_FUNCION_TEX, esCircular, numeroEnRadianes, PAREN_DESNUDA, GRUPO_ANIDADO, OPCIONES_TEX, pelar,
 } from "./nodoATex";
 import { radicalLegible } from "../potenciaRacional";
 
@@ -36,6 +36,7 @@ function nombreFuncionDesnuda(n: Nodo): string | undefined {
   }
   if (n.type === "FunctionNode" && n.args?.length === 1 && NOMBRE_FUNCION_TEX[n.fn?.name]) {
     const a = n.args[0];
+    if (esCircular(n.fn.name) && numeroEnRadianes(a)) return undefined;
     if (a.type === "SymbolNode" || a.type === "ConstantNode") return n.fn.name;
   }
   return undefined;

@@ -17,6 +17,11 @@ export interface OpcionesEscrituraExacta {
 }
 
 /** Serializador: no llama al normalizador, al buscador, a mathjs ni a proveedores. */
+const CIRCULARES: readonly string[] = ["sin", "cos", "tan", "cot", "sec", "csc"];
+/** Un número suelto se lee en grados: sin la unidad, `sin(2)` volvería como el seno de 2°. */
+const enRadianes = (funcion: string, [a]: readonly Expresion[]): boolean => CIRCULARES.includes(funcion)
+  && a.clase === "literal" && !(a.numero.clase === "racional" && a.numero.valor.n === 0n);
+
 export class EscritorExacto {
   constructor(private readonly opciones: OpcionesEscrituraExacta = {}) {}
   private nodos = 0;
@@ -141,7 +146,7 @@ export class EscritorExacto {
           else {
             const p = ficha.presentacionLatex;
             if (!p || !/^[A-Za-z][A-Za-z0-9]*$/.test(p.nombre) || p.nombre.length > 64) throw new ErrorPresentacion("no-soportado");
-            s = `${p.tipo === "comando" ? `\\${p.nombre}` : `\\operatorname{${p.nombre}}`}${grupo(ts.join(","))}`;
+            s = `${p.tipo === "comando" ? `\\${p.nombre}` : `\\operatorname{${p.nombre}}`}${grupo(ts.join(",") + (enRadianes(e.funcion, e.args) ? "\\,\\mathrm{rad}" : ""))}`;
           }
           break;
         }
@@ -165,7 +170,7 @@ export class EscritorExacto {
       }
       if (f.tipo === "intervalo") {
         const v = this.nombre(f.simbolo), a = f.inferior, b = f.superior;
-        return this.texto(`${v}\\in ${a?.cerrado ? "[" : "("}${a ? this.racional(a.valor) : "-\\infty"},${b ? this.racional(b.valor) : "\\infty"}${b?.cerrado ? "]" : ")"}`);
+        return this.texto(`${v}\\in ${a?.cerrado ? "[" : "("}${a ? this.racional(a.valor) : "-\\infty"},${b ? this.racional(b.valor) : "+\\infty"}${b?.cerrado ? "]" : ")"}`);
       }
       if (!["y", "o"].includes(f.tipo) || f.condiciones.length > LIMITES_PRESENTACION.nodos) throw new ErrorPresentacion("entrada-invalida");
       const fs = f.condiciones.map(h => grupo(this.formula(h, profundidad + 1)));

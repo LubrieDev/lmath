@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Series</title>
+  <path d="M4.5,4.3L7.15,4.3 M9.95,4.3L12.6,4.3 M15.4,4.3L18.05,4.3 M20.85,4.3L23.5,4.3"/>
+  <path fill="currentColor" d="M4.5,19A1,1 0 1,0 6.5,19A1,1 0 1,0 4.5,19Z M10,13A1,1 0 1,0 12,13A1,1 0 1,0 10,13Z M15.5,10A1,1 0 1,0 17.5,10A1,1 0 1,0 15.5,10Z M21,8.7A1,1 0 1,0 23,8.7A1,1 0 1,0 21,8.7Z"/>
+</svg>

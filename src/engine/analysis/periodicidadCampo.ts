@@ -26,16 +26,17 @@ const PI = Math.PI;
 /** De menor a mayor: el primero que valide es la celda más económica. */
 const CANDIDATOS: readonly number[] = [1, PI / 2, 2, PI, 4, 2 * PI, 4 * PI, 6 * PI];
 
-// Puntos de sondeo deterministas (secuencia áurea 2D) en un rango moderado: lejos
+// Puntos de sondeo deterministas (secuencia R2, con las potencias del número plástico) en un rango moderado: lejos
 // del origen los argumentos trig pierden precisión, y cerca de él abundan simetrías
 // accidentales (F par/impar) que un punto solo no desempata — treinta sí.
 const N_PUNTOS = 30;
 const RANGO = 8.7;
-const PHI = 0.6180339887498949;
+// Con φ y φ² no vale: φ² = 1 − φ, y todos los puntos caen en la recta x + y = 0, donde sin(x+y) siempre es 0.
+const PASO_U = 0.7548776662466927, PASO_V = 0.5698402909980532;
 function puntosSondeo(): Array<[number, number]> {
   const pts: Array<[number, number]> = [];
   for (let i = 1; i <= N_PUNTOS; i++) {
-    const u = (i * PHI) % 1, v = (i * PHI * PHI) % 1;
+    const u = (i * PASO_U) % 1, v = (i * PASO_V) % 1;
     pts.push([(u * 2 - 1) * RANGO, (v * 2 - 1) * RANGO]);
   }
   return pts;
@@ -72,9 +73,14 @@ export interface PeriodosCampo {
   readonly py: number | null;
 }
 
+/** Un campo que se repite con pasos sin relación entre sí no depende de esa variable: repetir una celda no
+ *  ahorra nada y, si ninguna muestra de la celda cruza la curva, la pierde entera. */
+const PASOS_LIBRES: readonly number[] = [Math.SQRT2, 0.7390851332, 5.436563657];
+
 /** Detecta el período de F por eje (el menor candidato que valide, o null). */
 export function detectarPeriodos(F: CampoEscalar): PeriodosCampo {
   const detectar = (eje: "x" | "y"): number | null => {
+    if (PASOS_LIBRES.every((P) => esPeriodo(F, eje, P))) return null;
     for (const P of CANDIDATOS) if (esPeriodo(F, eje, P)) return P;
     return null;
   };

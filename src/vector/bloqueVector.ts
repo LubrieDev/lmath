@@ -17,7 +17,7 @@ type Racional = racionales.Racional;
 //
 //   v = (3, 2)        · minúscula          → VECTOR   → se pinta `\vec{v}` y se dibuja desde el origen
 //   A = (1, 2)        · MAYÚSCULA          → PUNTO    → se pinta `A` y se dibuja como una marca
-//   F(x,y) = (-y, x)  · con argumentos     → CAMPO    → se pinta tal cual; no se dibuja (aún)
+//   F(x,y) = (-y, x)  · con argumentos     → CAMPO    → se pinta tal cual y se dibuja con una malla de flechas (`campo.ts`)
 //   AB                · dos puntos suyos   → el vector que va de A a B
 //   ∇f(x,y)           · cualquier otra cosa → se pinta y ya está
 //
@@ -334,7 +334,7 @@ function parExacto(par: Par): readonly [Racional, Racional] | undefined {
  *   • `AB` es la flecha que va de A a B, que es lo que ese símbolo significa.
  *
  * Un CAMPO no aparece: `F(x,y)=(-y,x)` no es un vector, es infinitos, y dibujar uno solo sería
- * mentir sobre lo escrito. (Pintar la malla entera es un bloque más grande, no una línea más.)
+ * mentir sobre lo escrito. Su malla y sus líneas de flujo las pinta `renderCampo.ts`.
  */
 export function dibujoDeBloque(bloque: BloqueVector): DibujoVector {
   const flechas: Flecha[] = [];

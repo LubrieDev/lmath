@@ -4,7 +4,7 @@
 //   • "(X(t), Y(t))"   (tupla con UNA coma de nivel 0)  → PARAMÉTRICA  p(t)
 //   • "r = expr(θ)"    (un lado normaliza a "r")        → POLAR        r=g(θ)
 //   • "y = expr"  o  "expr = y"  o  un solo lado sin "="  → EXPLÍCITA   y=f(x)
-//     (salvo que el lado suelto contenga `y` LIBRE → IMPLÍCITA expr=0)
+//     (salvo que el lado suelto, o el otro lado de la `y`, contenga `y` LIBRE → IMPLÍCITA)
 //   • cualquier otro "lhs = rhs"                          → IMPLÍCITA   F=(lhs)-(rhs)=0
 //
 // El orden importa: la PARAMÉTRICA se detecta ANTES del split por "=" (su tupla no lleva "="),
@@ -23,6 +23,8 @@ import {
 } from "../fields/parametrizacionMathjs";
 import { dominioPolar } from "./periodoPolar";
 import { funcionDelParametro, renombrarParametroAX } from "./componentesParametricas";
+import { esPorTrozos, leerTrozos } from "./trozos";
+import { funcionDeTrozos } from "../analysis/trozosCurva";
 import { separarRestriccion, dentro, type RestriccionDominio } from "./restriccionDominio";
 import type { CampoEscalar, FuncionReal, Parametrizacion } from "../contracts/oraculos";
 import type { ObjetoExplicito, ObjetoMatematico } from "../contracts";
@@ -36,6 +38,10 @@ const DOMINIO_DEFECTO: readonly [number, number] = [0, 2 * Math.PI];
 const norm = (s: string): string => insertarProductoImplicito(normalizarEntrada(s));
 
 export function construirObjeto(source: string, id: string): ObjetoMatematico {
+  if (esPorTrozos(source)) {
+    const F = leerTrozos(source);
+    return { id, tipo: "explicita", fuente: source, variables: ["x"], f: "ilegible" in F ? { eval: () => NaN } : funcionDeTrozos(F) };
+  }
   // La restricción de dominio se separa ANTES de clasificar: `{0 ≤ x ≤ 2π}` es una llave más
   // para todo lo que hay debajo (el `=` de la clasificación, el producto implícito, mathjs), y
   // dejarla puesta rompería la expresión entera. El `fuente` del objeto conserva el source
@@ -68,8 +74,8 @@ export function construirObjeto(source: string, id: string): ObjetoMatematico {
   if (partes.length === 2) {
     const lhs = norm(partes[0].trim());
     const rhs = norm(partes[1].trim());
-    if (lhs === "y") return explicita(id, source, rhs, restriccion);
-    if (rhs === "y") return explicita(id, source, lhs, restriccion);
+    if (lhs === "y" && !contieneYLibre(rhs)) return explicita(id, source, rhs, restriccion);
+    if (rhs === "y" && !contieneYLibre(lhs)) return explicita(id, source, lhs, restriccion);
     // 2) Polar: r = g(θ)  (o  g(θ) = r). El ángulo es `theta` (también \theta y θ).
     if (lhs === "r") return polar(id, source, partes[1], restriccion);
     if (rhs === "r") return polar(id, source, partes[0], restriccion);
@@ -147,7 +153,7 @@ function restringirFuncion(f: FuncionReal, r: RestriccionDominio): FuncionReal {
     limites.push(r.min + (r.max-r.min)/2);
   const puntosDeInteres = [...new Set([...f.puntosDeInteres ?? [], ...limites])]
     .filter(x => Number.isFinite(x) && dentro(r, x));
-  return { puntosDeInteres, eval: (x: number): number => (dentro(r, x) ? f.eval(x) : NaN) };
+  return { puntosDeInteres, denominadores: f.denominadores, eval: (x: number): number => (dentro(r, x) ? f.eval(x) : NaN) };
 }
 
 /**
@@ -186,7 +192,7 @@ function dominioRestringido(
 
 /** El intervalo vacío con el que se recorta lo que nombra una variable ajena (ver arriba). */
 const VACIA: RestriccionDominio = {
-  variable: "", min: NaN, max: NaN, texto: "", piezas: [], signos: [],
+  variable: "", min: NaN, max: NaN, texto: "", piezas: [], signos: [], estrictas: [],
 };
 
 /**
@@ -210,6 +216,7 @@ function explicita(
   const f = crearFuncionReal(expr);
   return {
     id, tipo: "explicita", fuente: source, variables: ["x"], ...avisoDe(r, nombres),
+    expresion: expr,
     f: r === null ? f : restringirFuncion(f, suVariable(r, nombres) ? r : VACIA),
   };
 }
@@ -253,9 +260,7 @@ function parametrica(
   };
 }
 
-/** θ (Unicode) → theta; `\theta` lo resuelve normalizarEntrada (quita el backslash). */
-const normPolar = (ladoExpr: string): string =>
-  norm(ladoExpr.trim().replace(/θ/g, "theta"));
+const normPolar = (ladoExpr: string): string => norm(ladoExpr.trim());
 
 /**
  * La expresión r(θ) YA normalizada de un bloque polar, o `null` si `source` no lo es.

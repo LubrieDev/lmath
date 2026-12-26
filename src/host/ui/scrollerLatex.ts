@@ -8,10 +8,11 @@ import {
 
 import {
   PAD_SUP_PANEL, PAD_LADO_PANEL, HUECO_TARJETAS,
-  ALTO_TARJETA, ALTO_TARJETA_MAX, aplicarCajaPanel,
+  ALTO_TARJETA, ALTO_TARJETA_MAX, pieDelBoton, aplicarCajaPanel,
   type Reparto,
 } from "./reparto";
 import type { PluginConAjustes } from "../ajustes";
+import { conLimitesDebajo } from "./limitesDebajo";
 
 // Estilo de una tarjeta de fórmula: "enmarcado" (caja redondeada, la que usa el panel: una
 // expresión = una tarjeta) o "plano" (sin recuadro, llena el hueco).
@@ -54,19 +55,22 @@ export function crearScrollerLatex(
 
   // KaTeX puede dejar 1–2px de desbordamiento sub-pixel aunque la fórmula quepa.
   const TOLERANCIA_SCROLL = 3;
+  /** Por debajo, unos 14 px, la fórmula deja de leerse bien y es mejor desplazarla. */
+  const ESCALA_MINIMA = 0.58;
 
   // En el panel flotante la tarjeta llena la columna (el panel es sitio dedicado a la fórmula);
   // en columnas, el alto de ranura mantiene la misma presentación entre bloques. Llenar reutiliza
   // el reparto de «ambas» (`flex:1 1 0`), y al ser una función, girar el teléfono lo resuelve el
   // siguiente refresco sin reconstruir tarjetas.
   let formulasVisibles = 1;
-  const tarjetasLlenan = () => formulasVisibles > 1 || reparto.estrecho;
+  const tarjetasLlenan = () => formulasVisibles > 1 || reparto.estrecho || reparto.ficha === true;
   // Cuando las tarjetas llenan, la zona reserva arriba la barra de toggle; con una sola en
   // columnas, el alto de ranura ya la mantiene lejos.
   const aplicarGeometriaZona = () => {
     const llenan = tarjetasLlenan();
+    const pie = reparto.estrecho && !reparto.ficha ? PAD_LADO_PANEL : pieDelBoton(reparto.ladoChip);
     zona.style.padding = llenan
-      ? `${PAD_SUP_PANEL}px ${PAD_LADO_PANEL}px ${PAD_LADO_PANEL}px ${PAD_LADO_PANEL}px`
+      ? `${reparto.sinBarra ? PAD_LADO_PANEL : PAD_SUP_PANEL}px ${PAD_LADO_PANEL}px ${pie}px ${PAD_LADO_PANEL}px`
       : `${PAD_LADO_PANEL}px`;
     zona.style.gap = `${HUECO_TARJETAS}px`;
     zona.style.justifyContent = llenan ? "flex-start" : "center";
@@ -110,7 +114,7 @@ export function crearScrollerLatex(
     // `safe center` también en vertical: si desborda a lo alto, el inicio queda alcanzable.
     area.style.cssText =
       "width:100%; height:100%; box-sizing:border-box; " +
-      `padding:${enmarcado ? "8px 24px" : "24px"}; ` +
+      `padding:${enmarcado ? (compartirAlto ? "1px 16px" : "8px 16px") : "24px"}; ` +
       "display:flex; align-items:safe center; justify-content:safe center; " +
       "overflow-x:hidden; overflow-y:hidden;";
     // `--lmath-scrollbar` es la `scrollbar-color` completa (barra y carril), por tema.
@@ -147,6 +151,21 @@ export function crearScrollerLatex(
 
     // La tarjeta única se queda en `ALTO_TARJETA` mientras la fórmula cabe y solo crece cuando el
     // contenido lo supera; si ni el techo alcanza, gana scroll vertical. Las del par no crecen.
+    const alturaNecesaria = () => ((area.firstElementChild as HTMLElement | null)?.scrollHeight ?? 0) + (enmarcado ? 16 : 48) + 2;
+    // Antes que una barra, una letra menor. Varias pasadas: el relleno del área no encoge con ella.
+    const ajustarLetra = () => {
+      area.setCssStyles({ fontSize: "" });
+      let escala = 1;
+      for (let pasada = 0; pasada < 4 && escala > ESCALA_MINIMA; pasada++) {
+        const libre = llenar() ? area.clientHeight : ALTO_TARJETA_MAX, necesario = alturaNecesaria();
+        const aLoAncho = area.scrollWidth - area.clientWidth > TOLERANCIA_SCROLL ? area.clientWidth / area.scrollWidth : 1;
+        const aLoAlto = libre > 0 && necesario - libre > TOLERANCIA_SCROLL ? libre / necesario : 1;
+        const cabe = Math.min(aLoAncho, aLoAlto);
+        if (cabe >= 1) break;
+        escala = Math.max(ESCALA_MINIMA, escala * cabe);
+        area.setCssStyles({ fontSize: `calc(var(--lmath-texto-formula) * ${escala.toFixed(3)})` });
+      }
+    };
     const ajustarAlto = () => {
       if (llenar()) {
         // El alto lo pone el flex. Se borra el alto en línea de la otra rama, o al girar a
@@ -158,9 +177,7 @@ export function crearScrollerLatex(
         // `clientHeight`, así que fijar el alto del marco realimentaba la medición y la tarjeta
         // se atascaba en el techo. El hijo no se estira (`safe center`), así que su medida es
         // estable y el crecimiento, reversible.
-        const hijo = area.firstElementChild as HTMLElement | null;
-        const padV = enmarcado ? 16 : 48;          // padding vertical del área (8+8 / 24+24)
-        const necesario = (hijo?.scrollHeight ?? 0) + padV + 2;   // + padding y bordes del marco
+        const necesario = alturaNecesaria();
         const alto = necesario > ALTO_TARJETA + TOLERANCIA_SCROLL
           ? Math.min(ALTO_TARJETA_MAX, necesario)   // supera el mínimo → altura dinámica
           : ALTO_TARJETA;                           // cabe → se queda en el mínimo
@@ -171,7 +188,7 @@ export function crearScrollerLatex(
     };
     // Refresco completo para el render inicial y los cambios de tamaño; el scroll solo actualiza
     // los fades (el tamaño no cambia).
-    const refrescar = () => { ajustarAlto(); actualizarFade(); };
+    const refrescar = () => { ajustarLetra(); ajustarAlto(); actualizarFade(); };
 
     // La rueda recorre el ancho siempre que la fórmula desborde en X, aunque también sea alta.
     // Sin desbordamiento horizontal se conserva el scroll vertical nativo.
@@ -257,7 +274,7 @@ export function crearScrollerLatex(
         areas.push(a);
         disposers.push(a.soltar);
         await MarkdownRenderer.render(
-          plugin.app, "$$" + formula + "$$", a.area, ctx.sourcePath, limpieza
+          plugin.app, "$$" + conLimitesDebajo(formula) + "$$", a.area, ctx.sourcePath, limpieza
         );
         if (actual !== version) return;
         a.area.scrollLeft = 0;

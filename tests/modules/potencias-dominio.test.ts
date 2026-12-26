@@ -27,7 +27,7 @@ describe("Potencias racionales y bases reales", () => {
       const ecuaciones = dividirEcuaciones(source);
       assert(ecuaciones.length === 1 && ecuaciones[0] === "x^2", source);
       for (const despejarAuto of [false,true]) {
-        const panel = baseAutomatica(ecuaciones, {despejarAuto, unidadEjes:"numbers", puntosNotables:false, encuadreAuto:false, unidadAngulo:"degrees", imanTrig:true, idioma:"en", fuente:"lora", fuentePersonalizada:"", bloquearLimites:true});
+        const panel = baseAutomatica(ecuaciones, {despejarAuto, unidadEjes:"numbers", puntosNotables:false, encuadreAuto:false, unidadAngulo:"degrees", imanTrig:true, idioma:"en", fuente:"fluvent", fuentePersonalizada:"", bienvenidaVista:true, novedadesVistas:"", bloquearLimites:true});
         aprox(compilarFuncion(preparar(panel[0]), "x")(3) as number, 9, 1e-12, source);
       }
     }

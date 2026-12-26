@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Simplify</title>
+  <path d="M5.5,5L17.5,9 M5.5,12H17.5 M5.5,19L17.5,15"/>
+  <path fill="currentColor" d="M4.5,5A1,1 0 1,0 6.5,5A1,1 0 1,0 4.5,5Z M4.5,12A1,1 0 1,0 6.5,12A1,1 0 1,0 4.5,12Z M4.5,19A1,1 0 1,0 6.5,19A1,1 0 1,0 4.5,19Z"/>
+  <path d="M18.7,7.5H22.3Q23.5,7.5 23.5,8.7V15.3Q23.5,16.5 22.3,16.5H18.7Q17.5,16.5 17.5,15.3V8.7Q17.5,7.5 18.7,7.5Z"/>
+</svg>

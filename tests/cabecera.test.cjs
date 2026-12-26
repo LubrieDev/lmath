@@ -45,15 +45,15 @@ test('no duplica los bloques normales ni procesa lenguajes ajenos', async () => 
   assert.ok(codes.every(c => !c.sustituto));
 });
 
-test('los cuatro bloques con plano aceptan encabezado y llegan a su propio motor', async () => {
-  const codes = ['graph', 'system', 'derivate', 'integral']
+test('los bloques con plano aceptan encabezado y llegan a su propio motor', async () => {
+  const codes = ['graph', 'system', 'derivate', 'integral', 'limit', 'sum', 'taylor']
     .map(m => codigoBloque(`language-_${m}(-4,4:3,-2)`, 'y=x\n'));
   const modos = [];
   await procesarCabecerasGraph({ querySelectorAll: () => codes }, { getSectionInfo: () => null }, async (modo, _s, el) => {
     modos.push(modo);
     assert.equal(el.className, `block-language-_${modo}`);
   });
-  assert.deepEqual(modos, ['graph', 'system', 'derivate', 'integral']);
+  assert.deepEqual(modos, ['graph', 'system', 'derivate', 'integral', 'limit', 'sum', 'taylor']);
 });
 
 test('con espacios en el encabezado usa la sección completa, no el lenguaje truncado', async () => {

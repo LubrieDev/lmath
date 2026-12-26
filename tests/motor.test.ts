@@ -4,6 +4,13 @@ import "./modules/plazo-seguridad.test";
 import "./modules/simplify-acotado.test";
 import "./modules/reescritura-bloque.test";
 import "./modules/tangente-exponencial.test";
+import "./modules/iconos.test";
+import "./modules/espacio.test";
+import "./modules/espacioFiguras.test";
+import "./modules/espacioCortes.test";
+import "./modules/espacioCalculo.test";
+import "./modules/espacioArrastre.test";
+import "./modules/herramientas.test";
 // ─────────────────────────────────────────────
 // tests · Suite del motor gráfico general (índice)
 // ─────────────────────────────────────────────
@@ -45,6 +52,7 @@ import "./modules/colas-elementales.test";
 import "./modules/trig.test";           // obs-trig: parser del bloque y modelo del ángulo
 import "./modules/vector.test";         // obs-vector: parser del bloque, tipografía y dibujo
 import "./modules/restriccion.test";    // restricción de dominio: `expr {a ≤ x ≤ b}`
+import "./modules/trozos.test";
 import "./modules/parametros.test";     // parámetros declarados: `A = 1` + `f(x) = A\sin x`
 import "./modules/crosshair.test";      // la y del crosshair: evaluada en explícitas, rama en el resto
 import "./modules/carril-readout.test"; // carril/huecos: el readout evalúa f, no lee la geometría
@@ -58,7 +66,13 @@ import "./modules/sintaxis-despeje-bordes.test";
 import "./modules/dominio-derivada.test"; // restricciones de derivadas y cambios de parámetros
 import "./modules/paneles-info.test";   // cuadros ⓘ: prosa fuera, matemática entre `$…$`
 import "./modules/i18n.test";           // catálogos, interpolación y diagnósticos localizados
-import "./modules/compactacion.test";   // signos, fracciones anidadas y sumas trigonométricas
+import "./modules/compactacion.test";
+import "./modules/matrices.test";
+import "./modules/matrices-estudio.test";
+import "./modules/vector-campos.test";
+import "./modules/sucesiones.test";
+import "./modules/desarrollo.test";
+import "./modules/complejos.test";   // signos, fracciones anidadas y sumas trigonométricas
 import "./modules/pulido-presentacion.test"; // delimitadores, recíprocos y dominio de la fórmula publicada
 import "./modules/release-math.test"; // weighted harmonics, phases and independent domain samples
 import "./modules/latex-split-input.test"; // visual wrapping with copy/paste semantics
@@ -133,12 +147,14 @@ import "./modules/texto-exacto.test";
 import "./modules/matrices-exactas.test";
 import "./modules/groebner-exacto.test";
 import "./modules/sistema-polinomico.test";
+import "./modules/sistema-raices-irracionales.test";
 import "./modules/radical-ideal.test";
 import "./modules/ceros-polinomicos.test";
 import "./modules/relacion-racional.test";
 import "./modules/multivariable-calculo.test";
 import "./modules/discretas-exactas.test";
 import "./modules/edo-lineal.test";
+import "./modules/contorno.test";
 import "./modules/campo-parametros.test";
 import "./modules/lineal-campo-espectro.test";
 import "./modules/sistema-parametrico.test";
@@ -153,4 +169,43 @@ import "./modules/vector-proyecciones.test";
 import "./modules/vector-bases.test";
 import "./modules/resumen-raices.test";
 import "./modules/edicion-fuente.test";
+import "./modules/bloques-calculo.test";
+import "./modules/preguntas-curva.test";
+import "./modules/geometria.test";
+import "./modules/geometriaArrastre.test";
+import "./modules/geometriaCirculo.test";
+import "./modules/geometriaTransformaciones.test";
+import "./modules/geometriaSemejanza.test";
+import "./modules/geometriaAngulos.test";
+import "./modules/ajusteDatos.test";
+import "./modules/conica.test";
+import "./modules/desigualdad.test";
+import "./modules/desigualdadesPlano.test";
+
+import "./modules/exportar.test";
+import "./modules/plano-lejano.test";
+import "./modules/puntos-de-curva.test";
+import "./modules/formas-exactas.test";
+import "./modules/presentar.test";
+import "./modules/robustez-entrada.test";
+import "./modules/radianes.test";
+import "./modules/despeje-constantes.test";
+import "./modules/curvas-plot.test";
+import "./modules/polares-plano.test";
+import "./modules/bateria-curvas.test";
+import "./modules/factorizar-varias-letras.test";
+import "./modules/lectura-argumentos.test";
+import "./modules/simplificar.test";
+import "./modules/ceros-exactos.test";
+import "./modules/factorizar-exacto.test";
+import "./modules/transformar.test";
+import "./modules/identidad.test";
+import "./modules/ecuaciones.test";
+import "./modules/ecuaciones-tramos.test";
+import "./modules/zonas-y-paneles.test";
+import "./modules/cuaderno.test";
+import "./modules/calculadora.test";
+import "./modules/diferenciales.test";
+import "./modules/algoritmo.test";
+import "./modules/tensores.test";
 resumen();

@@ -15,6 +15,10 @@ import { factores, strFactorSeguro, opNodo, type Nodo } from "./nodo";
 // factor siguiente, además se mueve el factor con logaritmo al FINAL de su producto
 // (`\ln 3 · 3^x` → `3^x · \ln 3`, que sí renderiza bien). La usan `derivar` e `integrar`.
 
+// Con un error relativo de 1e-9, cerca de 1e9 casi cualquier decimal cae junto a un entero, y
+// `8.24630718777792` se publicaba como `log₁₀ 176322278`. El tope absoluto deja el azar en 2 por millón.
+const caeEnEntero = (q: number, k: number): boolean => Math.abs(q - k) <= Math.min(1e-12 * k, 1e-6);
+
 /** Forma simbólica (string mathjs) de un decimal que es una constante irracional conocida,
  *  o null. Reconoce `\ln k` y su recíproco `1/\ln k` (coeficiente típico de `∫a^x`), `π`, `e`
  *  y `√k`, con su signo. Tolerancia estrecha: solo el decimal EXACTO de la constante casa. */
@@ -54,22 +58,22 @@ function formaSimbolica(v: number): string | null {
   for (const base of [10, 2]) {
     const p = Math.pow(base, Math.abs(v));
     const k = Math.round(p);
-    if (k >= 2 && k <= 1e9 && Math.abs(p - k) <= 1e-9 * k && !Number.isInteger(Math.log(k) / Math.log(base)))
+    if (k >= 2 && k <= 1e9 && caeEnEntero(p, k) && !Number.isInteger(Math.log(k) / Math.log(base)))
       return signo(`log(${k}, ${base})`);
   }
   return null;
 }
 
 /** Entero `k` del que `v` es la raíz `indice`-ésima, o null. Sustituye a la tabla de raíces
- *  que había antes: cubre TODO k en vez de los cuarenta primeros. La tolerancia es la misma
- *  de siempre (1e-9 relativo), así que un decimal cualquiera no cae aquí por azar: `0.5637`
+ *  que había antes: cubre TODO k en vez de los cuarenta primeros. La tolerancia es
+ *  la de `caeEnEntero`, así que un decimal cualquiera no cae aquí por azar: `0.5637`
  *  al cuadrado es `0.3178`, que no se parece a ningún entero. */
 function radicandoEntero(v: number, indice: number): number | null {
   if (!Number.isFinite(v) || v <= 0) return null;
   const q = Math.pow(v, indice);
   const k = Math.round(q);
   if (k < 2 || k > 1e9) return null;
-  if (Math.abs(q - k) > 1e-9 * k) return null;
+  if (!caeEnEntero(q, k)) return null;
   // Raíz EXACTA (`√4`, `∛8`): es un entero, no una constante irracional; no es asunto nuestro.
   const r = Math.round(Math.pow(k, 1 / indice));
   return Math.pow(r, indice) === k ? null : k;

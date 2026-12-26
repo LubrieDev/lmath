@@ -25,6 +25,7 @@
 // → grafo, panel y trazador coherentes). Ver componentesParametricas.ts.
 
 import { fusionarComponentes } from "./componentesParametricas";
+import { reemplazarTrozos } from "./trozos";
 
 // Letras sueltas que NO son etiqueta de función sino variable de coordenada (x/y) o
 // constante de mathjs (e = Euler, i = imaginaria): `f(x)=…` es una definición, pero
@@ -82,7 +83,9 @@ function unirLineasEnGrupos(source: string): string {
 }
 
 export function dividirEcuaciones(source: string): string[] {
-  let s = source.trim();
+  // Una función a trozos es una sola ecuación aunque lleve sus propios `\\` y `&`.
+  const trozos: string[] = [];
+  let s = reemplazarTrozos(source, (canonica) => `\uE100${trozos.push(canonica) - 1}\uE101`).trim();
   // A split environment continues ONE equation. Preserve copy/paste from a
   // wrapped formula instead of turning each visual row into a separate curve.
   s = s.replace(/\\begin\{split\}([\s\S]*?)\\end\{split\}/g, (_, body: string) =>
@@ -113,5 +116,5 @@ export function dividirEcuaciones(source: string): string[] {
     .map(desenvolverDefinicionPolar);
 
   // `x(t)=X` + `y(t)=Y` (dos líneas) → `(X, Y)`: UNA paramétrica, no dos ecuaciones sueltas.
-  return fusionarComponentes(lineas);
+  return fusionarComponentes(lineas).map((l) => l.replace(/\uE100(\d+)\uE101/g, (_, i: string) => trozos[Number(i)]));
 }

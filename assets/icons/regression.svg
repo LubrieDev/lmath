@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Regression line</title>
+  <path d="M4.5,19.5L23.5,4.5"/>
+  <path fill="currentColor" d="M5.5,12.7A1,1 0 1,0 7.5,12.7A1,1 0 1,0 5.5,12.7Z M11.8,7.8A1,1 0 1,0 13.8,7.8A1,1 0 1,0 11.8,7.8Z M17.3,4A1,1 0 1,0 19.3,4A1,1 0 1,0 17.3,4Z M12.8,17.4A1,1 0 1,0 14.8,17.4A1,1 0 1,0 12.8,17.4Z M19.6,12.3A1,1 0 1,0 21.6,12.3A1,1 0 1,0 19.6,12.3Z"/>
+</svg>

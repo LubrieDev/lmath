@@ -263,9 +263,10 @@ export function rotulosDeDibujo(vp: Viewport, dibujo: DibujoVector): readonly Ro
  */
 export function dibujarVectores(
   ctx: CanvasRenderingContext2D, vp: Viewport, dibujo: DibujoVector,
-  unidades: UnidadesEjes = UNIDADES_EJES_NUMERICAS
+  unidades: UnidadesEjes = UNIDADES_EJES_NUMERICAS, debajo?: () => void
 ): void {
   new Overlay(ctx, unidades).dibujar(vp);
+  debajo?.();
   ctx.save();
   ctx.lineJoin = "round";
   for (const f of dibujo.flechas) dibujarFlecha(ctx, vp, f);

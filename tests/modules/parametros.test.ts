@@ -28,7 +28,7 @@ import type { AjustesTransformaciones } from "../../src/host/ajustes";
 
 const ajustesPanel = (despejarAuto: boolean): AjustesTransformaciones => ({
   despejarAuto, unidadEjes: "numbers", puntosNotables: false, encuadreAuto: false,
-  unidadAngulo: "radians", imanTrig: true, idioma: "en", fuente: "lora", fuentePersonalizada: "", bloquearLimites: true,
+  unidadAngulo: "radians", imanTrig: true, idioma: "en", fuente: "fluvent", fuentePersonalizada: "", bienvenidaVista: true, novedadesVistas: "", bloquearLimites: true,
 });
 
 describe("parámetros · literales científicos, nombres completos y precisión", () => {
@@ -154,11 +154,11 @@ describe("parámetros · qué es una declaración", () => {
     }
   });
 
-  test("un parámetro que depende de otro NO se declara: se queda como estaba", () => {
-    // Misma decisión que `w = u+v` en obs-vector: se escribe, no se resuelve. Sin grafo de
-    // dependencias, `2A` no se evalúa con ámbito vacío y la línea no es declaración.
-    igual(params("A = 1\nB = 2A"), "A→A=1", "solo la primera:");
-    igual(resto("A = 1\nB = 2A"), "B = 2A", "y la otra sigue su camino:");
+  test("un parámetro puede depender de los que tiene encima, no de los de abajo", () => {
+    igual(params("A = 1\nB = 2A"), "A→A=1 B→B=2", "los dos:");
+    igual(resto("A = 1\nB = 2A"), "", "y ninguna línea queda como curva:");
+    igual(resto("B = 2A\nA = 1"), "B = 2A", "al revés, B no se declara:");
+    igual(resto("A = 2B\nB = 2A"), "A = 2B\nB = 2A", "un ciclo no declara nada:");
   });
 
   test("lo que no tiene forma de declaración pasa de largo", () => {

@@ -1,9 +1,10 @@
 import { parse, simplify, type MathNode } from "mathjs";
 import { simplifyAcotado, derivativeAcotado } from "../algebra/expr/simplifyAcotado";
 
-import { normalizarEntrada, contieneYLibre } from "../algebra/parser";
+import { normalizarEntrada, conservarRadianes, contieneYLibre } from "../algebra/parser";
 import { insertarProductoImplicito } from "../engine/parsing/productoImplicito";
 import { exprALatex, coletillaDominio } from "../algebra/latex";
+import { presentarConCondiciones } from "../expresiones/presentar";
 import { mismaFuncion } from "../math/dominio";
 import { simplificarEcuaciones } from "../algebra/simplificar";
 import { racionalizarFracciones, combinarFracciones, resimbolizarConstantes, terminos as terminosAditivos, profundidadFraccion, opNodo, constNodo, simboloNodo, funcNodo, type Nodo } from "../algebra/formato";
@@ -475,7 +476,7 @@ function sustituirSignos(norm: string): { expr: string; hay: boolean } {
  */
 export function derivarExpr(expr: string): string | null {
   const exacta = derivadaExacta(expr, false);
-  if (exacta.estado === "verificada") return exacta.texto;
+  if (exacta.estado === "verificada") return conservarRadianes(exacta.texto);
   if (exacta.estado === "conservada") return null;
   let norm = insertarProductoImplicito(normalizarEntrada(expr.trim()));
   if (norm === "") return null;
@@ -496,9 +497,9 @@ export function derivarExpr(expr: string): string | null {
   try {
     if (conSigno) {
       // Con ±: derivar el símbolo opaco y restaurar el centinela en el resultado (arriba).
-      return conservarDominioDerivada(original, resimbolizarConstantes(
+      return conservarRadianes(conservarDominioDerivada(original, resimbolizarConstantes(
         racionalizarFracciones(restaurarSignos(simplificarDerivada(derivarConEscalones(norm), norm)))
-      )).toString();
+      )).toString());
     }
     // Tras derivar: etapa de simplificación (fracciones combinadas, factores
     // cancelados; ver `simplificarDerivada`) y después `racionalizarFracciones`,
@@ -507,11 +508,11 @@ export function derivarExpr(expr: string): string | null {
     // las constantes irracionales que mathjs decimaliza (`d/dx 3^x` = `\ln 3·3^x`,
     // no `1.0986·3^x` —que además rompe el LaTeX pegando `\ln 3` al `3^x`—). Sigue
     // siendo re-parseable/graficable igual (el valor no cambia, solo la forma).
-    return conservarDominioDerivada(original, conConstantesExactas(parse(norm) as unknown as Nodo, n => {
+    return conservarRadianes(conservarDominioDerivada(original, conConstantesExactas(parse(norm) as unknown as Nodo, n => {
       const protegida = n.toString();
       return resimbolizarConstantes(
         racionalizarFracciones(simplificarDerivada(derivarConEscalones(protegida), protegida)));
-    }, false, VAR)).toString();
+    }, false, VAR)).toString());
   } catch {
     return null; // no compila, o mathjs no sabe derivar esta expresión
   }
@@ -525,7 +526,7 @@ export function derivarEcuacion(ec: string): string | null {
   const f = extraerFuncion(ec);
   if (!f) return null;
   const exacta = derivadaExacta(f);
-  return exacta.estado === "verificada" ? exacta.texto : exacta.estado === "conservada" ? null : derivarExpr(f);
+  return exacta.estado === "verificada" ? conservarRadianes(exacta.texto) : exacta.estado === "conservada" ? null : derivarExpr(f);
 }
 
 /**
@@ -565,12 +566,31 @@ export function derivadaOperadorLatex(ecuaciones: readonly string[]): string {
  * LaTeX de la derivada EVALUADA (vista "Derivada" del panel): `f'\left(x\right) = …`.
  * Si no se puede derivar, `\text{[...]}` tras el signo (mismo criterio que el operador).
  */
+const POTENCIA_INTERNA = "\\operatorname{pot}_{\\mathrm{pr}}\\left(";
+/** El presentador marca la rama principal de `a^b`; quien lee la derivada ya tiene su dominio al lado. */
+function conPotencias(tex: string): string {
+  const i = tex.lastIndexOf(POTENCIA_INTERNA);
+  if (i < 0) return tex;
+  const desde = i + POTENCIA_INTERNA.length;
+  let prof = 0, coma = -1;
+  for (let j = desde; j < tex.length; j++) {
+    if (tex.startsWith("\\left", j) || tex[j] === "{") prof++;
+    else if (tex[j] === "}") prof--;
+    else if (tex.startsWith("\\right", j)) {
+      if (prof-- > 0) continue;
+      if (coma < 0) return tex;
+      const base = tex.slice(desde, coma), escrita = /^(?:[a-z]|\d+|\\mathrm\{e\})$/.test(base) ? base : `\\left(${base}\\right)`;
+      return conPotencias(`${tex.slice(0, i)}${escrita}^{${tex.slice(coma + 1, j)}}${tex.slice(j + "\\right)".length)}`);
+    } else if (tex[j] === "," && prof === 0 && coma < 0) coma = j;
+  }
+  return tex;
+}
 export function derivadaLatex(ecuaciones: readonly string[]): string {
   const f = ecuaciones.length ? extraerFuncion(ecuaciones[0]) : null;
   const exacta = f ? derivadaExacta(f) : null;
-  if (exacta?.estado === "verificada") return `f'\\left(${VAR}\\right) = ${exacta.latex}`;
+  if (exacta?.estado === "verificada") return `f'\\left(${VAR}\\right) = ${presentarConCondiciones(conPotencias(exacta.latex))}`;
   if (exacta?.estado === "conservada") return `f'\\left(${VAR}\\right) = \\text{[...]}`;
   const d = ecuaciones.length ? derivarEcuacion(ecuaciones[0]) : null;
-  const cuerpo = d ? exprALatex(d) + coletillaDominio(d) : "\\text{[...]}";
+  const coletilla = d ? coletillaDominio(d) : "", cuerpo = !d ? "\\text{[...]}" : coletilla ? exprALatex(d) + coletilla : presentarConCondiciones(exprALatex(d));
   return `f'\\left(${VAR}\\right) = ${cuerpo}`;
 }

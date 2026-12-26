@@ -13,11 +13,19 @@
 import { compilarFuncion } from "../../algebra/evaluador";
 import { compilarRealRapido, type FuncionNativa } from "../../CAS/api";
 import { CacheAcotada } from "../../algebra/cacheAcotada";
-import { compilarGuardaDominioReal } from "../../math/dominio";
+import { compilarGuardaDominioReal, restriccionesDe, variablesLibresDe } from "../../math/dominio";
 import { semillasDeDominioPolinomico, semillasDeExtremosExponenciales } from "../../math/semillasGeometricas";
 import type { FuncionReal } from "../contracts";
 
 const funcionesConDominio = new CacheAcotada<FuncionNativa>();
+
+function denominadoresDe(expr: string): ((x: number) => number)[] {
+  if (!expr.includes("/") && !expr.includes("^")) return [];
+  return (restriccionesDe(expr) ?? [])
+    .filter((r) => r.tipo === "noCero" && variablesLibresDe(r.expr).join() === "x")
+    .slice(0, 8)
+    .flatMap((r) => compilarRealRapido(r.expr, ["x"], "dominio") ?? []);
+}
 
 export function crearFuncionReal(exprNormalizada: string): FuncionReal {
   try {
@@ -32,7 +40,9 @@ export function crearFuncionReal(exprNormalizada: string): FuncionReal {
     }
     if (/\bexp\s*\(/.test(exprNormalizada))
       puntosDeInteres = [...new Set([...puntosDeInteres, ...semillasDeExtremosExponenciales(exprNormalizada)])];
+    const denominadores = denominadoresDe(exprNormalizada);
     return {
+      ...(denominadores.length ? { denominadores } : {}),
       ...(puntosDeInteres.length ? { puntosDeInteres } : {}),
       eval: (x: number): number => {
         const v = g(x);

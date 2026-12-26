@@ -21,6 +21,7 @@ import type { FuncionReal, Rama } from "../contracts";
 import { cuadraturaAdaptativa, conCuadratura, type OpcionesCuadratura,
   type FalloCuadraturaResultado, type ValorCuadratura, type RecursosCuadratura } from "./cuadratura";
 export type { OpcionesCuadratura } from "./cuadratura";
+export { MOTIVOS_DIVERGENCIA, type MotivoDivergencia } from "./motivosDivergencia";
 
 /** Área calculada. `impropia`: hubo una singularidad en un extremo pero la integral
  *  CONVERGE (el valor es aproximado — cuadratura sobre el intervalo encogido). */
@@ -69,23 +70,6 @@ export const ETIQUETA_LIMITES: EtiquetaArea = {
   etiqueta: "Límites no numéricos",
   detalle: "Los límites de integración no evalúan a un número real.",
 };
-
-/**
- * Por qué diverge una integral, cuando el host lo ha demostrado. Sustituyen el detalle de
- * `ETIQUETA_DIVERGENTE`, y fuera del español `localizarVelo` los reconoce por este texto para
- * poner su traducción: sin ella el velo volvía al detalle genérico, que no siempre es cierto.
- */
-export const MOTIVOS_DIVERGENCIA = {
-  primitivaPeriodica: "La primitiva periódica no tiene límite en el extremo infinito de la integral ordinaria.",
-  primitivaSinLimite: "La primitiva no tiene un límite finito en el extremo infinito de la integral ordinaria.",
-  poloInterior: "Un polo real en el intervalo impide la convergencia de la integral ordinaria.",
-  racionalLenta: "La función racional no decrece lo suficiente en un extremo infinito.",
-  poloValorAbsoluto: "Un polo racional bajo valor absoluto impide la convergencia de la integral ordinaria.",
-  poloTrigInterior: "Un polo trigonométrico exacto en el intervalo impide la convergencia de la integral ordinaria.",
-  poloExtremo: "Un polo en un extremo impide la convergencia de la integral ordinaria.",
-  poloTrigExtremo: "Un polo trigonométrico exacto en un extremo impide la convergencia de la integral ordinaria.",
-} as const;
-export type MotivoDivergencia = keyof typeof MOTIVOS_DIVERGENCIA;
 
 /** Preserve numerical provenance separately from the exact rational path. */
 function valorNumerico(r: ValorCuadratura, impropia: boolean, orientacion = 1, cambio = 0, toleranciaCola?: number): ValorArea {

@@ -29,6 +29,7 @@ export class ProveedorUnion implements ProveedorGeometria {
       singularidades: gs.flatMap((g) => g.singularidades),
       puntosNotables: gs.flatMap((g) => g.puntosNotables),
       asintotas: gs.flatMap((g) => g.asintotas),
+      puntosSueltos: gs.flatMap((g) => g.puntosSueltos ?? []),
     };
   }
 }

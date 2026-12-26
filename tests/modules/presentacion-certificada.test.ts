@@ -65,7 +65,7 @@ describe("E15 · escritura exacta sin álgebra", () => {
   test("base logarítmica y argumentos trigonométricos son explícitos", () => {
     igual(expresionExactaLatex(aplicacion("log", [x, entero(10)])), "\\log_{10}\\left(x\\right)");
     igual(expresionExactaLatex(aplicacion("log", [x, constante("e")])), "\\ln\\left(x\\right)");
-    igual(expresionExactaLatex(aplicacion("sin", [entero(30)])), "\\sin\\left(30\\right)");
+    igual(expresionExactaLatex(aplicacion("sin", [entero(30)])), "\\sin\\left(30\\,\\mathrm{rad}\\right)");
   });
   test("nombres compuestos se escriben como un único identificador", () => {
     igual(expresionExactaLatex(simbolo("theta_2")), "\\mathrm{theta\\_2}");

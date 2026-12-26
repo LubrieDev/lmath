@@ -12,7 +12,7 @@
 | [host/ui/controles.ts](../../src/host/ui/controles.ts) | Shared controls, tooltips and accessible labels |
 | [host/ui/scrollerLatex.ts](../../src/host/ui/scrollerLatex.ts) | Formula rendering and its asynchronous lifecycle |
 | [host/ui/botonFormula.ts](../../src/host/ui/botonFormula.ts) | Formula view on constrained layouts |
-| [host/fuentes.ts](../../src/host/fuentes.ts) | Font registration and cleanup |
+| [host/fuentes.ts](../../src/host/fuentes.ts) | Registration and cleanup of the three Fluvent faces in each window |
 | [i18n/textos.ts](../../src/i18n/textos.ts) | UI text contract |
 
 The frame's `--lmath-*` tokens derive from Obsidian theme variables. The canvas
@@ -83,6 +83,13 @@ user interacts with the plane and close through their own control. A listener on
 `document` affects every block in the note, so keep its ownership and cleanup
 explicit. The edit-source chip is shared through
 [edicionBloque.ts](../../src/host/ui/edicionBloque.ts).
+
+### Pointers
+
+The planes use the Bibata pointers in [assets/cursors/](../../assets/cursors/), embedded in section 10 of
+`styles.css` as the `--lmath-puntero-*` tokens. Use those tokens, never a literal `cursor` value: they fall back
+to the system pointers outside the plane. The canvas shows what a click would do through a class
+(`lmath-sobre-elegible`, `lmath-sobre-punto`), not through an inline style.
 
 Pan, zoom, parameter interaction and view toggles are temporary view state. They
 must not rewrite the note. The source-edit control opens the editor so the user

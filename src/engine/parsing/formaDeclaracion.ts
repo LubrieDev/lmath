@@ -20,6 +20,8 @@ export function leerFormaDeclaracion(linea: string, coordenadas: ReadonlySet<str
   if (!m) return null;
   const nombre = normalizarEntrada(m[1]).trim();
   if (!/^[a-zA-Z][a-zA-Z0-9]*$/.test(nombre) || coordenadas.has(nombre)) return null;
+  // `xy = 1` es una hipérbola, no un parámetro de dos letras.
+  if (/^(xy|yx)$/.test(nombre) && coordenadas.has("x") && coordenadas.has("y")) return null;
   return { nombre, escrito: m[1], derecha: m[2] };
 }
 

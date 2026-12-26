@@ -52,7 +52,7 @@ describe("i18n · catálogos completos y diagnósticos", () => {
       for (const idioma of IDIOMAS) {
         fijarIdioma(idioma);
         igual(idiomaActivo(), idioma);
-        comprobarCatalogo(EN, t(), idioma);
+        comprobarCatalogo(EN(), t(), idioma);
         igual(t().ajustes.idioma.opcionZhCn, "简体中文");
         igual(t().ajustes.idioma.opcionHi, "हिन्दी");
         igual(t().ajustes.idioma.opcionRu, "Русский");
@@ -123,17 +123,17 @@ describe("i18n · catálogos completos y diagnósticos", () => {
     const previo = idiomaActivo();
     try {
       for (const [idioma, recurso, escritura] of [
-        ["ru", RU, /\p{Script=Cyrillic}/u],
-        ["id", ID, /\p{Script=Latin}/u],
-        ["ja", JA, /[\p{Script=Han}\p{Script=Hiragana}]/u],
-        ["ko", KO, /\p{Script=Hangul}/u],
-        ["fr", FR, /\p{Script=Latin}/u],
-        ["ar", AR, /\p{Script=Arabic}/u],
-        ["it", IT, /\p{Script=Latin}/u],
-        ["tr", TR, /\p{Script=Latin}/u],
+        ["ru", RU(), /\p{Script=Cyrillic}/u],
+        ["id", ID(), /\p{Script=Latin}/u],
+        ["ja", JA(), /[\p{Script=Han}\p{Script=Hiragana}]/u],
+        ["ko", KO(), /\p{Script=Hangul}/u],
+        ["fr", FR(), /\p{Script=Latin}/u],
+        ["ar", AR(), /\p{Script=Arabic}/u],
+        ["it", IT(), /\p{Script=Latin}/u],
+        ["tr", TR(), /\p{Script=Latin}/u],
       ] as const) {
         fijarIdioma(idioma);
-        igual(t(), recurso);
+        igual(t().aviso.cargado, recurso.aviso.cargado);
         for (const n of [1, 2, 5, 11, 21, 101]) {
           assert(t().solucion.nSoluciones(n).includes(String(n)), `${idioma}: soluciones ${n}`);
           assert(t().polar.patron.rosa(String(n)).includes(String(n)), `${idioma}: pétalos ${n}`);
@@ -167,7 +167,7 @@ describe("i18n · catálogos completos y diagnósticos", () => {
         fijarIdioma("hi");
         fijarIdioma(invalido);
         igual(idiomaActivo(), "en");
-        igual(t(), EN);
+        igual(t().aviso.cargado, EN().aviso.cargado);
       }
     } finally { fijarIdioma(previo); }
   });

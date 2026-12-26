@@ -49,6 +49,8 @@ import { expandirDobleSigno, tieneDobleSigno } from "../engine/parsing/dobleSign
 import { insertarProductoImplicito } from "../engine/parsing/productoImplicito";
 import type { ResultadoDespeje } from "../solver/despeje/contrato";
 import { simboloNodo, type Nodo } from "../algebra/expr/nodo";
+import { fraccionDe } from "./extraerNodo";
+import { gradoY } from "./polinomio2";
 
 /** Una de las ecuaciones que representa la original, con la condición bajo la que vale. */
 export interface RamaEcuacion {
@@ -56,6 +58,8 @@ export interface RamaEcuacion {
   readonly ecuacion: string;
   /** Expresiones `R` que deben cumplir `R ≥ 0` para que esta rama exista. */
   readonly guardas: readonly string[];
+  /** El `f(x)` de la rama `y = f(x)` a la que se le quitó un valor absoluto o una raíz: la curva de `ecuacion` es mayor que ella. */
+  readonly desplegada?: string;
 }
 
 /** Familia periódica: infinitas ramas, fuera del alcance de una enumeración. */
@@ -235,4 +239,50 @@ export function ramasDe(ecuacion: string): readonly RamaEcuacion[] | null {
     out.push(rama);
   }
   return out.length > 0 ? out : null;
+}
+
+const MAX_CASOS = 4;
+const leerNodo = (s: string): Nodo => parse(s) as unknown as Nodo;
+const esFuncion = (n: Nodo, nombre: string): boolean => n.type === "FunctionNode" && n.fn?.name === nombre && n.args.length === 1;
+const cambiar = (n: Nodo, quien: string, por: Nodo): Nodo => n.transform((m: Nodo): Nodo => m.toString() === quien ? por : m);
+
+function casosDe(n: Nodo, guardas: readonly string[], desplegada: string): RamaEcuacion[] | null {
+  const hecha = fraccionDe(n);
+  if (hecha) return [{ ecuacion: `y = ${n.toString()}`, guardas, ...(guardas.length ? { desplegada } : {}) }];
+  const abs = n.filter((m) => esFuncion(m, "abs") && fraccionDe(m.args[0]) !== null)[0];
+  if (abs) {
+    const dentro = abs.args[0].toString(), quien = abs.toString();
+    const partes = [`(${dentro})`, `(-(${dentro}))`].map((s) => {
+      const poner = (m: Nodo): Nodo => cambiar(m, quien, leerNodo(s));
+      return casosDe(poner(n), [...guardas.map((g) => poner(leerNodo(g)).toString()), s.slice(1, -1)], desplegada);
+    });
+    return partes.some((p) => !p) ? null : partes.flatMap((p) => p!);
+  }
+  const raices = [...new Set(n.filter((m) => esFuncion(m, "sqrt")).map((m) => m.toString()))];
+  if (raices.length !== 1) return null;
+  const radicando = leerNodo(raices[0]).args[0], conY = fraccionDe(cambiar(n, raices[0], simboloNodo("y") as Nodo));
+  if (!fraccionDe(radicando) || !conY || gradoY(conY.num) !== 1 || gradoY(conY.den) !== 0) return null;
+  const en = (v: string): string => cambiar(n, raices[0], leerNodo(v)).toString(), resto = en("0"), factor = `(${en("1")}) - (${resto})`;
+  const k = evaluarConstante(factor), difiere = `y - (${resto})`;
+  const guarda = k === null ? `(${difiere}) * (${factor})` : k > 0 ? difiere : `(${resto}) - y`;
+  return [{ ecuacion: `(${difiere})^2 = (${factor})^2 * (${radicando.toString()})`, guardas: [...guardas, guarda], desplegada }];
+}
+
+/**
+ * Una rama `y = f(x)` con valores absolutos o con una raíz cuadrada, repartida en ramas
+ * racionales: `|R|` son dos casos según el signo de `R`, y `y = A + c·√R` es `(y − A)² = c²·R`
+ * donde `(y − A)·c ≥ 0`. Si no se puede, la rama vuelve como estaba.
+ */
+export function desplegarRama(rama: RamaEcuacion): readonly RamaEcuacion[] {
+  const [izq, der] = rama.ecuacion.split("=");
+  if (der === undefined || izq.trim() !== "y") return [rama];
+  try {
+    const n = leerNodo(der);
+    if (n.filter((m) => m.type === "SymbolNode" && m.name === "y").length > 0) return [rama];
+    const casos = casosDe(n, rama.guardas, der);
+    if (!casos || casos.length > MAX_CASOS) return [rama];
+    return fraccionDe(n) ? [rama] : casos;
+  } catch {
+    return [rama];
+  }
 }

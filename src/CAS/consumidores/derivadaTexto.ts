@@ -14,7 +14,7 @@ import { plazoSeguridad } from "../ejecucion/plazoSeguridad";
  * no sustituyen un worker ni constituyen una garantía de tiempo real. */
 export const LIMITES_DERIVADA_TEXTO = /* @__PURE__ */ Object.freeze({
   caracteres: 256, cifras: 24, operaciones: 12000, grado: 8, bits: 128,
-  celdas: 4096, nodos: 48, profundidad: 12, milisegundos: plazoSeguridad(32),
+  celdas: 4096, nodos: 400, profundidad: 12, milisegundos: plazoSeguridad(32),
 });
 const contexto: ContextoSimbolico = { uso: "derivar", variable: "x", supuestos: [] };
 export type ResultadoDerivadaTexto =

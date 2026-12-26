@@ -14,6 +14,22 @@
 | [integrar.ts](../../src/solver/integrar.ts) | Supported symbolic antiderivatives |
 | [integral.ts](../../src/solver/integral.ts) | Definite-integral notation, limits and LaTeX |
 | [areaPotencia.ts](../../src/solver/areaPotencia.ts) | Analytical signed area of constant/power products, with domain and divergence checks; stable differences for close bounds and exponents near −1 |
+| [serieLocal.ts](../../src/solver/serieLocal.ts) | Truncated series of an expression around a point or infinity |
+| [limite.ts](../../src/solver/limite.ts) | One-sided and two-sided limits |
+| [sumatoria.ts](../../src/solver/sumatoria.ts) | Finite sums and products, convergence and value of series |
+| [taylor.ts](../../src/solver/taylor.ts) | Taylor coefficients |
+| [tangente.ts](../../src/solver/tangente.ts), [riemann.ts](../../src/solver/riemann.ts) | Tangent line at a point; Riemann strips and their sum |
+| [conica.ts](../../src/solver/conica.ts), [desarrolloConica.ts](../../src/solver/desarrolloConica.ts) | Conics from a second-degree equation: class, elements, standard form and steps |
+| [regresion.ts](../../src/solver/regresion.ts), [desarrolloRegresion.ts](../../src/solver/desarrolloRegresion.ts) | Least-squares fits of a data table, comparison of models and steps |
+| [inecuacion.ts](../../src/solver/inecuacion.ts), [conjuntoReal.ts](../../src/solver/conjuntoReal.ts) | Inequalities in one variable: critical points, signs, interval sets and their LaTeX |
+| [verticesRegion.ts](../../src/solver/verticesRegion.ts) | Exact vertices of the area shared by several inequalities |
+| [ajusteTrazo.ts](../../src/solver/ajusteTrazo.ts) | Functions and figures that fit a hand-drawn stroke |
+| [valorExacto.ts](../../src/solver/valorExacto.ts) | Closed form of a computed number, for display |
+| [verticesPolares.ts](../../src/solver/verticesPolares.ts), [conicaPolar.ts](../../src/solver/conicaPolar.ts) | Vertices between polar boundaries; polar conics written in `x` and `y` |
+| [huecos.ts](../../src/solver/huecos.ts) | Removable holes of an explicit function |
+| [alcanceEcuacion.ts](../../src/solver/alcanceEcuacion.ts) | Equations true everywhere or nowhere, and whether that is proved |
+| [curvaTrozos.ts](../../src/solver/curvaTrozos.ts) | The same questions for a piecewise function: roots, extrema and slopes at each break |
+| [puntosCurva.ts](../../src/solver/puntosCurva.ts), [puntoExacto.ts](../../src/solver/puntoExacto.ts) | Roots and extrema of a curve, and their proved closed form |
 | [analisis.ts](../../src/solver/analisis.ts) | Numerical analysis of a function |
 
 These are current production implementations behind

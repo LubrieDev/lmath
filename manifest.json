@@ -1,9 +1,9 @@
 {
   "id": "lmath",
   "name": "LMath",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "minAppVersion": "1.13.0",
-  "description": "Graph functions, systems, derivatives and integrals in interactive blocks, explore the unit circle, and typeset vector notation.",
+  "description": "Graph functions in 2D and 3D, systems, derivatives, integrals, limits and series in interactive blocks, explore the unit circle, and typeset vector notation.",
   "author": "Lenin",
   "authorUrl": "https://github.com/LubrieDev",
   "isDesktopOnly": false

@@ -13,7 +13,6 @@ import {
 import {
   aplicarCajaPanel, ALTO_CONTROLES_TRIG, type Reparto,
 } from "../../src/host/ui/reparto";
-import { ICONO } from "../../src/host/ui/iconos";
 import {
   modeloDeAngulo, coterminalPrincipal, posicionDe, referenciaDe, aRadianes, aGrados, DOS_PI,
 } from "../../src/trig/modeloTrig";
@@ -25,12 +24,12 @@ import {
   rangoDeslizador, acotarARecorrido, pasoAnimacion,
 } from "../../src/trig/interaccionTrig";
 import {
-  encuadreTrig, textoAngulo, textoGradosDe, colorComponente, COMPONENTES,
+  encuadreTrig, etiquetasTrig, textoAngulo, textoGradosDe, colorComponente, COMPONENTES, type ComponenteTrig,
 } from "../../src/trig/renderTrig";
 import { fijarTemaPlano } from "../../src/engine/rendering/paleta";
 import { t, fijarIdioma, idiomaActivo, IDIOMAS } from "../../src/i18n";
 import {
-  razonesExactas, puntoExactoTexto, radianesExactoLatex, fuenteSimbolica, PASO_NOTABLE,
+  razonesExactas, radianesExactoLatex, fuenteSimbolica, PASO_NOTABLE,
 } from "../../src/trig/exactosTrig";
 
 const G = (grados: number) => aRadianes(grados);
@@ -419,10 +418,33 @@ describe("obs-trig · tabla de exactos (verificada contra Math)", () => {
     igual(razonesExactas(1), null, "1 rad:");
   });
 
-  test("las coordenadas exactas del punto", () => {
-    igual(puntoExactoTexto(G(30)), "(√3/2, 1/2)", "30°:");
-    igual(puntoExactoTexto(G(135)), "(−√2/2, √2/2)", "135°:");
-    igual(puntoExactoTexto(G(37)), null, "37° (no notable):");
+  test("junto al punto van sus coordenadas exactas, y nada si no las tiene", () => {
+    const rotulo = (g: number, exacto = true) => {
+      const m = modeloDeAngulo(G(g));
+      return etiquetasTrig(encuadreTrig(300, 300), [m], {
+        activo: 0, nombres: ["θ"], exactas: exacto ? razonesExactas(G(g)) : null, componentes: new Set(), colorDe: () => "", altoPx: 300,
+      }).etiquetas.find((e) => e.id === "P")?.tex;
+    };
+    igual(rotulo(30), "\\left(\\frac{\\sqrt{3}}{2},\\,\\frac{1}{2}\\right)", "30°:");
+    igual(rotulo(135), "\\left(-\\frac{\\sqrt{2}}{2},\\,\\frac{\\sqrt{2}}{2}\\right)", "135°:");
+    igual(rotulo(37), undefined, "37° (no notable):");
+    igual(rotulo(30, false), undefined, "30° medido, sin derecho a exacto:");
+  });
+
+  test("solo llevan nombre los trazos encendidos, y la tangente ninguno en 90°", () => {
+    const ids = (g: number, ...c: ComponenteTrig[]) => etiquetasTrig(encuadreTrig(300, 300), [modeloDeAngulo(G(g))], {
+      activo: 0, nombres: ["\\alpha"], exactas: null, componentes: new Set(c), colorDe: () => "", altoPx: 300,
+    }).etiquetas.map((e) => e.tex).join(" | ");
+    igual(ids(40), "\\alpha", "ninguno:");
+    igual(ids(40, "seno", "tangente"), "\\alpha | \\sin \\alpha | \\tan \\alpha", "seno y tangente:");
+    igual(ids(90, "tangente"), "\\alpha", "90°:");
+  });
+
+  test("con varios ángulos, los demás se rotulan con su nombre", () => {
+    const { etiquetas } = etiquetasTrig(encuadreTrig(300, 300), [G(30), G(150)].map(modeloDeAngulo), {
+      activo: 0, nombres: ["α", "β"], exactas: null, componentes: new Set(), colorDe: (i) => `c${i}`, altoPx: 300,
+    });
+    igual(etiquetas.filter((e) => e.id.startsWith("n")).map((e) => `${e.tex}:${e.tinta}`).join(), "β:c1", "nombres:");
   });
 
   test("el ángulo en radianes como múltiplo exacto de π", () => {
@@ -784,46 +806,5 @@ describe("trig · el panel de la fórmula ocupa el rectángulo del PLANO, no el 
     // El panel es 6; esos tres chips llevan 7 en `blocks/trig.ts`.
     const caja = cajaDelPanel({ panelCompleto: true, huecoInferior: ALTO_CONTROLES_TRIG });
     assert(caja.includes("z-index:6"), caja);
-  });
-});
-
-// ─────────────────────────────────────────────
-// El icono del círculo unitario
-// ─────────────────────────────────────────────
-//
-// Existe dos veces —como cadena en `ui/iconos.ts`, que es la que se pinta, y como archivo en
-// `assets/icons/custom/`, que es la que se abre para editarlo— y ese es exactamente el riesgo:
-// retocar el dibujo en el editor y olvidar copiarlo al código deja dos verdades para un solo
-// glifo. La prueba compara las dos.
-
-declare const require: (m: string) => { readFileSync(p: string, e: string): string };
-
-describe("trig · el icono del círculo unitario", () => {
-  test("es la otra cara del botón f(x), como `cartesian_plane` lo es en los demás bloques", () => {
-    assert(typeof ICONO.unit_circle === "string" && ICONO.unit_circle.length > 0,
-      "no está registrado en ICONO");
-    assert("cartesian_plane" in ICONO, "el hermano de la familia desapareció");
-  });
-
-  test("el ARCHIVO y la cadena que se pinta son el mismo dibujo", () => {
-    const svg = require("fs").readFileSync("assets/icons/custom/unit_circle.svg", "utf8");
-    const m = /\sd="([^"]+)"/.exec(svg);
-    assert(m !== null, "el svg no tiene path");
-    igual(m![1], ICONO.unit_circle, "el archivo y el código dibujan cosas distintas");
-  });
-
-  test("el anillo lleva las dos circunferencias en sentidos OPUESTOS", () => {
-    // Es lo que abre el hueco con la regla `nonzero`. Con los dos arcos en el mismo sentido
-    // saldría un disco macizo y el icono sería una moneda con una cruz encima.
-    const d = ICONO.unit_circle;
-    assert(d.includes("0 1 1"), `falta el arco horario (exterior): ${d}`);
-    assert(d.includes("0 1 0"), `falta el arco antihorario (interior): ${d}`);
-  });
-
-  test("los ejes cruzan el círculo y sobresalen por los dos lados", () => {
-    // El círculo va de 150 a 810 sobre una caja de 960; los ejes de 90 a 870.
-    const d = ICONO.unit_circle;
-    assert(d.includes("M90-510h780"), `el eje X no abarca el círculo: ${d}`);
-    assert(d.includes("M450-870h60v780"), `el eje Y no abarca el círculo: ${d}`);
   });
 });

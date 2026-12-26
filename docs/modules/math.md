@@ -12,6 +12,7 @@ domain restrictions and values displayed by the crosshair.
 |---|---|
 | [racional.ts](../../src/math/racional.ts) | Exact rational construction and arithmetic; explicit conversion to number |
 | [polinomio.ts](../../src/math/polinomio.ts) | Polynomial operations and real-root isolation |
+| [singulares.ts](../../src/math/singulares.ts) | Isolated points, crossings and cusps of a polynomial curve |
 | [resolverSistema.ts](../../src/math/resolverSistema.ts) | Supported equation systems and candidate verification |
 | [dominio.ts](../../src/math/dominio.ts) | Restrictions, free variables, breakpoints and function equivalence |
 | [semillasGeometricas.ts](../../src/math/semillasGeometricas.ts) | Bounded polynomial candidates for domain boundaries and exponential extrema |

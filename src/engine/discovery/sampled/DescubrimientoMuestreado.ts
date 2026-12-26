@@ -20,6 +20,7 @@ import type {
   ResultadoDescubrimiento,
   Semilla,
   CampoEscalar,
+  Punto,
   Viewport,
   Tolerancia,
 } from "../../contracts";
@@ -35,6 +36,11 @@ const MAX_SEMILLAS_REFINADO = 96;
 // semillas de la rejilla base ya se extiende varias celdas, la curva está resuelta y refinar es
 // tirar miles de evaluaciones POR FRAME. Umbral: diagonal de la nube > CELDAS_RESUELTA celdas.
 const CELDAS_RESUELTA = 3;
+// Un arco que solo asoma por el borde puede cruzar dos veces la MISMA arista de la rejilla: los
+// signos de sus extremos coinciden y, como no sigue por dentro, ninguna otra semilla lo encuentra.
+const PASO_CONTORNO_FINAL = 2;
+const PASO_CONTORNO_INTERACTIVO = 5;
+const BISECCIONES_POLO = 8;
 
 export class DescubrimientoMuestreado implements EstrategiaDescubrimiento {
   descubrir(
@@ -68,37 +74,26 @@ export class DescubrimientoMuestreado implements EstrategiaDescubrimiento {
     }
 
     const semillas: Semilla[] = [];
-    // Cambio de signo en una arista. Para distinguir un CRUCE POR CERO real de un
-    // salto a través de un POLO (p.ej. tan(x) que va de +∞ a −∞: ambos finitos pero
-    // de signos opuestos), se evalúa F en el punto medio de la arista: en un cruce
-    // continuo |F(medio)| queda ACOTADO por los extremos; junto a un polo se dispara.
-    // Esto evita semillas espurias (y trabajo y ruido visual) en campos con polos.
-    const cruceReal = (a: number, b: number, xm: number, ym: number): boolean => {
-      if (!(Number.isFinite(a) && Number.isFinite(b) && a * b < 0)) return false;
-      const fm = F.eval(xm, ym);
-      return Number.isFinite(fm) && Math.abs(fm) <= Math.max(Math.abs(a), Math.abs(b));
+    const anotar = (a: Punto, b: Punto, va: number, vb: number): void => {
+      const punto = cruceEnArista(F, a, b, va, vb);
+      if (punto) semillas.push({ punto, confianza: 1 });
     };
 
     // Aristas horizontales: cambio de signo en x dentro de una fila.
     for (let j = 0; j <= rows; j++) {
       for (let i = 0; i < cols; i++) {
-        const va = val[i][j], vb = val[i + 1][j];
-        if (cruceReal(va, vb, xs[i] + dx / 2, ys[j])) {
-          const t = va / (va - vb);
-          semillas.push({ punto: { x: xs[i] + t * dx, y: ys[j] }, confianza: 1 });
-        }
+        anotar({ x: xs[i], y: ys[j] }, { x: xs[i + 1], y: ys[j] }, val[i][j], val[i + 1][j]);
       }
     }
     // Aristas verticales: cambio de signo en y dentro de una columna.
     for (let i = 0; i <= cols; i++) {
       for (let j = 0; j < rows; j++) {
-        const va = val[i][j], vb = val[i][j + 1];
-        if (cruceReal(va, vb, xs[i], ys[j] + dy / 2)) {
-          const t = va / (va - vb);
-          semillas.push({ punto: { x: xs[i], y: ys[j] + t * dy }, confianza: 1 });
-        }
+        anotar({ x: xs[i], y: ys[j] }, { x: xs[i], y: ys[j + 1] }, val[i][j], val[i][j + 1]);
       }
     }
+
+    sembrarNodosNulos(xs, ys, val, semillas);
+    sembrarContorno(F, viewport, interactivo ? PASO_CONTORNO_INTERACTIVO : PASO_CONTORNO_FINAL, anotar);
 
     // ¿Hace falta refinar? Solo si la curva puede estar ESCONDIDA entre las celdas, es decir si
     // la rejilla base NO la resolvió: sin semillas, o con una nube de semillas que cabe en unas
@@ -141,7 +136,7 @@ export class DescubrimientoMuestreado implements EstrategiaDescubrimiento {
     const cola: Celda[] = candidatas.slice(0, CELDAS_REFINADAS).map((c) => ({
       x0: xs[c.i], x1: xs[c.i + 1], y0: ys[c.j], y1: ys[c.j + 1], prof: 0, m: c.m,
     }));
-    this.refinar(F, cruceReal, cola, semillas);
+    this.refinar(F, anotar, cola, semillas);
 
     return { semillas: deduplicarSemillas(semillas), singularidades: [] };
   }
@@ -168,7 +163,7 @@ export class DescubrimientoMuestreado implements EstrategiaDescubrimiento {
    */
   private refinar(
     F: CampoEscalar,
-    cruceReal: (a: number, b: number, xm: number, ym: number) => boolean,
+    anotar: (a: Punto, b: Punto, va: number, vb: number) => void,
     cola: Celda[],
     semillas: Semilla[]
   ): void {
@@ -199,16 +194,14 @@ export class DescubrimientoMuestreado implements EstrategiaDescubrimiento {
       // Semillas de este nivel (cambios de signo en las aristas del sub-mallado).
       for (let j = 0; j <= SUB; j++)
         for (let i = 0; i < SUB; i++) {
-          const va = val[i][j], vb = val[i + 1][j];
-          if (cruceReal(va, vb, xs[i] + dx / 2, ys[j]))
-            semillas.push({ punto: { x: xs[i] + (va / (va - vb)) * dx, y: ys[j] }, confianza: 1 });
+          anotar({ x: xs[i], y: ys[j] }, { x: xs[i + 1], y: ys[j] }, val[i][j], val[i + 1][j]);
         }
       for (let i = 0; i <= SUB; i++)
         for (let j = 0; j < SUB; j++) {
-          const va = val[i][j], vb = val[i][j + 1];
-          if (cruceReal(va, vb, xs[i], ys[j] + dy / 2))
-            semillas.push({ punto: { x: xs[i], y: ys[j] + (va / (va - vb)) * dy }, confianza: 1 });
+          anotar({ x: xs[i], y: ys[j] }, { x: xs[i], y: ys[j + 1] }, val[i][j], val[i][j + 1]);
         }
+
+      sembrarNodosNulos(xs, ys, val, semillas);
 
       if (c.prof + 1 > PROF_MAX) continue;
       // TODOS los sub-cuadros vuelven a la cola, hayan dado semilla o no.
@@ -228,6 +221,67 @@ export class DescubrimientoMuestreado implements EstrategiaDescubrimiento {
         }
     }
   }
+}
+
+/**
+ * Punto donde F cruza el cero en la arista a→b, o null si no cambia de signo o si el cambio es el
+ * salto de un POLO (tan pasa de +∞ a −∞ entre dos valores finitos). En un cruce continuo |F(medio)|
+ * suele quedar acotado por los extremos. Un campo que oscila lo incumple sin tener polo: antes de
+ * descartarlo se biseca, porque hacia un cruce |F| mengua y hacia un polo crece.
+ */
+function cruceEnArista(F: CampoEscalar, a: Punto, b: Punto, va: number, vb: number): Punto | null {
+  if (!(Number.isFinite(va) && Number.isFinite(vb) && va * vb < 0)) return null;
+  const en = (t: number): Punto => ({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) });
+  const valor = (t: number): number => { const p = en(t); return F.eval(p.x, p.y); };
+  const cota = Math.max(Math.abs(va), Math.abs(vb));
+  let t0 = 0, t1 = 1, f0 = va, f1 = vb;
+  const medio = valor(0.5);
+  if (!Number.isFinite(medio)) return null;
+  if (Math.abs(medio) <= cota) return en(va / (va - vb));
+  for (let k = 0, t = 0.5, f = medio; k < BISECCIONES_POLO; k++) {
+    if (f === 0) return en(t);
+    if (f * f0 < 0) { t1 = t; f1 = f; } else { t0 = t; f0 = f; }
+    t = (t0 + t1) / 2;
+    f = valor(t);
+    if (!Number.isFinite(f)) return null;
+  }
+  return Math.max(Math.abs(f0), Math.abs(f1)) < cota ? en(t0 + (t1 - t0) * (f0 / (f0 - f1))) : null;
+}
+
+function sembrarContorno(
+  F: CampoEscalar, viewport: Viewport, pasoPx: number,
+  anotar: (a: Punto, b: Punto, va: number, vb: number) => void
+): void {
+  const [x0, x1] = viewport.domX, [y0, y1] = viewport.domY;
+  const esquinas: Punto[] = [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
+  esquinas.forEach((a, lado) => {
+    const b = esquinas[(lado + 1) % 4];
+    const pasos = Math.max(1, Math.round((lado % 2 ? viewport.altoPx : viewport.anchoPx) / pasoPx));
+    let previo = a, valorPrevio = F.eval(a.x, a.y);
+    for (let k = 1; k <= pasos; k++) {
+      const p = { x: a.x + ((b.x - a.x) * k) / pasos, y: a.y + ((b.y - a.y) * k) / pasos };
+      const v = F.eval(p.x, p.y);
+      anotar(previo, p, valorPrevio, v);
+      previo = p;
+      valorPrevio = v;
+    }
+  });
+}
+
+/**
+ * Una curva que pasa EXACTAMENTE por los nodos (x = 0 con la vista centrada) no cambia de signo en
+ * ninguna arista, porque F vale 0 en un extremo: el cambio está entre los dos vecinos del nodo.
+ */
+function sembrarNodosNulos(
+  xs: readonly number[], ys: readonly number[], val: readonly (readonly number[])[], semillas: Semilla[]
+): void {
+  for (let i = 0; i < xs.length; i++)
+    for (let j = 0; j < ys.length; j++) {
+      if (val[i][j] !== 0) continue;
+      const cruzaEnX = i > 0 && i < xs.length - 1 && val[i - 1][j] * val[i + 1][j] < 0;
+      const cruzaEnY = j > 0 && j < ys.length - 1 && val[i][j - 1] * val[i][j + 1] < 0;
+      if (cruzaEnX || cruzaEnY) semillas.push({ punto: { x: xs[i], y: ys[j] }, confianza: 1 });
+    }
 }
 
 /** Celda pendiente de refinar: su rectángulo, su profundidad y su |F| mínimo (la prioridad). */

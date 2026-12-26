@@ -31,7 +31,7 @@ describe("encabezado: opciones además de los límites", () => {
     igual(separarLimitesVista("y=x", "_graph(free)").opciones.bloqueo, false);
   });
   test("vale para cualquier bloque con plano, no solo _graph", () => {
-    for (const modo of ["_graph", "_system", "_derivate", "_integral"])
+    for (const modo of ["_graph", "_system", "_derivate", "_integral", "_limit", "_sum", "_taylor"])
       igual(JSON.stringify(separarLimitesVista("y=x", `${modo}(-4,4:-3,2)`).limites), JSON.stringify(LIMITES), modo);
   });
   test("rechaza opciones desconocidas o repetidas, y dos rangos", () => {

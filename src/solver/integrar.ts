@@ -1,3 +1,4 @@
+import { integrarPorPasos } from "../desarrollo/integral";
 import { combinarFracciones, coeficientesAlFrente, sinParentesisRedundantes } from "../algebra/formato";
 import { parse, type MathNode, type SimplifyRule } from "mathjs";
 import { simplifyAcotado, derivativeAcotado } from "../algebra/expr/simplifyAcotado";
@@ -444,11 +445,16 @@ function verificaNumerica(integrando: string, primitiva: string): boolean {
 const cachePrimitivas = new Map<string, { texto: string; latexHermite?: string }>();
 /** Only exact strings leave the private cache, never a mutable symbolic AST. */
 export function primitivaHermiteLatexExacta(expr: string): string | null { return cachePrimitivas.get(expr)?.latexHermite ?? null; }
+/** mathjs escribe `10000001` como `1.0000001e+7`. */
+const CON_EXPONENTE = /(?<![\w.])(\d+)(?:\.(\d+))?e\+(\d+)/g;
+const enterosSinExponente = (escrito: string, entera: string, decimales = "", cifras: string): string =>
+  Number(cifras) <= 15 && decimales.length <= Number(cifras) ? entera + decimales.padEnd(Number(cifras), "0") : escrito;
+
 export function integrarExpr(expr: string): string | null {
   if (cachePrimitivas.has(expr)) return cachePrimitivas.get(expr)!.texto;
   const hermite = integrarHermiteTexto(expr);
   if (hermite.estado === "conservada") return null;
-  const resultado = hermite.estado === "verificada" ? hermite.texto : calcularPrimitiva(expr);
+  const resultado = hermite.estado === "verificada" ? hermite.texto : calcularPrimitiva(expr)?.replace(CON_EXPONENTE, enterosSinExponente) ?? null;
   // The legacy null result also includes an exhausted exact guard. It cannot
   // establish permanent lack of support: a later request gets its own budget.
   // Keep only obtained primitives; do not retry within this same request.
@@ -459,7 +465,7 @@ export function integrarExpr(expr: string): string | null {
 }
 
 function calcularPrimitiva(expr: string): string | null {
-  const norm = insertarProductoImplicito(normalizarEntrada(expr.trim()));
+  const norm = insertarProductoImplicito(normalizarEntrada(expr.trim())), inicio = performance.now();
   if (norm === "") return null;
   if (diagnosticarConstantes(norm)) return null;
   let raiz: Nodo;
@@ -481,7 +487,12 @@ function calcularPrimitiva(expr: string): string | null {
       return null;
     }
   }
-  if (cruda === null) return null;
+  if (cruda === null) {
+    // Si el integrador se quedó sin plazo, la forma no debe depender de lo rápido que sea el equipo.
+    if (performance.now() - inicio >= plazoSeguridad(24)) return null;
+    const porPasos = integrarPorPasos(expr)?.F.toString();
+    return porPasos && verificaNumerica(norm, porPasos) ? porPasos : null;
+  }
 
   // Limpieza (fracciones colapsadas, constantes reducidas: log(e)→1, etc.) y RE-SIMBOLIZACIÓN
   // de las constantes que simplify decimaliza (`∫2^x = 2^x/\ln 2`, no `1.4427·2^x`), último

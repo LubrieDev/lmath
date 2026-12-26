@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Vector field</title>
+  <path d="M21.2,8.5L21.2,15.5 M23.18,13.52L21.2,15.5L19.22,13.52 M17.5,19.2L10.5,19.2 M12.48,21.18L10.5,19.2L12.48,17.22 M6.8,15.5L6.8,8.5 M4.82,10.48L6.8,8.5L8.78,10.48 M10.5,4.8L17.5,4.8 M15.52,2.82L17.5,4.8L15.52,6.78"/>
+  <path fill="currentColor" d="M13,12A1,1 0 1,0 15,12A1,1 0 1,0 13,12Z"/>
+</svg>

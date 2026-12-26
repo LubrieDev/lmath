@@ -47,15 +47,15 @@ import {
   type Racional, aNumero, esCero, rac,
 } from "./racional";
 import {
-  type Polinomio, esNulo, evaluarNum as evaluarNumPol, grado, mcdPol, raicesReales, normalizar,
+  type Polinomio, esNulo, evaluarNum as evaluarNumPol, grado, mcdPol, normalizar,
 } from "./polinomio";
 import {
-  type Polinomio2, compartenComponente, esNulo2, evaluarNum2, gradoY, normalizar2, resultanteY,
-  sustituirX, sustituirY,
+  type Polinomio2, compartenComponente, esNulo2, evaluarNum2, gradoY, intercambiar, normalizar2, resultanteY,
+  sinComponentesDe, sustituirX, sustituirY,
 } from "./polinomio2";
 import { ecuacionAPolinomio } from "./extraer";
 import { resolverNumerico } from "./numerico";
-import { ramasDe, type RamaEcuacion } from "./ramas";
+import { desplegarRama, ramasDe, type RamaEcuacion } from "./ramas";
 import {
   type ValorExacto, aNumeroE, exacto as exactoDe, racionalDe, igualesE,
 } from "./simbolico/valorExacto";
@@ -64,6 +64,7 @@ import { evaluarExacto } from "./simbolico/polinomioExacto";
 import {
   dentro, separarRestriccion, type RestriccionDominio,
 } from "../engine/parsing/restriccionDominio";
+import { verticalesDe } from "../expresiones/verticales";
 import { evaluadorDe } from "../solver/despeje/verificacion";
 import { normalizarEntrada } from "../algebra/parser";
 import { insertarProductoImplicito } from "../engine/parsing/productoImplicito";
@@ -207,76 +208,32 @@ interface Ordenada {
  * respuesta con demostración, y de ahí salen las coordenadas exactas del panel —incluidas las
  * irracionales de grado 2, porque las raíces de ese mcd se leen con `raicesConForma`—.
  *
- * Con la x IRRACIONAL solo se dispone de un intervalo racional que la encierra; se sustituye su
- * extremo (que aproxima la x hasta la última cifra del `double`) y se emparejan las raíces de
- * cada ecuación que coinciden. El mcd no sirve ahí: los dos polinomios están mínimamente
- * perturbados y su mcd exacto sería 1 aunque compartan una raíz de facto. La forma cerrada de
- * esas ordenadas la recupera después `ordenadaExacta`, por otro camino.
+ * Con la x IRRACIONAL no hay sustitución exacta. Sustituir un racional vecino pierde soluciones:
+ * si la ecuación se anula entera en esa abscisa (`y(x² − 2)` en √2) deja un resto minúsculo cuyas
+ * raíces no son las suyas, y una raíz doble puede dejar de ser real. En su lugar se elimina la x:
+ * toda ordenada de una solución es raíz de la otra resultante, y ahí conserva su forma exacta.
  */
 function ordenadasDe(
-  p: Polinomio2, q: Polinomio2, xRacional: Racional | null, xr: Racional,
-  explicita: Polinomio | null, xValor: number
+  p: Polinomio2, q: Polinomio2, xRacional: Racional | null,
+  explicita: Polinomio | null, xValor: number, todas: () => readonly Ordenada[]
 ): Ordenada[] {
-  // ── Atajo con relación EXPLÍCITA ────────────────────────────────────────────────────────
-  // Si una de las dos curvas es `y = f(x)`, toda solución cumple esa igualdad: la ordenada es
-  // `f(x)` y no hay nada que buscar. Con la abscisa RACIONAL se sigue por el camino largo, que
-  // ahí da la forma exacta por el mcd; con la irracional, el camino largo sustituía una
-  // aproximación de 17 dígitos de denominador en la ecuación y volvía a resolverla, y eso en
-  // grado 8 costaba 2,3 s POR RAÍZ —el panel tardaba cuatro segundos y medio en abrirse—.
-  // Evaluar f es exacto por definición y cuesta microsegundos.
-  if (xRacional === null && explicita !== null)
-    return [{ y: evaluarNumPol(explicita, xValor), exacta: null }];
-  return ordenadasPorEliminacion(p, q, xRacional, xr);
-}
-
-function ordenadasPorEliminacion(
-  p: Polinomio2, q: Polinomio2, xRacional: Racional | null, xr: Racional
-): Ordenada[] {
-  const py = sustituirX(p, xr);
-  const qy = sustituirX(q, xr);
+  if (xRacional === null) {
+    if (explicita !== null) return [{ y: evaluarNumPol(explicita, xValor), exacta: null }];
+    return todas().filter(({ y }) => [p, q].every((r) => Math.abs(evaluarNum2(r, xValor, y)) <= TOL_REL * escala(r, xValor, y)));
+  }
+  const py = sustituirX(p, xRacional), qy = sustituirX(q, xRacional);
   // Las dos ecuaciones se anulan enteras en esta abscisa: toda la vertical es solución. Es un
   // solape, no una lista de puntos, y quien llama ya lo trata como tal.
   if (esNulo(py) && esNulo(qy)) return [];
-
-  const conForma = (pol: Polinomio): Ordenada[] =>
-    raicesConForma(pol).map((r) => ({ y: r.raiz.valor, exacta: r.exacto }));
-
-  if (xRacional !== null) {
-    // Una de las dos no depende de y en esta abscisa: si es idénticamente nula, manda la otra.
-    if (esNulo(py)) return conForma(qy);
-    if (esNulo(qy)) return conForma(py);
-    const g = mcdPol(py, qy);
-    if (grado(g) < 1) return [];
-    return conForma(g);
-  }
-
-  // ── Abscisa IRRACIONAL ────────────────────────────────────────────────────────────────
-  // Aquí solo se calculan VALORES. Una forma cerrada leída de estos polinomios sería la de una
-  // raíz del polinomio PERTURBADO (se sustituyó un racional que aproxima la abscisa, no la
-  // abscisa), y presentarla como exacta sería exactamente la mentira que este motor no comete.
-  // La forma cerrada de la ordenada la recupera después `ordenadaExacta`, evaluando la relación
-  // explícita en el cuerpo de la abscisa, que sí es exacto.
-  const soloValores = (pol: Polinomio): Ordenada[] =>
-    raicesReales(pol).map((r) => ({ y: r.valor, exacta: null }));
-
-  // Una ecuación SIN y (`x² = 2`, una recta vertical) no dice nada sobre la ordenada: solo
-  // restringe la abscisa, y las y salen de la otra sola. Sin esto, sustituir la abscisa
-  // irracional dejaba en su sitio una constante no nula, el emparejado no encontraba pareja y
-  // el sistema `x² = 2` ∩ `y = x` se quedaba SIN SOLUCIONES teniendo dos —que es el peor error
-  // posible: no es no saber, es afirmar que no hay—.
-  if (gradoY(p) === 0) return soloValores(qy);
-  if (gradoY(q) === 0) return soloValores(py);
-
-  const rp = raicesReales(py), rq = raicesReales(qy);
-  const out: Ordenada[] = [];
-  for (const a of rp) {
-    for (const b of rq) {
-      const tol = 1e-6 * Math.max(1, Math.abs(a.valor));
-      if (Math.abs(a.valor - b.valor) <= tol) out.push({ y: (a.valor + b.valor) / 2, exacta: null });
-    }
-  }
-  return out;
+  // Una de las dos no depende de y en esta abscisa: si es idénticamente nula, manda la otra.
+  if (esNulo(py)) return ordenadasDeRaices(qy);
+  if (esNulo(qy)) return ordenadasDeRaices(py);
+  const g = mcdPol(py, qy);
+  return grado(g) < 1 ? [] : ordenadasDeRaices(g);
 }
+
+const ordenadasDeRaices = (pol: Polinomio): Ordenada[] =>
+  raicesConForma(pol).map((r) => ({ y: r.raiz.valor, exacta: r.exacto }));
 
 /**
  * La ordenada EXACTA de una solución cuya abscisa es irracional.
@@ -361,7 +318,7 @@ export function resolverSistema(ecuacionA: string, ecuacionB: string): Resultado
   const B = ecuacionAPolinomio(ecuacionB);
   if (!A || !B) return { tipo: "noResoluble" };
 
-  const p = A.p, q = B.p;
+  const p = sinComponentesDe(A.p, A.denominador), q = sinComponentesDe(B.p, B.denominador);
   if (compartenComponente(p, q)) return { tipo: "solape" };
 
   // ── Eliminación ─────────────────────────────────────────────────────────────────────────
@@ -377,15 +334,12 @@ export function resolverSistema(ecuacionA: string, ecuacionB: string): Resultado
   if (esNulo(enX)) return { tipo: "solape" };
 
   const puntos: Solucion[] = [];
+  let deLaOtra: Ordenada[] | null = null;
+  const todas = (): readonly Ordenada[] => deLaOtra ??= ordenadasDeRaices(resultanteY(intercambiar(p), intercambiar(q)));
   for (const { raiz: r, exacto: xExacta } of raicesConForma(enX)) {
-    // La sustitución exacta solo vale si la abscisa es RACIONAL; una abscisa irracional, aunque
-    // tenga forma cerrada, no se puede meter en un `Polinomio2` de coeficientes racionales. Con
-    // ella se sustituye un racional que la aproxima hasta la última cifra del doble, que es lo
-    // más cerca que se puede estar de ella sin salirse de ℚ.
     const xRacional = xExacta === null ? null : racionalDe(xExacta);
-    const xr = xRacional ?? r.b;
-    for (const cand of ordenadasDe(p, q, xRacional, xr, explicita, r.valor)) {
-      const pulido = xRacional !== null && cand.exacta !== null
+    for (const cand of ordenadasDe(p, q, xRacional, explicita, r.valor, todas)) {
+      const pulido = explicita === null || (xRacional !== null && cand.exacta !== null)
         ? { x: r.valor, y: cand.y }            // ya es exacto: pulir solo lo estropearía
         : pulirNewton(p, q, r.valor, cand.y);
       if (!verificar(p, q, A.denominador, B.denominador, pulido.x, pulido.y)) continue;
@@ -507,9 +461,16 @@ function dentroDeGuardas(
  * `dobleSigno.ts`), así que ≤16 parejas, y solo se pagan cuando hoy se contestaba «no se puede».
  */
 function resolverPorRamas(ecuacionA: string, ecuacionB: string,soloSimbolico=false): ResultadoRamas | null {
-  const ramasA = ramasDe(ecuacionA);
-  const ramasB = ramasDe(ecuacionB);
-  if (!ramasA || !ramasB) return null;
+  // Sin `y` de verdad (`x = 0·y² + 1`) no hay rama que despejar: la ecuación ya es la recta vertical.
+  const deUna = (e: string): readonly RamaEcuacion[] | undefined => {
+    const pol = ecuacionAPolinomio(e);
+    return pol && !esNulo2(pol.p) && gradoY(pol.p) === 0 && gradoY(pol.denominador) <= 0 ? [{ ecuacion: e, guardas: [] }] : ramasDe(e)?.flatMap(desplegarRama);
+  };
+  const propiasA = deUna(ecuacionA), propiasB = deUna(ecuacionB);
+  if (!propiasA || !propiasB) return null;
+  const rectasA = verticalesDe(ecuacionA), rectasB = verticalesDe(ecuacionB);
+  const con = (ramas: readonly RamaEcuacion[], rectas: readonly string[] | null): readonly RamaEcuacion[] => [...ramas, ...(rectas ?? []).map((c) => ({ ecuacion: `x=${c}`, guardas: [] }))];
+  const ramasA = con(propiasA, rectasA), ramasB = con(propiasB, rectasB);
   const verifA = verificadorDe(ecuacionA);
   const verifB = verificadorDe(ecuacionB);
   // Sin poder contrastar contra el original no se entrega nada: la red de seguridad no es
@@ -520,7 +481,7 @@ function resolverPorRamas(ecuacionA: string, ecuacionB: string,soloSimbolico=fal
   const exploradas = new Set<"x" | "y">();
   let algunaResuelta = false;
   let aproximado = false;
-  let parcial = false;
+  let parcial = rectasA === null || rectasB === null;
 
   for (const ra of ramasA) {
     for (const rb of ramasB) {
@@ -532,6 +493,16 @@ function resolverPorRamas(ecuacionA: string, ecuacionB: string,soloSimbolico=fal
       const candidatos = resolverPareja(ra, rb,soloSimbolico);
       // Dos ramas que coinciden en un tramo son un solape del sistema: las soluciones no son
       // una lista. Se propaga tal cual, igual que en el camino directo.
+      // Las desplegadas son trozos de una curva mayor: que las curvas coincidan no dice que lo
+      // hagan los trozos.
+      if (candidatos === "solape" && (ra.desplegada || rb.desplegada)) {
+        const comunes = coincidencia(ra, rb, guardas, [verifA, verifB]);
+        if (comunes === "solape") return { tipo: "solape" };
+        if (comunes === null) { parcial = true; continue; }
+        algunaResuelta = true;
+        puntos.push(...comunes);
+        continue;
+      }
       if (candidatos === "solape") return { tipo: "solape" };
       if (candidatos === null) { parcial = true; continue; }
 
@@ -549,6 +520,31 @@ function resolverPorRamas(ecuacionA: string, ecuacionB: string,soloSimbolico=fal
     tipo: "puntos", puntos: ordenarYUnificar(puntos), aproximado, parcial,
     exploradas: [...exploradas],
   };
+}
+
+const PASO_COINCIDENCIA = 0.13;
+
+/**
+ * Dos ramas desplegadas sobre la misma curva. Si sus condiciones se cumplen con holgura en algún
+ * punto, coinciden en un tramo; si no, solo pueden tocarse donde alguna condición se anula.
+ */
+function coincidencia(
+  ra: RamaEcuacion, rb: RamaEcuacion, guardas: ReadonlyArray<(x: number, y: number) => number>,
+  originales: ReadonlyArray<(x: number, y: number) => number>
+): Solucion[] | "solape" | null {
+  const f = compilarGuardas([(ra.desplegada ?? rb.desplegada)!]);
+  if (!f) return null;
+  for (let x = -100; x <= 100; x += PASO_COINCIDENCIA) {
+    const s = { x, y: f[0](x, 0), exactoX: null, exactoY: null };
+    if (Number.isFinite(s.y) && guardas.every((g) => g(s.x, s.y) > 1e-6) && originales.every((D) => satisface(D, s))) return "solape";
+  }
+  const puntos: Solucion[] = [];
+  for (const g of new Set([...ra.guardas, ...rb.guardas])) {
+    const r = resolverSistema(ra.ecuacion, `${g} = 0`);
+    if (r.tipo !== "puntos") return null;
+    puntos.push(...r.puntos.filter((s) => dentroDeGuardas(guardas, s) && originales.every((D) => satisface(D, s))));
+  }
+  return puntos;
 }
 
 /**

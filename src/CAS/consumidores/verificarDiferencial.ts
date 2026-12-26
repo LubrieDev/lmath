@@ -280,6 +280,7 @@ class Comprobador {
     }
     if(e.clase==="aplicacion") {
       const u=e.args[0];
+      if(c.tipo==="noCero"&&["sin","cos"].includes(e.funcion)&&!simbolosDe(u).length)return this.constanteNoNula(e);
       if(["exp","cosh","sech"].includes(e.funcion))return true;
       if(c.tipo==="noNegativo"&&["sqrt","abs","hypot"].includes(e.funcion))return true;
       if(["cbrt","sinh","tanh","asinh","atan","expm1","abs","sign"].includes(e.funcion)&&c.tipo==="noCero")return rec("noCero",u);
@@ -295,6 +296,13 @@ class Comprobador {
       if(e.funcion==="hypot"&&(c.tipo==="positivo"||c.tipo==="noCero"))return e.args.some(h=>rec("noCero",h));
     }
     return false;
+  }
+  /** `tan(2)` existe porque el encierro garantizado de `cos(2)` deja fuera el cero; el de `cos(pi/2)` lo contiene y no prueba nada. */
+  private constanteNoNula(e:Expresion):boolean {
+    if(!this.dominio(e))return false;
+    const valor=encerrarEnIntervaloReal({dominio:"real",expresion:e,variable:"__constante",
+      intervalo:{inferior:{n:0n,d:1n},superior:{n:0n,d:1n}},bitsTrabajo:32},{recursos:this.r});
+    return valor.estado==="calculado"&&(valor.valor.inferior.n>0n||valor.valor.superior.n<0n);
   }
   implica(condiciones:readonly Condicion[]):boolean {
     const pila=condiciones.map(c=>({c,nivel:1}));let n=0;

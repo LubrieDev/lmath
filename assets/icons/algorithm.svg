@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>Algorithm</title>
+  <path d="M5.2,3.5H9.3Q10.5,3.5 10.5,4.7V7.8Q10.5,9 9.3,9H5.2Q4,9 4,7.8V4.7Q4,3.5 5.2,3.5Z"/>
+  <path d="M19.2,2.25L23.8,6.25L19.2,10.25L14.6,6.25Z"/>
+  <path d="M10.5,6.25H14.6 M19.2,10.25V15"/>
+  <path d="M17.2,15H21.3Q22.5,15 22.5,16.2V19.3Q22.5,20.5 21.3,20.5H17.2Q16,20.5 16,19.3V16.2Q16,15 17.2,15Z"/>
+</svg>

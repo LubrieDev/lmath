@@ -31,7 +31,7 @@ export function montarChipEditar(
     `width:${lado}px; height:${lado}px; ` +
     "z-index:7;";
   btn.toggleClass("lmath-chip", true);
-  montarIcono(btn, "editar", ladoIcono(lado));
+  montarIcono(btn, "edit", ladoIcono(lado));
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
     irAlCodigoDelBloque(plugin, contenedor, ctx);

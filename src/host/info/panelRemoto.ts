@@ -7,6 +7,7 @@
 
 import type { MarkdownRenderChild } from "obsidian";
 
+import { t } from "../../i18n";
 import type { PluginConAjustes } from "../ajustes";
 import type { ResultadoCASHost, TipoTrabajoCASHost } from "../cas/contrato";
 
@@ -18,6 +19,8 @@ export type EstadoPanelRemoto<T> =
 export interface PanelRemoto<T> {
   /** El estado para `source`; si cambió, lanza el cálculo y avisa con `alLlegar` cuando termine. */
   obtener(source: string, alLlegar: () => void): EstadoPanelRemoto<T>;
+  /** Un fallo se conserva para no recalcular en bucle desde `alLlegar`; esto permite volver a intentarlo. */
+  olvidarFallo(): void;
 }
 
 export function panelRemoto<T>(
@@ -29,6 +32,7 @@ export function panelRemoto<T>(
   let estado: EstadoPanelRemoto<T> = { estado: "calculando" };
   limpieza.register(() => { cerrado = true; version++; sesion?.cerrar(); sesion = undefined; });
   return {
+    olvidarFallo() { if (estado.estado === "fallo") fuente = undefined; },
     obtener(source, alLlegar) {
       if (source === fuente) return estado;
       fuente = source;
@@ -50,4 +54,9 @@ export function panelRemoto<T>(
       return estado;
     },
   };
+}
+
+export function textoPendiente(e: Exclude<EstadoPanelRemoto<unknown>, { estado: "listo" }>): string {
+  if (e.estado === "calculando") return t().calculo.calculando;
+  return e.causa === "presupuesto" ? t().calculo.limite : t().calculo.noDisponible;
 }

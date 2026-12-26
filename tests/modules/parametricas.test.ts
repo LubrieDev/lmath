@@ -644,12 +644,10 @@ describe("Panel ⓘ de curvas polares", () => {
   });
 
   test("las simetrías que se afirman son las que se verifican (regresión)", () => {
-    // r=sin(θ/10) NO es simétrica respecto al polo: r(θ+π)≠r(θ). Una versión anterior lo
-    // decía que sí porque su test "alternativo" era en realidad el de la recta θ=π/2
-    // duplicado. Los tests son condiciones SUFICIENTES: cuando ninguno pasa, el panel
-    // calla en vez de afirmar que no hay simetría.
-    const espiralito = analizarPolar("sin(theta/10)");
-    assert(!espiralito?.simetrias.includes("polo"), "sin(θ/10) no es simétrica al polo");
+    // r=1+cos(θ/2) no coincide consigo misma al girar media vuelta. r=sin(θ/10) sí, aunque
+    // r(θ+π)≠r(θ): r(θ+10π)=−r(θ), y (−r,θ) es el punto opuesto a (r,θ).
+    assert(!analizarPolar("1+cos(theta/2)")?.simetrias.includes("polo"), "1+cos(θ/2) no es simétrica al polo");
+    assert(analizarPolar("sin(theta/10)")?.simetrias.includes("polo") === true, "sin(θ/10) es simétrica al polo");
     // La circunferencia centrada las tiene todas; la cardioide solo la del eje polar.
     igual(analizarPolar("2")?.simetrias.length, 3, "la circunferencia, las tres");
     igual(analizarPolar("1+cos(theta)")?.simetrias.join(","), "ejePolar",

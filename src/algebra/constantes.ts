@@ -73,8 +73,9 @@ const enPoloMedioPi = (u: number): boolean => {
 };
 /** ¿Es `u` el float de k·pi? Polos de cot y csc, ceros de sin y tan. */
 const enPoloPi = (u: number): boolean => {
-  const k = u / Math.PI;
-  return Math.abs(k - Math.round(k)) < CERCA_POLO;
+  const k = u / Math.PI, vuelta = Math.round(k);
+  // Junto a 0 el argumento no arrastra el redondeo de π: anularlo haría que `sin(x)/x` valiese 0.
+  return vuelta === 0 ? u === 0 : Math.abs(k - vuelta) < CERCA_POLO;
 };
 
 /**

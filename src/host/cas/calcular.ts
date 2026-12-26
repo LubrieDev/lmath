@@ -1,14 +1,32 @@
-import { resolverBloque, notablesDeImplicita, type ResultadoBloque } from "../../CAS/api-legado";
+import { calcularEdo } from "../../diferenciales/hallar";
+import { estudiarCampoPlano } from "../../vector/estudioCampo";
+import { derivadaLatex, extraerFuncion, resolverBloque, notablesDeImplicita, type ResultadoBloque } from "../../CAS/api-legado";
 import { solucionTransportable } from "../info/latexSolucion";
 import { integralOperadorLatex, integralPrimitivaLatex, integralValorLatex, diagnosticarConstantes, normalizarEntrada } from "../../CAS/api-legado";
 import {resolverRaicesTexto,ejecutarConRecursos,extraerIntegral,evaluarValorIntegralRaicesTexto,integrarCuadradoAfinTexto,racionales,type OpcionesExactas,type PresentacionRaicesReales,type ResumenGlobalRaicesReales} from "../../CAS/api";
-import {expandirDobleSigno} from "../../engine/parsing/dobleSigno";
+import {expandirDobleSigno, tieneDobleSigno} from "../../engine/parsing/dobleSigno";
 import { evaluarArea, cuerpoAreaLatexExacto, prepararAreaExacta, prepararColaElemental } from "../analysis/areaIntegral";
 import { insertarProductoImplicito } from "../../engine/parsing/productoImplicito";
 import { TIPOS_TRABAJO_CAS_HOST, type TrabajoCASHost, type ResultadoCASHost, type VistaIntegralHost } from "./contrato";
+import { separarRestriccion } from "../../engine/parsing/restriccionDominio";
+import { zonaDeEcuacion } from "../../engine/analysis/zonasDeEcuacion";
 import type { OpcionesCuadratura } from "../../engine/analysis/cuadratura";
 import { PLAZO_WORKER_HOST_MS } from "./plazo";
+import { ETIQUETA_DIVERGENTE } from "../../engine/analysis/areaBajoRama";
+import type { ModoDesarrollo, Paso } from "../../desarrollo/contratos";
+import { desarrollarDefinida } from "../../desarrollo/definida";
+import { desarrollarDerivada } from "../../desarrollo/derivada";
+import { desarrollarSistema } from "../../desarrollo/sistema";
+import { calcularLinea } from "../../cuaderno/tarjeta";
+import { calcularAlgoritmo } from "../../algoritmo/calculo";
+import { calcularTensor } from "../../tensores/calculo";
+import type { IntegralDefinida } from "../../calculadora/algebra";
+import { calcularPeticion } from "../../calculadora/calculo";
+import { examinar } from "../../espacio/examen/examinar";
+import { conCoordenadasExactas, conOrigen, conjuntosEnEjes, estacionariosExactos, raicesExactas, valorEnCero } from "./formasExactas";
 
+/** Lo que se sabe cuando la búsqueda por intervalos no admite la función: nada. */
+const SIN_RAICES:PresentacionRaicesReales={intervalo:"",completitud:"parcial",raices:[],intervalosDeCeros:[],regionesNoResueltas:1};
 /** Host presentation runs in its own realm, with its own bounded caches. This
  * keeps the historical compact formulas while moving algebra AND quadrature
  * off the UI thread. Compatibility is explicit and never retries a budget or
@@ -25,17 +43,38 @@ export function calcularCASHost(trabajo: TrabajoCASHost, milisegundos = PLAZO_WO
     // Los dos ⓘ que resuelven sistemas con el álgebra histórica (mathjs). No consultan el reloj;
     // si un caso no termina, el planificador termina el hilo al vencer su plazo de seguridad.
     if (trabajo.tipo === "sistema-panel") {
-      const vista = transportable(resolverBloque(source.split("\n")));
+      const ecuaciones = source.split("\n"), vista = transportable(conCoordenadasExactas(ecuaciones, resolverBloque(ecuaciones)));
       return { estado: "terminado", tipo: "sistema-panel", source, vista,
         diagnostico: { proveedor: "resolverBloque", verificador: "resolverBloque" } };
     }
     if (trabajo.tipo === "notables-panel") {
-      const n = notablesDeImplicita(source);
-      const vista = n === null ? null : { raices: transportable(n.raices), interseccionesY: transportable(n.interseccionesY),
-        vertices: n.vertices === null ? null : transportable(n.vertices) };
+      const n = notablesDeImplicita(source), enZona = zonaDeEcuacion(source) !== null;
+      const vista = n === null ? null : { ...(enZona ? { enZona } : {}), ...(separarRestriccion(source).restriccion ? {} : conjuntosEnEjes(source)), raices: transportable(conOrigen(source, conCoordenadasExactas([source, "y=0"], n.raices))), interseccionesY: transportable(conOrigen(source, conCoordenadasExactas([source, "x=0"], n.interseccionesY))),
+        vertices: n.vertices === null ? null : transportable(n.vertices),
+        singulares: n.singulares && { ...n.singulares, puntos: n.singulares.puntos.map((p) => ({ ...p, solucion: solucionTransportable(p.solucion) })) } };
       return { estado: "terminado", tipo: "notables-panel", source, vista,
         diagnostico: { proveedor: "notablesDeImplicita", verificador: "resolverBloque" } };
     }
+    if (trabajo.tipo === "desarrollo-panel") {
+      const [modo, ...lineas] = source.split("\n"), vista = desarrollar(modo as ModoDesarrollo, lineas, () => calcularCASHost({ tipo: "integral-panel", source: lineas.join("\n") }, milisegundos, opciones, cuadratura));
+      return { estado: "terminado", tipo: "desarrollo-panel", source, vista, diagnostico: { proveedor: `desarrollar:${modo}`, verificador: "resolverBloque/derivarExpr/esPrimitiva" } };
+    }
+    if (trabajo.tipo === "espacio-panel")
+      return { estado: "terminado", tipo: "espacio-panel", source, vista: examinar(source), diagnostico: { proveedor: "examinar", verificador: "examinar" } };
+    if (trabajo.tipo === "cuaderno-panel")
+      return { estado: "terminado", tipo: "cuaderno-panel", source, vista: calcularLinea(source), diagnostico: { proveedor: "calcularLinea", verificador: "comprobada/resolver" } };
+    if (trabajo.tipo === "algoritmo")
+      return { estado: "terminado", tipo: "algoritmo", source, vista: calcularAlgoritmo(source), diagnostico: { proveedor: "calcularAlgoritmo", verificador: "simplificarLeida" } };
+    if (trabajo.tipo === "tensor")
+      return { estado: "terminado", tipo: "tensor", source, vista: calcularTensor(source), diagnostico: { proveedor: "calcularTensor", verificador: "Cuerpo" } };
+    if (trabajo.tipo === "campo")
+      return { estado: "terminado", tipo: "campo", source, vista: estudiarCampoPlano(source), diagnostico: { proveedor: "estudiarCampoPlano", verificador: "sigueAlCampo" } };
+    if (trabajo.tipo === "edo")
+      return { estado: "terminado", tipo: "edo", source, vista: calcularEdo(source), diagnostico: { proveedor: "calcularEdo", verificador: "valorEn" } };
+    if (trabajo.tipo === "calculadora")
+      return { estado: "terminado", tipo: "calculadora", source, vista: calcularPeticion(source, (integral) => definidaDe(calcularCASHost({ tipo: "integral-panel", source: integral }, milisegundos, opciones, cuadratura))), diagnostico: { proveedor: "calcularEntrada", verificador: "simplificarLeida" } };
+    if (trabajo.tipo === "derivada-panel")
+      return { estado: "terminado", tipo: "derivada-panel", source, vista: derivadaLatex(source.split("\n")), diagnostico: { proveedor: "derivadaLatex", verificador: "formaCorta" } };
     if(trabajo.tipo==="raices-panel") {
       const v=ejecutarConRecursos({...opciones,cancelado:()=>agotado()||!!opciones.cancelado?.()},recursos=>{
         const vistas:PresentacionRaicesReales[]=[];
@@ -71,10 +110,15 @@ export function calcularCASHost(trabajo: TrabajoCASHost, milisegundos = PLAZO_WO
           ...(conjuntos.length?{conjuntoExacto:conjuntos.join("\\cup ")}:{} )};
         return{estado:"calculado" as const,valor:union};
       });
-      if(v.estado!=="calculado")return v;
-      if(v.valor.estado!=="calculado")return v.valor;
+      const r=v.estado==="calculado"?v.valor:v;
+      // Rendirse por su propio límite de operaciones no dice nada de la ecuación; una cancelación o un presupuesto pedido, sí.
+      const seRinde=r.estado==="no-soportado"||r.estado==="presupuesto"&&!opciones.presupuesto&&!agotado()&&!opciones.cancelado?.();
+      if(r.estado!=="calculado"&&!seRinde)return r;
+      const exactas=tieneDobleSigno(source)?null:raicesExactas(source),estacionarios=tieneDobleSigno(source)?[]:estacionariosExactos(source),enCero=tieneDobleSigno(source)?null:valorEnCero(source);
+      if(r.estado!=="calculado"&&!exactas&&!estacionarios.length)return r;
+      const vista:PresentacionRaicesReales=r.estado==="calculado"?r.valor:SIN_RAICES;
       if(agotado())return {estado:"presupuesto",motivo:"Plazo global del cálculo de raíces"};
-      return {estado:"terminado",tipo:"raices-panel",source,vista:v.valor.valor,
+      return {estado:"terminado",tipo:"raices-panel",source,vista,...(exactas?{exactas}:{}),...(estacionarios.length?{estacionarios}:{}),...(enCero===null?{}:{enCero}),
         diagnostico:{proveedor:"resolverRaicesTexto",verificador:"verificarRaicesReales/presentarRaicesReales"}};
     }
     const exacta = prepararAreaExacta(source, { ...opciones,
@@ -164,6 +208,23 @@ export function calcularCASHost(trabajo: TrabajoCASHost, milisegundos = PLAZO_WO
             ? "verificarIntegralDefinidaRaices/presentarIntegralDefinidaRaices"+(proyeccionRaices?.estado==="calculado"?"/verificarEvaluacionIntegralRaices":"")
             : "verificarIntegralDefinidaRacional" } };
   } catch (e) { return { estado: "error", motivo: e instanceof Error ? e.message : String(e) }; }
+}
+
+function definidaDe(r: ResultadoCASHost): ReturnType<IntegralDefinida> {
+  const vista = r.estado === "terminado" && r.tipo === "integral-panel" ? r.vista : null, area = vista?.area;
+  return { exacta: vista?.conector === "=" ? vista.cuerpo : null, valor: area?.tipo === "valor" ? area.valor : null, diverge: area?.tipo === "etiqueta" && area.etiqueta === ETIQUETA_DIVERGENTE.etiqueta };
+}
+
+function desarrollar(modo: ModoDesarrollo, lineas: readonly string[], panel: () => ResultadoCASHost): readonly Paso[] {
+  if (modo === "system") return desarrollarSistema(lineas);
+  if (modo === "derivate") { const f = extraerFuncion(lineas[0] ?? ""); return f ? desarrollarDerivada(f) : []; }
+  const it = extraerIntegral(lineas.join("\n"));
+  if (modo !== "integral" || !it || tieneDobleSigno(insertarProductoImplicito(normalizarEntrada(it.integrando)))) return [];
+  const r = panel(), vista = r.estado === "terminado" && r.tipo === "integral-panel" ? r.vista : null, area = vista?.area;
+  return desarrollarDefinida(it, {
+    valor: area?.tipo === "valor" ? area.valor : null, cuerpo: vista?.cuerpo ?? null, exacto: vista?.conector === "=" && vista.cuerpo !== null,
+    impropia: area?.tipo === "valor" && area.impropia === true, diverge: area?.tipo === "etiqueta" && area.etiqueta === ETIQUETA_DIVERGENTE.etiqueta,
+  });
 }
 
 /** Un `ResultadoBloque` listo para cruzar entre hilos (ver `solucionTransportable`). */

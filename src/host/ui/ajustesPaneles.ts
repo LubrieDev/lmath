@@ -4,19 +4,22 @@
 
 import { t } from "../../i18n";
 import type { EstiloLinea, GrosorLinea, TrazoLinea } from "../../engine/parsing/estiloLinea";
-import type { LimitesVista } from "../../engine/contracts";
+import type { VistaBloque } from "./ajustesBloque";
 import type { UnidadCabecera } from "../../engine/parsing/limitesVista";
 import {
   anadirParametro, componerRango, dominioDeLinea, ecuacionesDe, fijarDominio, fijarParametro,
-  parametrosDeFuente, rangoEscrito, sinDirectivaDom,
+  ecuacionDePlot, fijarDominioDePlot, lineasPlot, parametrosDeFuente, rangoEscrito, sinDirectivaDom,
 } from "../edicionFuente";
 import {
   cambiarEstilo, componerCabecera, estiloDeLinea, fijarEstiloEnLinea, leerOpcionesCabecera,
-  lineasDeEcuaciones, rangoDeVista, type OpcionesEscritas, type SeccionLeida,
+  lineasDeEcuaciones, rangoDeVista, redondearExtremo, type OpcionesEscritas, type SeccionLeida,
 } from "../reescrituraBloque";
+import { ASPECTOS } from "../../espacio/contratos";
+import { alternarAspecto, aspectosDe, leerLimites3D } from "../../espacio/lectura";
 import { montarIcono, ponerTooltip } from "./controles";
+import { panelHerramientas, type EntornoHerramientas, type EstadoHerramientas } from "./ajustesHerramientas";
 
-export const PESTANAS = ["ecuaciones", "vista", "curvas", "parametros"] as const;
+export const PESTANAS = ["herramientas", "ecuaciones", "vista", "curvas", "parametros"] as const;
 export type Pestana = typeof PESTANAS[number];
 
 export interface OpcionesCambio {
@@ -35,11 +38,13 @@ export interface ApiPaneles {
   readonly cambiar: (fn: (s: SeccionLeida) => SeccionLeida | null, opciones?: OpcionesCambio) => void;
   /** Texto que se está tecleando en Ecuaciones: se escribe al dejar de teclear. */
   readonly borrador: (source: string | null) => void;
-  readonly vista: () => LimitesVista;
+  readonly vista: () => VistaBloque;
   /** Cuántas curvas del cuerpo admiten estilo y dominio. */
   readonly curvasDe: (source: string) => number;
   readonly reservados: (source: string) => ReadonlySet<string> | undefined;
   readonly globales: () => { bloqueo: boolean };
+  readonly herramientas: EstadoHerramientas;
+  readonly entorno: EntornoHerramientas;
 }
 
 const UNIDADES: readonly (UnidadCabecera | null)[] = [null, "numbers", "pi", "both", "auto"];
@@ -85,7 +90,7 @@ function muestraLinea(padre: HTMLElement, trazo: TrazoLinea, grosor: GrosorLinea
   });
 }
 
-function seccion(padre: HTMLElement, rotulo: string): HTMLElement {
+export function seccion(padre: HTMLElement, rotulo: string): HTMLElement {
   const s = padre.createDiv({ cls: "lmath-ajustes-seccion" });
   s.createDiv({ cls: "lmath-ajustes-rotulo", text: rotulo });
   return s;
@@ -114,7 +119,7 @@ export function segmentado<T>(
 }
 
 /** Enter ejecuta `alEnter`. */
-function entrada(
+export function entrada(
   padre: HTMLElement, valor: string, etiqueta: string, alEnter?: () => void, marcador = "",
 ): HTMLInputElement {
   const i = padre.createEl("input", { cls: "lmath-entrada", type: "text", value: valor });
@@ -128,6 +133,22 @@ function entrada(
     alEnter();
   });
   return i;
+}
+
+export function interruptor(
+  padre: HTMLElement, titulo: string, detalle: string | null, encendido: boolean, alPulsar: () => void, habilitado = true,
+): void {
+  const fila = padre.createDiv({ cls: "lmath-ajustes-fila" });
+  const textos = fila.createDiv({ cls: "lmath-ajustes-fila-textos" });
+  textos.createDiv({ cls: "lmath-ajustes-fila-titulo", text: titulo });
+  if (detalle) textos.createDiv({ cls: "lmath-ajustes-fila-detalle", text: detalle });
+  const mando = fila.createDiv({ cls: "lmath-interruptor" });
+  mando.setAttr("role", "switch");
+  mando.setAttr("aria-checked", String(encendido));
+  mando.setAttr("aria-label", titulo);
+  mando.toggleClass("lmath-activo", encendido);
+  mando.createDiv({ cls: "lmath-interruptor-manija" });
+  accionable(mando, alPulsar, habilitado);
 }
 
 // ── Ecuaciones ─────────────────────────────────────────────────────────────────────────
@@ -215,17 +236,7 @@ function panelVista(panel: HTMLElement, api: ApiPaneles): void {
   // general; si coincide, quita la palabra y deja mandar al ajuste.
   const conVista = rango !== null;
   const bloqueado = opciones.bloqueo ?? api.globales().bloqueo;
-  const fila = panel.createDiv({ cls: "lmath-ajustes-fila" });
-  const textos = fila.createDiv({ cls: "lmath-ajustes-fila-textos" });
-  textos.createDiv({ cls: "lmath-ajustes-fila-titulo", text: txt.bloquear });
-  textos.createDiv({ cls: "lmath-ajustes-fila-detalle", text: conVista ? txt.bloquearDetalle : txt.bloquearSinVista });
-  const interruptor = fila.createDiv({ cls: "lmath-interruptor" });
-  interruptor.setAttr("role", "switch");
-  interruptor.setAttr("aria-checked", String(conVista && bloqueado));
-  interruptor.setAttr("aria-label", txt.bloquear);
-  interruptor.toggleClass("lmath-activo", conVista && bloqueado);
-  interruptor.createDiv({ cls: "lmath-interruptor-manija" });
-  accionable(interruptor, () => {
+  interruptor(panel, txt.bloquear, conVista ? txt.bloquearDetalle : txt.bloquearSinVista, conVista && bloqueado, () => {
     const quiere = !bloqueado;
     api.cambiar((s) => {
       const leidas = leerOpcionesCabecera(s.cabecera);
@@ -237,17 +248,45 @@ function panelVista(panel: HTMLElement, api: ApiPaneles): void {
   }, conVista);
 }
 
+function panelVista3D(panel: HTMLElement, api: ApiPaneles): void {
+  const txt = t().menuBloque, T = t().espacio.aspecto, { cabecera, source } = api.seccion();
+
+  const puestos = aspectosDe(source), aspecto = seccion(panel, T.titulo);
+  for (const cual of ASPECTOS)
+    interruptor(aspecto, T[cual], null, puestos.has(cual), () => api.cambiar((s) => ({ ...s, source: alternarAspecto(s.source, cual) })));
+
+  const limites = seccion(panel, txt.limites), { limites: escritos, error } = leerLimites3D(cabecera), { caja } = api.vista();
+  const campos = (["x", "y", "z"] as const).map((eje, e) => {
+    const fila = limites.createDiv({ cls: "lmath-ajustes-intervalo" }), rango = escritos ? escritos[e] : caja?.[e];
+    const extremo = (i: 0 | 1): string => rango ? redondearExtremo(rango[i], rango[1] - rango[0]) : "";
+    fila.createSpan({ text: eje });
+    const desde = entrada(fila, extremo(0), `${eje} ${txt.desde}`, () => aplicar(), txt.auto);
+    fila.createSpan({ text: "…" });
+    return [desde, entrada(fila, extremo(1), `${eje} ${txt.hasta}`, () => aplicar(), txt.auto)] as const;
+  });
+  const aplicar = () => {
+    const [x, y, z] = campos.map((par) => par.map((i) => i.value.trim().replace("−", "-").replace(/^(-?\d+),(\d+)$/, "$1.$2")).join(","));
+    const nueva = componerCabecera(api.modo, { rango: [x, y, ...(z === "," ? [] : [z])].join(":"), unidad: null, bloqueo: null });
+    api.cambiar((s) => leerLimites3D(nueva).error ? null : { ...s, cabecera: nueva }, { invalido: txt.limitesInvalidos });
+  };
+  const acciones = limites.createDiv({ cls: "lmath-ajustes-acciones" });
+  boton(acciones, txt.aplicar, aplicar, true);
+  if (escritos || error)
+    boton(acciones, txt.quitarVista, () => api.cambiar((s) => ({ ...s, cabecera: `_${api.modo}` })));
+}
+
 // ── Curvas ─────────────────────────────────────────────────────────────────────────────
 
 /** La línea del cuerpo donde se escribe la curva `c`, o null si no tiene una propia. */
 function lineaDeCurva(source: string, c: number, total: number): number | null {
+  if (c >= total) return lineasPlot(source)[c - total] ?? null;
   return lineasDeEcuaciones(source.split(/\r?\n/), total, (p) => ecuacionesDe(p).length)[c] ?? null;
 }
 
 function panelCurvas(panel: HTMLElement, api: ApiPaneles): void {
   const txt = t().menuBloque;
   const { source } = api.seccion();
-  const total = api.curvasDe(source);
+  const propias = api.curvasDe(source), total = propias + (api.modo === "graph" ? lineasPlot(source).length : 0);
   const lineas = source.split(/\r?\n/);
   if (total === 0) panel.createDiv({ cls: "lmath-ajustes-fila-detalle", text: txt.sinCurvas });
 
@@ -262,7 +301,7 @@ function panelCurvas(panel: HTMLElement, api: ApiPaneles): void {
   };
 
   for (let c = 0; c < total; c++) {
-    const i = lineaDeCurva(source, c, total);
+    const i = lineaDeCurva(source, c, propias);
     const estilo: EstiloLinea = (i !== null ? estiloDeLinea(lineas[i]) : null) ?? {};
     const tarjeta = panel.createDiv({ cls: "lmath-ajustes-curva" });
     const titulo = tarjeta.createDiv({ cls: "lmath-ajustes-curva-titulo" });
@@ -300,7 +339,7 @@ function panelCurvas(panel: HTMLElement, api: ApiPaneles): void {
     })), estilo.grosor ?? "normal", (v) => escribirEstilo(c, { grosor: v === "normal" ? null : v }));
 
     // Dominio: `{desde ≤ x ≤ hasta}`. Se escribe con Enter o al salir de los dos campos.
-    const dominio = dominioDeLinea(lineas[i]);
+    const dominio = dominioDeLinea(ecuacionDePlot(lineas[i]));
     tarjeta.createDiv({ cls: "lmath-ajustes-fila-detalle", text: txt.dominio });
     const fila = tarjeta.createDiv({ cls: "lmath-ajustes-intervalo" });
     let escrito = `${dominio.desde}\n${dominio.hasta}`;
@@ -309,7 +348,8 @@ function panelCurvas(panel: HTMLElement, api: ApiPaneles): void {
       if (`${a}\n${b}` === escrito) return;
       escrito = `${a}\n${b}`;
       api.cambiar((s) => {
-        const nuevo = fijarDominio(s.source, c, api.curvasDe(s.source), a, b);
+        const suyas = api.curvasDe(s.source), i = lineaDeCurva(s.source, c, suyas);
+        const nuevo = c < suyas ? fijarDominio(s.source, c, suyas, a, b) : fijarDominioDePlot(s.source, i, a, b);
         return nuevo === null ? null : { cabecera: s.cabecera, source: nuevo };
       }, { invalido: txt.dominioInvalido });
     };
@@ -346,7 +386,7 @@ function panelParametros(panel: HTMLElement, api: ApiPaneles): void {
     valor.addEventListener("change", () =>
       escribir((s) => fijarParametro(s, p.nombre, valor.value, api.reservados(s))));
     const quitar = fila.createDiv({ cls: "lmath-ajustes-quitar" });
-    montarIcono(quitar, "cerrar", 12);
+    montarIcono(quitar, "close", 12);
     quitar.setAttr("aria-label", txt.borrar(p.escrito));
     accionable(quitar, () => escribir((s) => fijarParametro(s, p.nombre, null, api.reservados(s))));
   }
@@ -364,5 +404,5 @@ function panelParametros(panel: HTMLElement, api: ApiPaneles): void {
 }
 
 export function construirPanel(panel: HTMLElement, pestana: Pestana, api: ApiPaneles): void {
-  ({ ecuaciones: panelEcuaciones, vista: panelVista, curvas: panelCurvas, parametros: panelParametros })[pestana](panel, api);
+  ({ herramientas: panelHerramientas, ecuaciones: panelEcuaciones, vista: api.modo === "graph3d" ? panelVista3D : panelVista, curvas: panelCurvas, parametros: panelParametros })[pestana](panel, api);
 }

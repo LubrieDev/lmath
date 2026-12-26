@@ -180,6 +180,31 @@ export function leerSeccion(texto: string, lineaInicio: number, modo: string): S
   return { cabecera, source: cuerpo.join("\n") };
 }
 
+/** Marcas de cita y sangría que llevan las líneas que siguen a una valla; la de lista se vuelve espacios. */
+const prefijoDeCuerpo = (prefijo: string): string =>
+  prefijo.replace(/(?:[-+*]|\d+[.)])\s+$/, (marca) => " ".repeat(marca.length));
+
+/** Pone un bloque nuevo justo debajo del que abre en `lineaInicio`, o null si ahí ya no está ese bloque. */
+export function insertarBloqueDebajo(
+  texto: string, lineaInicio: number, modo: string, nuevo: SeccionLeida,
+): string | null {
+  if (!leerSeccion(texto, lineaInicio, modo)) return null;
+  const lineas = texto.split(/\r?\n/);
+  const m = VALLA.exec(lineas[lineaInicio])!;
+  let fin = lineaInicio + 1;
+  while (fin < lineas.length) {
+    const c = /^\s*(?:>\s*)*(`{3,}|~{3,})\s*$/.exec(lineas[fin]);
+    if (c && c[1][0] === m[2][0] && c[1].length >= m[2].length) break;
+    fin++;
+  }
+  if (fin === lineas.length) return null;
+  const prefijo = prefijoDeCuerpo(m[1]);
+  const bloque = ["", `\`\`\`${nuevo.cabecera}`, ...nuevo.source.split("\n"), "```"];
+  if (lineas[fin + 1]?.replace(/^[\s>]+/, "")) bloque.push("");
+  lineas.splice(fin + 1, 0, ...bloque.map((l) => (prefijo + l).replace(/\s+$/, "")));
+  return lineas.join(texto.includes("\r\n") ? "\r\n" : "\n");
+}
+
 /**
  * Aplica los cambios al texto del fichero, o devuelve null si la sección ya no es la que se leyó:
  * escribir sobre una línea inesperada estropearía la nota. Las líneas del cuerpo van de
@@ -213,9 +238,7 @@ export function reescribirSeccion(
     lineas[n] = prefijo + nueva.replace(/^\s+/, "");
   }
   if (cambios.cuerpo !== undefined) {
-    // Cada línea nueva lleva las marcas de cita y la sangría de la valla; la marca de lista, que
-    // solo va en la primera línea del elemento, se vuelve espacios.
-    const prefijo = m[1].replace(/(?:[-+*]|\d+[.)])\s+$/, (marca) => " ".repeat(marca.length));
+    const prefijo = prefijoDeCuerpo(m[1]);
     const cierra = (linea: string) => {
       const c = /^\s*(?:>\s*)*(`{3,}|~{3,})\s*$/.exec(linea);
       return c !== null && c[1][0] === m[2][0] && c[1].length >= m[2].length;

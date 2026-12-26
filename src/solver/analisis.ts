@@ -2,7 +2,21 @@
 
 // pasos: resolución del muestreo, fina para no perder raíces juntas en funciones
 // oscilantes (p.ej. tan, sin de alta frecuencia).
-const RANGO_X = { min: -10, max: 10, pasos: 1000 };
+export const RANGO_X = { min: -10, max: 10, pasos: 1000 };
+
+/** ¿`f` no deja de crecer en valor absoluto al acercarse al pico que hay en `[a, b]`? Un máximo de
+ *  verdad se queda quieto; junto a una asíntota, cien veces más cerca es siempre mucho más alto. */
+export function picoSinTope(f: (x: number) => number, a: number, b: number): boolean {
+  let lo = a, hi = b;
+  for (let k = 0; k < 60; k++) {
+    const p = lo + (hi - lo) / 3, q = hi - (hi - lo) / 3, u = Math.abs(f(p)), v = Math.abs(f(q));
+    if (!(u < Infinity) || !(v < Infinity)) return true;
+    if (u < v) lo = p; else hi = q;
+  }
+  const t = (lo + hi) / 2, h = (b - a) / 100;
+  const alto = (d: number): number => Math.max(...[f(t - d), f(t + d)].filter((v) => !Number.isNaN(v)).map(Math.abs));
+  return alto(h / 100) > 1.2 * alto(h);
+}
 
 // Por encima de este número de raíces (o de vértices), la función se considera
 // con "demasiados" puntos notables (p.ej. sin/cos/tan, oscilantes): no se dibujan
@@ -161,6 +175,8 @@ function detectarRaices(
   return { puntos: raices.sort((p, q) => p - q), intervalos };
 }
 
+const MUESTRAS_LLANO = 12, RUIDO_LLANO = 64 * Number.EPSILON;
+
 /**
  * Vértices locales (min/max) por cambio de signo de la pendiente discreta,
  * DISTINGUIENDO extremos reales de picos de asíntota (tan, sec, csc, cot…).
@@ -195,6 +211,17 @@ function detectarVertices(
     return !Number.isFinite(pico) || pico > Math.max(Math.abs(yL), Math.abs(yR)) * 4;
   };
 
+  const amplitud = ys.reduce((m, y) => (Number.isFinite(y) ? Math.max(m, Math.abs(y)) : m), 0);
+  /** En un tramo constante (`|x-1|+x` antes de 1) el redondeo sube y baja sin que haya extremos. */
+  const llano = (i: number, sentido: 1 | -1): boolean => {
+    const ruido = RUIDO_LLANO * Math.max(Math.abs(ys[i]), Math.min(amplitud, Math.max(1, Math.abs(xs[i]))));
+    for (let k = 1; k <= MUESTRAS_LLANO; k++) {
+      const y = ys[i + sentido * k];
+      if (y === undefined || !(Math.abs(y - ys[i]) <= ruido)) return false;
+    }
+    return true;
+  };
+
   const vertices: Vertice[] = [];
   for (let i = 1; i < xs.length - 1; i++) {
     const yPrev = ys[i - 1], yCurr = ys[i], yNext = ys[i + 1];
@@ -210,12 +237,14 @@ function detectarVertices(
     const tipo: "min" | "max" | null =
       dAntes < 0 && dDespues > 0 ? "min" :
       dAntes > 0 && dDespues < 0 ? "max" : null;
-    if (tipo === null) continue;
+    if (tipo === null || llano(i, 1) || llano(i, -1)) continue;
 
     // Descarta picos de asíntota (escala-invariante): cambio de signo con polo
     // entre la muestra y cualquiera de sus vecinas.
     if (cruzaPolo(xs[i - 1], yPrev, xs[i], yCurr) ||
         cruzaPolo(xs[i], yCurr, xs[i + 1], yNext)) continue;
+    // `1/x²` sube por los dos lados sin cambiar de signo.
+    if ((tipo === "max") === yCurr > 0 && picoSinTope(evaluar, xs[i - 1], xs[i + 1])) continue;
 
     // Refinamiento parabólico: la muestra `i` solo es la MÁS cercana al extremo,
     // no el extremo en sí (puede estar a ±delta/2). Ajustamos la parábola que pasa
@@ -237,9 +266,10 @@ function detectarVertices(
 }
 
 export function analizarFuncion(
-  evaluar: (x: number) => number
+  evaluar: (x: number) => number,
+  { min, max }: { readonly min: number; readonly max: number } = RANGO_X
 ): { raices: number[]; vertices: Vertice[]; intervalosRaiz: IntervaloRaiz[] } {
-  const { min, max, pasos } = RANGO_X;
+  const { pasos } = RANGO_X;
   const delta = (max - min) / pasos;
 
   // Muestreo uniforme único, reutilizado por raíces y vértices.
@@ -272,7 +302,7 @@ export function raicesALatex(
   sueltas: readonly number[]
 ): string {
   const num = (v: number): string => {
-    if (v === Infinity) return "\\infty";
+    if (v === Infinity) return "+\\infty";
     if (v === -Infinity) return "-\\infty";
     const r = parseFloat(v.toFixed(4));
     return Object.is(r, -0) ? "0" : String(r);

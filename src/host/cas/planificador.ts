@@ -6,13 +6,15 @@ interface Tarea {
   readonly cliente: number;
   readonly trabajo: TrabajoCASHost;
   readonly resolver: (r: ResultadoCASHost) => void;
-  readonly temporizador: ReturnType<typeof setTimeout>;
 }
 interface Plaza {
   readonly servicio: ServicioSimbolicoWorker<TrabajoCASHost, ResultadoCASHost>;
   tarea?: Tarea;
 }
-/** A fixed worker ceiling, FIFO admission and last-request ownership PER block.
+/** A fixed worker ceiling, a FIFO queue and last-request ownership PER block.
+ * Blocks are never refused: each one holds at most one request, so the queue is bounded by the open
+ * blocks, and a note may have any number of them. For the same reason the deadline covers only the
+ * run, never the wait behind other blocks.
  * A replacement cannot cancel a different block. Closed clients release queued
  * work and running synchronous algebra; an empty pool releases all warm workers. */
 export class PlanificadorCASHost {
@@ -22,12 +24,9 @@ export class PlanificadorCASHost {
   private cola: Tarea[] = [];
   private serial = 0;
   private cerrado = false;
-  private readonly plazo: number;
-  constructor(crearWorker: () => PuertoWorkerSimbolico, opciones: { concurrencia?: number; clientes?: number; milisegundos?: number } = {}) {
+  constructor(crearWorker: () => PuertoWorkerSimbolico, opciones: { concurrencia?: number; milisegundos?: number } = {}) {
     const n = opciones.concurrencia ?? 2;
-    this.plazo = opciones.milisegundos ?? PLAZO_WORKER_HOST_MS;
-    this.maxClientes = opciones.clientes ?? 32;
-    if (!Number.isSafeInteger(n) || n < 1 || n > 4 || !Number.isSafeInteger(this.maxClientes) || this.maxClientes < 1 || this.maxClientes > 128)
+    if (!Number.isSafeInteger(n) || n < 1 || n > 4)
       throw new Error("Capacidad del planificador inválida");
     this.plazas = Array.from({ length: n }, () => ({ servicio: new ServicioSimbolicoWorker<TrabajoCASHost, ResultadoCASHost>(() => {
       const w = crearWorker(); this.puertos.add(w);
@@ -40,7 +39,6 @@ export class PlanificadorCASHost {
       };
     }, { milisegundos: opciones.milisegundos ?? PLAZO_WORKER_HOST_MS }) }));
   }
-  private readonly maxClientes: number;
   estado() { return { clientes: this.clientes.size, pendientes: this.cola.length,
     ejecutando: this.plazas.filter(p => p.tarea).length, workers: this.puertos.size, cerrado: this.cerrado }; }
   private retirar(cliente: number, estado: "cancelado" | "obsoleto"): void {
@@ -69,28 +67,18 @@ export class PlanificadorCASHost {
   }
   crearSesion(): SesionCASHost {
     const id = ++this.serial;
-    const admitido = !this.cerrado && this.clientes.size < this.maxClientes;
-    if (admitido) this.clientes.add(id);
+    if (!this.cerrado) this.clientes.add(id);
     let cerrada = false;
     return {
       ejecutar: trabajo => {
         if (cerrada || this.cerrado) return Promise.resolve({ estado: "cancelado", motivo: "Consumidor cerrado" });
-        if (!admitido) return Promise.resolve({ estado: "presupuesto", motivo: "Límite de consumidores" });
         this.retirar(id, "obsoleto");
         if (!trabajo || !TIPOS_TRABAJO_CAS_HOST.includes(trabajo.tipo) || typeof trabajo.source !== "string" || trabajo.source.length > 32768) {
           this.drenar();
           return Promise.resolve({ estado: "no-soportado", motivo: "Entrada fuera del límite del host" });
         }
         return new Promise<ResultadoCASHost>(resolver => {
-          // Admission starts the deadline, including time spent in the queue.
-          const t: Tarea = { cliente: id, trabajo: { ...trabajo }, resolver: r => {
-            clearTimeout(t.temporizador); resolver(r);
-          }, temporizador: setTimeout(() => {
-            this.cola = this.cola.filter(q => q !== t);
-            for (const p of this.plazas) if (p.tarea === t) { p.tarea = undefined; p.servicio.cancelar(); }
-            t.resolver({ estado: "presupuesto", motivo: "Plazo de admisión agotado" }); this.drenar();
-          }, this.plazo) };
-          this.cola.push(t); this.drenar();
+          this.cola.push({ cliente: id, trabajo: { ...trabajo }, resolver }); this.drenar();
         });
       },
       cancelar: () => { this.retirar(id, "cancelado"); this.drenar(); },

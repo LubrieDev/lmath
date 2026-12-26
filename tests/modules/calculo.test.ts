@@ -539,10 +539,13 @@ describe("Integral definida: primitiva simbólica (integrarExpr + Barrow)", () =
     }
   });
 
-  test("irracional sin forma cerrada → \\approx (∫₀¹ eˣ dx = e−1 ≈ 1.7183)", () => {
-    const r = cuerpoAreaLatexExacto("\\int_{0}^{1}e^{x}\\,dx");
-    igual(r.conector, "\\approx", "usa ≈");
-    assert(r.cuerpo !== null && /1\.718/.test(r.cuerpo), `decimal e−1: ${r.cuerpo}`);
+  test("Barrow deja la forma cerrada: e−1, π/2 y sen 1 − cos 1, no sus decimales", () => {
+    for (const [s, cuerpo] of [["\\int_{0}^{1}e^{x}\\,dx", "e-1"], ["\\int_{0}^{\\pi}\\sin^{2}x\\,dx", "\\frac{\\pi}{2}"],
+      ["\\int_{0}^{1} x \\sin(x) \\, dx", "\\sin\\left(1\\,\\mathrm{rad}\\right)-\\cos\\left(1\\,\\mathrm{rad}\\right)"]]) {
+      const r = cuerpoAreaLatexExacto(s);
+      igual(r.cuerpo, cuerpo, s);
+      igual(r.conector, "=", s);
+    }
   });
 
   test("polo interior: Barrow NO se aplica, se respeta la divergencia", () => {
@@ -554,8 +557,8 @@ describe("Integral definida: primitiva simbólica (integrarExpr + Barrow)", () =
       "la etiqueta existe, y es la que el host pinta sobre el plano");
   });
 
-  test("sin primitiva simbólica: valor numérico honesto con \\approx (∫₀¹ x·sin x)", () => {
-    const r = cuerpoAreaLatexExacto("\\int_{0}^{1} x \\sin(x) \\, dx");
+  test("sin primitiva simbólica: valor numérico honesto con \\approx (∫₀¹ e^(−x²))", () => {
+    const r = cuerpoAreaLatexExacto("\\int_{0}^{1} e^{-x^2} \\, dx");
     igual(r.conector, "\\approx", "sin primitiva ⇒ aproximado");
   });
 });
@@ -566,9 +569,9 @@ describe("Derivada de exponencial base≠e: \\ln k simbólico, no decimal (regre
     assert(g !== null && /log\(3, ?e\)/.test(g), `el string graficado usa log(3, e): ${g}`);
     assert(!/1\.0986/.test(g!), `sin el decimal de ln 3: ${g}`);
     const tex = derivadaLatex(["3^x"]);
-    // La función desnuda `\ln 3` acompaña una POTENCIA (`3^x`): se parentiza para acotar el
-    // argumento junto al superíndice → `3^{x}\left(\ln 3\right)` (política de algebra/latex.ts).
-    assert(/3\^\{x\}\\left\(\\ln 3\\right\)/.test(tex), `LaTeX = 3^{x}\\left(\\ln 3\\right): ${tex}`);
+    // `\ln 3` va detrás de la potencia, sin paréntesis: el superíndice ya está cerrado entre llaves
+    // (la expresión nueva se demuestra igual a la del derivador antes de publicarse).
+    assert(/3\^\{x\}\\ln 3$/.test(tex), `LaTeX = 3^{x}\\ln 3: ${tex}`);
     assert(!/1\.09/.test(tex), `el LaTeX no lleva el decimal roto: ${tex}`);
   });
 
@@ -603,7 +606,7 @@ describe("Derivada: exponentes decimales conservan su dependencia de x", () => {
     const ec = sustituirParametros(source.split(/\r?\n/)[0], parametros, valores);
     igual(ec, "(1)x^{(1.01)}");
     verificar(ec, x => 1.01 * x ** 0.01);
-    igual(derivadaLatex([ec]), String.raw`f'\left(x\right) = \frac{101x^{\frac{1}{100}}}{100}\quad\text{si }x > 0`);
+    igual(derivadaLatex([ec]), String.raw`f'\left(x\right) = \frac{101x^{\frac{1}{100}}}{100},\quad x> 0`);
   });
 
   test("el cambio de B en el deslizador recalcula la derivada", () => {
@@ -661,7 +664,7 @@ describe("Derivada: exponentes decimales conservan su dependencia de x", () => {
     // emitted by the certified consumer, rather than legacy formatting.
     verificar("x^(1.25)", x => 1.25 * x ** 0.25);
     verificar("x^(101/100)", x => 1.01 * x ** 0.01);
-    assert(derivadaLatex(["x^(1.25)"]).includes("x > 0"), "rama principal abierta visible");
+    assert(derivadaLatex(["x^(1.25)"]).includes("x> 0"), "rama principal abierta visible");
     verificar("x^(1/3)", x => 1 / (3 * Math.cbrt(x) ** 2), [-8, -1, 1, 8]);
     igual(derivarExpr("x^2"), "2 * x");
     igual(derivarEcuacion("(1)x^{(3)}"), "3 * x ^ 2");
@@ -888,11 +891,16 @@ describe("Panel ⓘ de integrales definidas (analisisIntegral)", () => {
   });
 
   test("impropia sin primitiva: el panel redondea a la precisión que tiene, con ≈", () => {
-    // ∫₀⁴dx/√x = 4, pero el método converge a 1e-4 y se leía "≈ 3.9996": cuatro decimales
-    // de los que el último es ruido. Ver `cuerpoAreaExactoBase`.
+    // La cuadratura general converge a 1e-4 y ∫₀⁴dx/√x se leía "≈ 3.9996": cuatro decimales
+    // de los que el último era ruido. Ver `conLimitesExactos`.
     const r = cuerpoAreaLatexExacto("\\int_{0}^{4} \\frac{1}{\\sqrt{x}} \\, dx");
-    igual(r.cuerpo, "4", "se redondea a 4");
-    igual(r.conector, "\\approx", "sin dejar de ser aproximado");
+    igual(r.cuerpo, "4", "vale 4");
+    igual(r.conector, "=", "y es exacto: el extremo singular se toma como límite");
+    for (const [f, v] of [["\\frac{e^{-x}}{\\sqrt{x}}", "1.4936"], ["\\frac{\\cos x}{\\sqrt{x}}", "1.809"], ["\\frac{\\sin(x)}{x\\sqrt{x}}", "1.9352"]]) {
+      const s = cuerpoAreaLatexExacto(`\\int_{0}^{1} ${f} \\, dx`);
+      igual(s.cuerpo, v, "cuatro decimales buenos");
+      igual(s.conector, "\\approx", "sin dejar de ser aproximado");
+    }
     // Con primitiva (x^{-0.5} sí la tiene) Barrow da el valor EXACTO: la tolerancia de
     // consistencia se afloja en las impropias, que si no rechazaban siempre la primitiva.
     const exacto = cuerpoAreaLatexExacto("\\int_{0}^{1} x^{-0.5} \\, dx");
