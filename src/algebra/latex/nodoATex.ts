@@ -13,6 +13,7 @@ import { CENTINELAS_SIGNO } from "../../engine/parsing/dobleSigno";
 import { desdeDecimal } from "../../math/racional";
 import { analizarDecimal, exponenteRacional, radicalDecimalViable, radicalLegible } from "../potenciaRacional";
 import { normalizarSignosFraccion } from "./signosFraccion";
+import { noTras } from "../patronAislado";
 
 // ─────────────────────────────────────────────
 // LaTeX → presentación
@@ -453,7 +454,7 @@ export function opcionesTexExactas(arbol: Nodo): typeof OPCIONES_TEX {
 }
 
 /** Elimina artefactos de espaciado que mathjs introduce en el LaTeX generado. */
-const EXPONENCIAL = /(?<![\d.])(\d+)(?:\.(\d+))?\s*\\cdot\s*10\^\{\+(\d+)\}/g;
+const EXPONENCIAL = noTras(/[\d.]/, /(\d+)(?:\.(\d+))?\s*\\cdot\s*10\^\{\+(\d+)\}/g);
 export function limpiarTex(tex: string): string {
   let resultado = embellecerInversasLatex(tex).replace(EXPONENCIAL, (_, entera: string, decimales: string | undefined, cifras: string) => {
     const n = Number(cifras), d = decimales ?? "";
@@ -500,8 +501,8 @@ export function limpiarTex(tex: string): string {
   // duplicar (`\left\left(`). El LaTeX generado siempre tiene los paréntesis balanceados,
   // así que `\left`/`\right` quedan emparejados.
   resultado = resultado
-    .replace(/(?<!\\left)\(/g, "\\left(")
-    .replace(/(?<!\\right)\)/g, "\\right)");
+    .replace(/(?:\\left)?\(/g, "\\left(")
+    .replace(/(?:\\right)?\)/g, "\\right)");
   return resultado.trim();
 }
 

@@ -40,8 +40,7 @@ export async function montarPanelFormulas(
     ? montarCajaMandos(motor.plugin, panelLatex, mandos.parametros, ctx, mandos.alCambiar) : null;
   const { barra, menu, caja, itemEstilo } = crearMenuDesplegable(panelLatex);
   // A long list scrolls inside the usual dropdown, never stretches the block.
-  menu.style.bottom = "8px";
-  caja.setCssStyles({ minHeight: "0", maxWidth: "calc(100% - 16px)", overflowY: "auto", overflowX: "hidden" });
+  menu.toggleClass("lmath-menu-largo", true);
   menu.setAttribute("role", "menu");
   if (reparto.sinBarra) barra.setCssStyles({ display: "none" });
 

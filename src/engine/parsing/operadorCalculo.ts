@@ -39,7 +39,7 @@ function leerGrupo(s: string, i: number): { texto: string; fin: number } | null 
 }
 
 const limpiar = (s: string): string => s
-  .replace(/[\u200B\u200C\u200D\uFEFF]/gu, "")
+  .replace(/\u200B|\u200C|\u200D|\uFEFF/g, "")
   .replace(/[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g, " ")
   .replace(/\\(?:displaystyle|limits|nolimits)(?![a-zA-Z])/g, " ")
   .trim();

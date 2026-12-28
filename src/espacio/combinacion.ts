@@ -88,7 +88,7 @@ const INFINITOS: Rango = [-Infinity, Infinity];
 export function variablesDeTerna(c: Componentes): { componentes: Componentes; parametros: string[] } | null {
   const leer = (componentes: Componentes): { componentes: Componentes; parametros: string[] } | null => {
     const usadas = componentes.map(variablesDe);
-    return usadas.every((u) => u !== null) ? { componentes, parametros: [...new Set(usadas.flatMap((u) => [...u!]))].sort() } : null;
+    return usadas.every((u) => u !== null) ? { componentes, parametros: [...new Set(usadas.flatMap((u) => [...u]))].sort() } : null;
   };
   const normales = c.map(normalizar3D) as unknown as Componentes, r = leer(normales);
   return r && r.parametros.length > 0 ? leer(normales.map(sinPhi) as unknown as Componentes) : r;

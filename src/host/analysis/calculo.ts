@@ -127,7 +127,7 @@ function conFormaExacta(r: ResultadoLimite, expr: string, q: LimiteEscrito, a: n
   const exacto = limiteExacto(expr, q.variable, normalizar(q.punto), v.tipo === "finito" ? v.valor : null);
   if (!exacto) return r;
   const de = <T extends ResultadoLimite["valor"] | null>(l: T): T | ValorLimite => l?.tipo === "finito" ? (Math.abs(l.valor - exacto.valor) <= 1e-6 * Math.max(1, Math.abs(l.valor)) ? { ...l, ...exacto, estimado: false } : l) : l?.tipo === "indeterminado" && abierto ? { tipo: "finito", ...exacto, estimado: false } : l;
-  return { valor: de(r.valor), izquierda: de(r.izquierda) as ValorLimite | null, derecha: de(r.derecha) as ValorLimite | null };
+  return { valor: de(r.valor), izquierda: de(r.izquierda), derecha: de(r.derecha) };
 }
 
 function describirLimite(source: string, pedidos: readonly (EstiloLinea | null)[]): Calculo {

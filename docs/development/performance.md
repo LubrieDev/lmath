@@ -159,10 +159,10 @@ display and the machine load differ. Only the differences are comparable.
 | 2.1.0 with `keepNames`, without the embedded worker | ~363 ms |
 
 `keepNames` accounted for about 25 ms and was removed. The eight test notes produce
-the same text and canvas fingerprints with and without it. The embedded CAS worker,
-a 1.34 MB string literal, costs about 17 ms to read and compile. It stays, because
-a community plugin ships only `main.js`. Making the literal lazy (inside a function)
-saves nothing, since the parser still scans it. The remaining few milliseconds come
+the same text and canvas fingerprints with and without it. The CAS worker was
+then embedded as a 1.34 MB string literal that cost about 17 ms to read and compile. Since
+3.0.1 the worker reuses the code of `main.js` instead, which went from 6.56 MB to 4.57 MB;
+its first start takes about 100 ms longer. The remaining few milliseconds come
 from the new code in `src/CAS` and the translations.
 
 ## Engine pulled into activation by the translations, 2026-12-25

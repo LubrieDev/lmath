@@ -4,6 +4,7 @@ import { type ContextoSimbolico, type FormulaSupuestos } from "../transformar/co
 import {polinomioComoExpresion} from "../algebra/operacionesExpresion";
 import {comparar} from "../../math/racional";
 import { fichaDe } from "../registro/catalogo";
+import { esLista } from "../esLista";
 
 /** Límites de escritura, independientes de los presupuestos de álgebra. */
 export const LIMITES_PRESENTACION = /* @__PURE__ */ Object.freeze({ nodos: 4096, profundidad: 64, bits: 8192, caracteres: 65536 });
@@ -72,7 +73,7 @@ export class EscritorExacto {
       switch (e.clase) {
         case "literal":
           if(e.numero.clase==="algebraico"){
-            const a=e.numero.valor;if(!Array.isArray(a.polinomio)||a.polinomio.length<2||a.polinomio.length>128)throw new ErrorPresentacion("entrada-invalida");
+            const a=e.numero.valor;if(!esLista(a.polinomio)||a.polinomio.length<2||a.polinomio.length>128)throw new ErrorPresentacion("entrada-invalida");
             this.racional(a.a);this.racional(a.b);for(const q of a.polinomio)this.racional(q);if(comparar(a.a,a.b)>=0)throw new ErrorPresentacion("entrada-invalida");
             const tLibre=this.nombres.has("t");
             try{s=`\\operatorname{Root}\\left(${escribir(polinomioComoExpresion(a.polinomio,"t"))};\\left(${this.racional(a.a)},${this.racional(a.b)}\\right]\\right)`;}

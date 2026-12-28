@@ -4,7 +4,7 @@
 
 Release records describe the named version, including historical block names,
 source paths and limitations. They are not the current contribution manual. The
-checkout metadata targets 3.0.0; local metadata and notes alone do not establish
+checkout metadata targets 3.0.1; local metadata and notes alone do not establish
 that a release was published. Consult GitHub releases for downloadable assets.
 
 For an older source path, use the [migration map](../docs/SOURCE-MAP.md#finding-paths-from-older-reports).
@@ -16,6 +16,7 @@ both `obs-*` and `_` block names; 2.0.0 retains only the `_` names.
 
 | Version | Release record |
 |---|---|
+| 3.0.1 | [LMath 3.0.1](release-3.0.1.md) |
 | 3.0.0 | [LMath 3.0.0](release-3.0.0.md) |
 | 2.1.0 | [LMath 2.1.0](release-2.1.0.md) |
 | 2.0.2 | [LMath 2.0.2](release-2.0.2.md) |

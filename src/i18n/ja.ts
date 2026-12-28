@@ -170,7 +170,7 @@ export const JA = (): Textos => ({
   exportar: {
     chip: "画像を書き出す",
     nombre: "タイトル",
-    marcador: "タイトルなし",
+    marcador: "無題",
     formula: "数式を含める",
     tema: "テーマ",
     temas: { nota: "ノートに合わせる", claro: "ライト", oscuro: "ダーク" },
@@ -1067,6 +1067,14 @@ export const JA = (): Textos => ({
   novedades: {
     titulo: (version) => `LMath ${version} の新機能`,
     bloques: { etiqueta: "新しいブロック", detalle: "押すと例が表示されます。ここで変更したり、ノートにコピーしたりできます。" },
+    arreglos: {
+      etiqueta: "修正",
+      ios: "iOS 16.4 より前の iPhone と iPad で LMath が読み込めないことがある不具合を修正しました。",
+      tamano: "LMath のサイズが小さくなり、Obsidian Sync Standard で同期できるようになりました。",
+      familias: "解が無限にある方程式は、長い一覧ではなく一般解で表示されます。",
+      calculadora: "電卓は k が整数であることを示し、長い答えを読みやすく改行します。",
+      terminos: "10 言語で数学用語と画面の言葉を改善しました。",
+    },
     mejoras: "その他の新機能",
     calculadora: "フローティング電卓。コマンドで開き、Obsidian の設定で好きなホットキーを割り当てられます。",
     herramientas: "歯車から、積分や変換などのブロックをボタンで追加できます。",
@@ -1077,6 +1085,7 @@ export const JA = (): Textos => ({
     licencia: "LMath のライセンスは GPL-3.0 になります。既存のブロックはこれまでどおり動作します。",
     cerrar: "わかりました",
     ver: "新機能を表示",
+    ajuste: { etiqueta: "新着情報", detalle: "LMath の最近のバージョンでの変更点です。" },
   },
   algoritmo: {
     hoja: "表計算シート", barra: "値または数式", opciones: "行と列の操作", deshacer: "元に戻す", rellenar: "フィル", meterFila: "行を挿入", quitarFila: "行を削除", meterColumna: "列を挿入", quitarColumna: "列を削除", pegar: "貼り付け", cierto: "真", falso: "偽", indeciso: "判定不能", sobran: "セルが多すぎます。残りは表示されません。", pasos: "ステップ", inicio: "最初に戻る", anterior: "前のステップ", reproducir: "再生", siguiente: "次のステップ", grafica: "グラフ", sinPuntos: "描く点がありません。", enBlanco: "空のシート",

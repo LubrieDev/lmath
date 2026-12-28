@@ -80,7 +80,7 @@ export function resolverTriangulo(
       const r = nulo ? entero(0) : raiz(d);
       dos = !nulo && g[k]!.n < 90 && a.n < b.n && !seguroIguales(a, b);
       l[falta] = dos && segunda ? menos(base, r) : mas(base, r);
-      const opuesto = grados((a.n ** 2 + l[falta]!.n ** 2 - b.n ** 2) / (2 * a.n * l[falta]!.n));
+      const opuesto = grados((a.n ** 2 + l[falta].n ** 2 - b.n ** 2) / (2 * a.n * l[falta].n));
       g[m] = seguroIguales(a, b) ? g[k] : nulo ? entero(90) : opuesto;
       pasos.push({ regla: "senosAngulo", k: m, desde: k });
       porSuma(falta);

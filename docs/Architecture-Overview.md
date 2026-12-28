@@ -1,7 +1,7 @@
 # LMath — Architecture Overview
 
-**Technical guide for version 3.0.0.** This map describes one version and is meant to be
-edited along with the code; treat anything it says as true *of 3.0.0* and check it against the
+**Technical guide for version 3.0.1.** This map describes one version and is meant to be
+edited along with the code; treat anything it says as true *of 3.0.1* and check it against the
 paths it names. Companion to the
 [Technical Reference](TECHNICAL-REFERENCE.md),
 which has the detail.

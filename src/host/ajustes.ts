@@ -88,6 +88,7 @@ export interface PluginConAjustes extends Plugin {
   crearSesionCAS?(): import("./cas/contrato").SesionCASHost;
   /** Desde los ajustes se cierra su ventana y la guía sale en la principal. */
   abrirBienvenida(desdeAjustes?: boolean): Promise<void>;
+  abrirNovedades(desdeAjustes?: boolean): Promise<void>;
   ajustes: AjustesTransformaciones;
   guardarAjustes(): Promise<void>;
   /**
@@ -183,6 +184,13 @@ export class PestanaAjustesLMath extends PluginSettingTab {
             desc: txt.bienvenida.ajuste.detalle,
             render: (setting) => {
               setting.addButton((b) => b.setButtonText(txt.bienvenida.abrir).onClick(() => { void this.plugin.abrirBienvenida(true); }));
+            },
+          },
+          {
+            name: txt.novedades.ajuste.etiqueta,
+            desc: txt.novedades.ajuste.detalle,
+            render: (setting) => {
+              setting.addButton((b) => b.setButtonText(txt.bienvenida.abrir).onClick(() => { void this.plugin.abrirNovedades(true); }));
             },
           },
         ],

@@ -43,12 +43,12 @@ export function escribirNumero(n: Numero): Escrito {
   const letras = (): boolean => { try { enDecimal(n.re); if (n.im) enDecimal(n.im); return false; } catch { return true; } };
   if (n.condiciones || letras()) {
     const agrupada = im && (im.t === "sum" ? `\\left(${latex(im)}\\right)` : latex(im));
-    return im ? { tex: conImaginaria(hayRe ? latex(n.re) : null, agrupada!, negativo(n.im!), "\\,i"), texto: conImaginaria(hayRe ? aTextoPlano(n.re) : null, suelta(im) ? aTextoPlano(im) : `(${aTextoPlano(im)})`, negativo(n.im!), "*i") } : { tex: latex(n.re), texto: aTextoPlano(n.re) };
+    return im ? { tex: conImaginaria(hayRe ? latex(n.re) : null, agrupada!, negativo(n.im), "\\,i"), texto: conImaginaria(hayRe ? aTextoPlano(n.re) : null, suelta(im) ? aTextoPlano(im) : `(${aTextoPlano(im)})`, negativo(n.im), "*i") } : { tex: latex(n.re), texto: aTextoPlano(n.re) };
   }
   const d = conDecimales();
   if (esLargo(n.re) || (im && esLargo(im))) return { tex: `${d.exacto ? "" : "\\approx "}${d.tex}`, texto: d.texto };
-  const tex = im ? conImaginaria(hayRe ? latex(n.re) : null, latex(im), negativo(n.im!), "\\,i") : latex(n.re);
-  const texto = im ? conImaginaria(hayRe ? aTextoPlano(n.re) : null, (suelta(im) ? aTextoPlano(im) : `(${aTextoPlano(im)})`), negativo(n.im!), "*i") : aTextoPlano(n.re);
+  const tex = im ? conImaginaria(hayRe ? latex(n.re) : null, latex(im), negativo(n.im), "\\,i") : latex(n.re);
+  const texto = im ? conImaginaria(hayRe ? aTextoPlano(n.re) : null, (suelta(im) ? aTextoPlano(im) : `(${aTextoPlano(im)})`), negativo(n.im), "*i") : aTextoPlano(n.re);
   const entero = n.re.t === "num" && esEntero(n.re.v) && (!im || (im.t === "num" && esEntero(im.v)));
   return entero ? { tex, texto } : { tex, texto, aprox: { tex: `${d.exacto ? "=" : "\\approx "}${d.tex}`, texto: d.texto } };
 }

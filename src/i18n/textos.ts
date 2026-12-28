@@ -644,8 +644,10 @@ export interface Textos {
   /** Bloque _geo: cuadro ⓘ, mandos y avisos. */
   /** Lo que trae la versión: se abre sola una vez al actualizar. */
   novedades: Readonly<Record<"mejoras" | "calculadora" | "herramientas" | "curva" | "procedimiento" | "imagen" | "tipografia" | "licencia" | "cerrar" | "ver", string>> & {
+    ajuste: EtiquetaVelo;
     titulo: (version: string) => string;
     bloques: EtiquetaVelo;
+    arreglos: Readonly<Record<"etiqueta" | "ios" | "tamano" | "familias" | "calculadora" | "terminos", string>>;
   };
   /** Guía de inicio, que se abre sola la primera vez. */
   bienvenida: {

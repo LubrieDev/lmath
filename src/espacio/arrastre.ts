@@ -57,7 +57,7 @@ function asasDeTernas(cruda: string, expr: string, base: number, linea: number, 
   const igual = expr.lastIndexOf("="), ini = base + igual + 1, fin = base + expr.length, nombre = igual < 0 ? null : NOMBRE.exec(expr.slice(0, igual + 1))?.[1] ?? null;
   const flechas = [...cruda.slice(ini, fin).matchAll(FLECHA)];
   if (flechas.length > 1) return [];
-  const trozos = flechas.length ? [[ini, ini + flechas[0].index!], [ini + flechas[0].index! + flechas[0][0].length, fin]] : [[ini, fin]];
+  const trozos = flechas.length ? [[ini, ini + flechas[0].index], [ini + flechas[0].index + flechas[0][0].length, fin]] : [[ini, fin]];
   return trozos.flatMap(([a, b], orden): Asa[] => {
     const t = deTerna(cruda, a, b, poner);
     return t && t.huecos.some(Boolean) ? [{ clase: "punto", linea, orden, nombre, ...t }] : [];

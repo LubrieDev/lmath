@@ -1,4 +1,5 @@
 import type { LimitesVista } from "../contracts";
+import { noTras } from "../../algebra/patronAislado";
 
 export type ErrorLimitesVista = "formato" | "valores" | "orden" | "duplicada" | "opcion";
 
@@ -118,5 +119,5 @@ export function separarLimitesVista(source: string, cabecera: string | null = nu
  * hiperbólicas no cuentan: `sinh` no es periódica y sus puntos notables no son múltiplos de π.
  */
 export function tieneTrigonometria(source: string): boolean {
-  return /(?<![a-z])(?:a|arc)?(?:sin|cos|tan|sec|csc|cot)(?![a-z])/i.test(source);
+  return noTras(/[a-z]/i, /(?:a|arc)?(?:sin|cos|tan|sec|csc|cot)(?![a-z])/i).test(source);
 }

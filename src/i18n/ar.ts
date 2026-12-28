@@ -170,7 +170,7 @@ export const AR = (): Textos => ({
   exportar: {
     chip: "تصدير الصورة",
     nombre: "العنوان",
-    marcador: "بلا عنوان",
+    marcador: "بدون عنوان",
     formula: "تضمين الصيغة",
     tema: "السمة",
     temas: { nota: "مثل الملاحظة", claro: "فاتحة", oscuro: "داكنة" },
@@ -454,9 +454,9 @@ export const AR = (): Textos => ({
     tipo: {
       maximo: "قيمة عظمى محلية",
       minimo: "قيمة صغرى محلية",
-      estacionario: "نقطة ثابتة",
+      estacionario: "نقطة مستقرة",
       esquina: "زاوية",
-      cuspide: "نقطة حدية",
+      cuspide: "قرنة",
       tangenteVertical: "مماس رأسي",
     },
     criticosInfinitos: "نقاط حرجة غير منتهية (دورية)",
@@ -800,7 +800,7 @@ export const AR = (): Textos => ({
     },
     solidos: {
       esfera: "كرة", cilindro: "أسطوانة", cono: "مخروط", tronco: "مجسم مقطوع", prisma: "منشور", piramide: "هرم", caja: "متوازي مستطيلات",
-      tetraedro: "رباعي الأوجه", cubo: "مكعب", octaedro: "ثماني الأوجه", dodecaedro: "اثنا عشري الأوجه", icosaedro: "عشريني الأوجه",
+      tetraedro: "رباعي الأوجه", cubo: "مكعب", octaedro: "ثماني الأوجه", dodecaedro: "اثنا عشري الأوجه", icosaedro: "عشروني الأوجه",
     },
     motivos: {
       punto: { etiqueta: "نقطة ناقصة", detalle: "عرّف نقاطه أولًا، مثل A = (1, 2, 3)." },
@@ -1065,6 +1065,14 @@ export const AR = (): Textos => ({
   novedades: {
     titulo: (version) => `الجديد في LMath ${version}`,
     bloques: { etiqueta: "كتل جديدة", detalle: "اضغط على إحداها لرؤية مثال. يمكنك تعديله هنا أو نسخه إلى ملاحظتك." },
+    arreglos: {
+      etiqueta: "إصلاحات",
+      ios: "أُصلح خطأ كان قد يمنع تحميل LMath على iPhone وiPad بإصدارات iOS الأقدم من 16.4.",
+      tamano: "أصبح حجم LMath أصغر ويمكن مزامنته الآن عبر Obsidian Sync Standard.",
+      familias: "تعرض المعادلات ذات الحلول غير المنتهية عائلة الحلول كاملة بدلًا من قائمة طويلة.",
+      calculadora: "توضح الآلة الحاسبة أن k عدد صحيح وتقسم الإجابات الطويلة على الأسطر بشكل أوضح.",
+      terminos: "تحسين مصطلحات رياضية وكلمات في الواجهة بعشر لغات.",
+    },
     mejoras: "جديد أيضًا",
     calculadora: "آلة حاسبة عائمة. افتحها بأمر وعيّن لها اختصارًا من إعدادات Obsidian.",
     herramientas: "أضف التكاملات والتحويلات وكتلًا أخرى بالأزرار من رمز الترس.",
@@ -1075,6 +1083,7 @@ export const AR = (): Textos => ({
     licencia: "ينتقل LMath إلى رخصة GPL-3.0. تبقى كتلك تعمل كما كانت.",
     cerrar: "حسنًا",
     ver: "عرض الجديد",
+    ajuste: { etiqueta: "الجديد", detalle: "ما تغيّر في أحدث إصدارات LMath." },
   },
   algoritmo: {
     hoja: "جدول حسابات", barra: "قيمة أو صيغة", opciones: "خيارات الصفوف والأعمدة", deshacer: "تراجع", rellenar: "تعبئة", meterFila: "إدراج صف", quitarFila: "حذف الصف", meterColumna: "إدراج عمود", quitarColumna: "حذف العمود", pegar: "لصق", cierto: "صحيح", falso: "خطأ", indeciso: "غير محسوم", sobran: "عدد الخلايا كبير جدًا. لا تظهر البقية.", pasos: "الخطوات", inicio: "العودة إلى البداية", anterior: "الخطوة السابقة", reproducir: "تشغيل", siguiente: "الخطوة التالية", grafica: "رسم بياني", sinPuntos: "لا توجد نقاط لرسمها.", enBlanco: "جدول فارغ",

@@ -51,6 +51,7 @@ import type { ResultadoDespeje } from "../solver/despeje/contrato";
 import { simboloNodo, type Nodo } from "../algebra/expr/nodo";
 import { fraccionDe } from "./extraerNodo";
 import { gradoY } from "./polinomio2";
+import { noTras } from "../algebra/patronAislado";
 
 /** Una de las ecuaciones que representa la original, con la condición bajo la que vale. */
 export interface RamaEcuacion {
@@ -63,7 +64,7 @@ export interface RamaEcuacion {
 }
 
 /** Familia periódica: infinitas ramas, fuera del alcance de una enumeración. */
-const FAMILIA = /(?<![a-zA-Z0-9_])(fam|famN)\s*\(/;
+const FAMILIA = noTras(/[a-zA-Z0-9_]/, /(fam|famN)\s*\(/);
 
 /** Tope de pasadas al limpiar una torre de `dom`. `transform` no vuelve a entrar en el nodo que
  *  sustituye, así que las capas anidadas necesitan varias; el tope evita cualquier bucle. */
@@ -260,7 +261,7 @@ function casosDe(n: Nodo, guardas: readonly string[], desplegada: string): RamaE
   }
   const raices = [...new Set(n.filter((m) => esFuncion(m, "sqrt")).map((m) => m.toString()))];
   if (raices.length !== 1) return null;
-  const radicando = leerNodo(raices[0]).args[0], conY = fraccionDe(cambiar(n, raices[0], simboloNodo("y") as Nodo));
+  const radicando = leerNodo(raices[0]).args[0], conY = fraccionDe(cambiar(n, raices[0], simboloNodo("y")));
   if (!fraccionDe(radicando) || !conY || gradoY(conY.num) !== 1 || gradoY(conY.den) !== 0) return null;
   const en = (v: string): string => cambiar(n, raices[0], leerNodo(v)).toString(), resto = en("0"), factor = `(${en("1")}) - (${resto})`;
   const k = evaluarConstante(factor), difiere = `y - (${resto})`;

@@ -24,7 +24,7 @@ const sinGuardas = (d: string): string => parse(d).transform((n) => {
 }).toString();
 function derivadaEn(f: E, letra: string, p: E): E | null {
   const d = derivarExpr(normalizarEntrada(latex(poner(f, letra, { t: "sim", s: "x" }))));
-  if (d === null || !Number.isFinite(compilarFuncion(d, "x")(evaluar(p)) as number)) return null;
+  if (d === null || !Number.isFinite(compilarFuncion(d, "x")(evaluar(p)))) return null;
   return enElPunto(leerNormalizada(sinGuardas(d)).e, "x", p);
 }
 

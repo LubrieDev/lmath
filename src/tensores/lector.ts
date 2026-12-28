@@ -2,6 +2,7 @@ import { type E, CER, GRIEGAS, UN, contiene, esNum, neg, num, poner } from "../e
 import { simboloLatex } from "../expresiones/escribir";
 import { type Campo, type Geometria, type Indice, contraer, escalar, hacer, lugar, parcial, producto, sumar } from "./campo";
 import { type Escalares, FallaTensor } from "./escalares";
+import { noTras } from "../algebra/patronAislado";
 
 export interface Escena { readonly K: Escalares; readonly geo: Geometria | null; /** En la métrica hay una constante R, que tapa la curvatura escalar. */ readonly tapada: boolean; readonly propios: ReadonlyMap<string, Campo> }
 export const DE_LA_CASA: ReadonlySet<string> = new Set(["g", "Gamma", "delta", "R", "G", "C"]);
@@ -187,7 +188,7 @@ export function leerElemento(K: Escalares, escrito: string): E[][] {
   let s = limpia(escrito).replace(/\\(?:mathrm|operatorname|text)\s*\{\s*d\s*\}/g, "d");
   for (const { c, i } of coords.map((c, i) => ({ c, i })).sort((a, b) => b.c.length - a.c.length)) {
     const [letra, sub] = c.split("_"), base = letra.length > 1 ? `\\\\?${letra}` : letra, fin = sub ? `_(?:\\{${sub}\\}|${sub})` : "";
-    s = s.replace(new RegExp(`(?<![a-zA-Z\\\\])d\\s*${base}${fin}(?![a-ce-zA-Z_])|(?<=[a-zA-Z}\\d)]\\s*)d\\s*${base}${fin}(?![a-ce-zA-Z_])`, "g"), ` {\\${nombres[i]}} `);
+    s = s.replace(noTras(/\\/, new RegExp(`d\\s*${base}${fin}(?![a-ce-zA-Z_])`, "g")), ` {\\${nombres[i]}} `);
   }
   const e = K.leer(s), medio = num(1, 2), g = coords.map((_, i) => coords.map((__, j) => {
     const x = K.por(medio, K.derivada(K.derivada(e, nombres[i]), nombres[j]));

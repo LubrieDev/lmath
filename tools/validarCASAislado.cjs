@@ -1,7 +1,7 @@
 // Reuse the production build/native/audit tools without writing the shared main.js
 // or their shared report pointers. Intended for concurrent repository sessions.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
-const {build}=require('esbuild'),{opciones,resumir}=require('./build.cjs');
+const {build}=require('esbuild'),{conWorker3D,resumir}=require('./build.cjs');
 const {construirWorkerHost}=require('./workerHostCAS.cjs'),{huellasFuentesCAS}=require('./huellasFuentesCAS.cjs');
 const raiz=path.resolve(__dirname,'..'),destino=path.resolve(raiz,process.env.LMATH_CAS_ISOLATED_DIR??'tmp/cas-conditioning');
 if(!destino.startsWith(path.join(raiz,'tmp')+path.sep))throw new Error('Isolated output must remain under repository tmp/');
@@ -13,7 +13,7 @@ async function ejecutar(modo,opcionesNativas={}){
  if(modo==='build'){
   const fuentes=huellasFuentesCAS(['tools/validarCASAislado.cjs','tools/build.cjs','tools/workerHostCAS.cjs','tools/probarObsidianCAS.cjs','manifest.json','styles.css']);
   const mainAntes=hash(path.join(raiz,'main.js')),worker=await construirWorkerHost();
-  const resultado=await build({...opciones,write:false,metafile:true,define:{__LMATH_WORKER__:JSON.stringify(worker.outputFiles[0].text)}});
+  const resultado=await build({...await conWorker3D(),write:false,metafile:true});
   assert.deepEqual(huellasFuentesCAS(['tools/validarCASAislado.cjs','tools/build.cjs','tools/workerHostCAS.cjs','tools/probarObsidianCAS.cjs','manifest.json','styles.css']),fuentes,'Sources changed during isolated build');
   const bytes=resultado.outputFiles.find(f=>path.basename(f.path)==='main.js').contents;
   fs.writeFileSync(archivo('main.js'),bytes);fs.writeFileSync(archivo('host-worker.js'),worker.outputFiles[0].contents);

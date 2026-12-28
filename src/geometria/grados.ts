@@ -4,12 +4,13 @@ import { cifra } from "./desarrollo";
 import { expresionLatex } from "./incognitas";
 import { gradosLatex } from "./medidaLatex";
 import { deRacional, entero, valor, type Valor } from "./surdo";
+import { noTras } from "../algebra/patronAislado";
 
 const GRADO = /°|º|\^\s*(?:\\circ|\{\s*\\circ\s*\})|\\degree/g;
 const NUMERO = "(\\d+(?:\\.\\d+)?)";
 const SEGUNDOS = "(?:''|′′|’’|[\"″”])", MINUTOS = "(?:['′’](?!['′’]))";
 const PARTES = new RegExp(`${NUMERO}\\s*°\\s*(?:${NUMERO}\\s*${MINUTOS})?\\s*(?:${NUMERO}\\s*${SEGUNDOS})?`, "g");
-const RAD = /(?<![a-zA-Z\\])rad(?![a-zA-Z])/g;
+const RAD = noTras(/[a-zA-Z\\]/, /rad(?![a-zA-Z])/g);
 
 const normal = (texto: string): string => texto.replace(GRADO, "°").replace(/\^\s*(?:\{\s*(?:\\prime\s*)+\}|\\prime)/g, (p) => "'".repeat((p.match(/prime/g) ?? []).length));
 export const enRadianes = (texto: string): boolean => /\\pi|π/.test(texto) || texto.search(RAD) >= 0;

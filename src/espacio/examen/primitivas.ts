@@ -74,7 +74,7 @@ export function raizP(g: Poli): Poli {
   }
   const r = dentro.map((t) => soloFraccion(t.c));
   if (r.every((k) => k !== null)) {
-    const m = r.reduce((s, k) => s / mcd(s, k!.d) * k!.d, 1n), n = r.reduce((s, k) => mcd(s, k!.n * (m / k!.d)), 0n), s = soloSurdo(raizX(deFraccion({ n, d: m })) ?? []);
+    const m = r.reduce((s, k) => s / mcd(s, k.d) * k.d, 1n), n = r.reduce((s, k) => mcd(s, k.n * (m / k.d)), 0n), s = soloSurdo(raizX(deFraccion({ n, d: m })) ?? []);
     if (s?.length === 1) {
       dentro = escalarP(dentro, deFraccion({ n: m * s[0].r, d: n }));
       sale = escalarP(sale, deFraccion(s[0].c));

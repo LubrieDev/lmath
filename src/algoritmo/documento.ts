@@ -1,4 +1,5 @@
 import { type Celda, indiceColumna, nombreCelda, nombreColumna } from "../lenguaje/arbol";
+import { noTras } from "../algebra/patronAislado";
 
 export interface Sitio { readonly col: number; readonly fila: number }
 export type Sentencia = { readonly linea: number } & (
@@ -105,7 +106,7 @@ export function leerDocumento(source: string): Linea[] {
 /** Los trozos de `expr` que nombran celdas, sin mirar dentro de los textos entre comillas. */
 export function celdasEscritas(expr: string): Celda[] {
   const cs: Celda[] = [];
-  for (const m of expr.matchAll(/"[^"]*"|(?<![A-Za-z0-9_$\\À-ɏͰ-Ͽ])(\$?)([A-Z]{1,2})(\$?)([1-9]\d{0,3})(?![A-Za-z0-9_À-ɏͰ-Ͽ(])/gu)) {
+  for (const m of expr.matchAll(noTras(/[A-Za-z0-9_$\\À-ɏͰ-Ͽ]/, /"[^"]*"|(\$?)([A-Z]{1,2})(\$?)([1-9]\d{0,3})(?![A-Za-z0-9_À-ɏͰ-Ͽ(])/gu, "\""))) {
     if (m[2]) cs.push({ fijaCol: m[1] !== "", col: indiceColumna(m[2]), fijaFila: m[3] !== "", fila: Number(m[4]) - 1, desde: m.index, hasta: m.index + m[0].length });
   }
   return cs;
@@ -123,7 +124,7 @@ export const copiada = (expr: string, dc: number, df: number): string => conCeld
   return col < 0 || fila < 0 ? null : { ...c, col, fila };
 });
 /** `row` y `col` cuentan desde la primera celda del relleno: si esta cambia, la cuenta sigue igual. */
-const conPrincipio = (expr: string, dc: number, df: number): string => expr.replace(/"[^"]*"|(?<![\w$\\])(row|col)(?![\w(])/g, (s, n?: string) => { const d = n === "row" ? df : n === "col" ? dc : 0; return d ? `(${n}+${d})` : s; });
+const conPrincipio = (expr: string, dc: number, df: number): string => expr.replace(noTras(/[\w$\\]/, /"[^"]*"|(row|col)(?![\w(])/g, "\""), (s, n?: string) => { const d = n === "row" ? df : n === "col" ? dc : 0; return d ? `(${n}+${d})` : s; });
 
 /** `df` y `dc`: lo que valen `row` y `col` en su fórmula. */
 export interface CeldaEscrita extends Sitio { readonly contenido: string; readonly linea: number; readonly dc: number; readonly df: number }
@@ -222,7 +223,7 @@ export function correr(source: string, eje: Eje, en: number, cuantas: 1 | -1): s
       for (let fila = a.fila; fila <= b.fila; fila++) for (let col = a.col; col <= b.col; col++) todas.push({ col, fila });
       const pegan = todas.every((s) => { const m = mudado(s); return !esFormula(l.contenido) || copiada(primera, m.col - A.col, m.fila - A.fila) === de(s); });
       return pegan ? [escribirCeldas(A, mudado(b), conPrincipio(primera, a.col - l.a.col, a.fila - l.a.fila))]
-        : todas.map((s) => escribirCeldas(mudado(s), mudado(s), de(s).replace(/"[^"]*"|(?<![\w$\\])(row|col)(?![\w(])/g, (x, n?: string) => (n === "row" ? String(s.fila - l.a.fila) : n === "col" ? String(s.col - l.a.col) : x))));
+        : todas.map((s) => escribirCeldas(mudado(s), mudado(s), de(s).replace(noTras(/[\w$\\]/, /"[^"]*"|(row|col)(?![\w(])/g, "\""), (x, n?: string) => (n === "row" ? String(s.fila - l.a.fila) : n === "col" ? String(s.col - l.a.col) : x))));
     }));
   }
   return filas.flatMap((s, i) => sale.get(i) ?? [s]).join("\n");

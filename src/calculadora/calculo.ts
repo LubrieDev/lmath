@@ -151,7 +151,7 @@ export function calcularEntrada({ entrada, unidad, nombres }: PeticionCalculador
       const s = simplificar(v.re), re = propia ? v.re : s.e, base = escribirValor({ ...v, re });
       return { ...base, tex: base.tex + (propia === "int" && n.t === "llama" && n.xs.length < 3 ? "+C" : "") + (!propia && s.condiciones.length ? `\\;\\left(${s.condiciones.join(",\\ ")}\\right)` : ""), valor: { ...v, re } };
     }
-    const base = escribirValor(v), signo = (x: string): string => unidad === "deg" && n.t === "llama" && A_ANGULO.test(n.f) ? `${/[+\-]/.test(x.slice(1)) ? `\\left(${x}\\right)` : x}^{\\circ}` : x;
+    const base = escribirValor(v), signo = (x: string): string => unidad === "deg" && n.t === "llama" && A_ANGULO.test(n.f) ? `${/[+-]/.test(x.slice(1)) ? `\\left(${x}\\right)` : x}^{\\circ}` : x;
     return { ...base, tex: signo(base.tex), ...(base.aprox ? { aprox: { ...base.aprox, tex: signo(base.aprox.tex) } } : {}), valor: v };
   }
 }

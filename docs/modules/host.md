@@ -42,7 +42,7 @@ in registration/mapping code; the current public block languages are the `_` nam
 | [blocks/](../../src/host/blocks/) | Trig and vector assembly |
 | [plegados.ts](../../src/host/plegados.ts) | Which formula panels are folded, per note and device |
 | [ui/bienvenida.ts](../../src/host/ui/bienvenida.ts), [textoEnMemoria.ts](../../src/host/textoEnMemoria.ts) | Welcome guide, what's new window and the text their live examples write to |
-| [novedades.ts](../../src/host/novedades.ts) | Version whose news were last announced; compared with `novedadesVistas` in the settings, so the window opens once |
+| [novedades.ts](../../src/host/novedades.ts) | Version whose news were last announced; compared with `novedadesVistas` in the settings, so the window opens once. After an update that only brings fixes, it shows only those |
 | [ui/exportar.ts](../../src/host/ui/exportar.ts), [ui/lamina.ts](../../src/host/ui/lamina.ts) | Image export window and composition |
 | [plataforma.ts](../../src/host/plataforma.ts) | Platform-specific host behavior |
 

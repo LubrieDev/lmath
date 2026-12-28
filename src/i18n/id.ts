@@ -1062,6 +1062,14 @@ export const ID = (): Textos => ({
   novedades: {
     titulo: (version) => `Yang baru di LMath ${version}`,
     bloques: { etiqueta: "Blok baru", detalle: "Tekan salah satu untuk melihat contohnya. Anda bisa mengubahnya di sini atau menyalinnya ke catatan." },
+    arreglos: {
+      etiqueta: "Perbaikan",
+      ios: "Memperbaiki kesalahan yang dapat membuat LMath gagal dimuat di iPhone dan iPad dengan iOS sebelum 16.4.",
+      tamano: "Ukuran LMath lebih kecil dan kini muat di Obsidian Sync Standard.",
+      familias: "Persamaan dengan tak hingga banyak solusi menampilkan seluruh keluarga solusi, bukan daftar panjang.",
+      calculadora: "Kalkulator menyatakan bahwa k adalah bilangan bulat dan memisahkan jawaban panjang dengan lebih jelas.",
+      terminos: "Istilah matematika dan kata-kata antarmuka diperbaiki dalam sepuluh bahasa.",
+    },
     mejoras: "Juga baru",
     calculadora: "Kalkulator mengambang. Buka dengan perintah dan beri pintasan sendiri di pengaturan Obsidian.",
     herramientas: "Tambahkan integral, transformasi, dan blok lain dengan tombol dari ikon roda gigi.",
@@ -1072,6 +1080,7 @@ export const ID = (): Textos => ({
     licencia: "LMath beralih ke lisensi GPL-3.0. Blok Anda tetap berfungsi seperti biasa.",
     cerrar: "Mengerti",
     ver: "Lihat yang baru",
+    ajuste: { etiqueta: "Yang baru", detalle: "Yang berubah di versi terbaru LMath." },
   },
   algoritmo: {
     hoja: "Lembar kerja", barra: "Nilai atau rumus", opciones: "Opsi baris dan kolom", deshacer: "Urungkan", rellenar: "Isi", meterFila: "Sisipkan baris", quitarFila: "Hapus baris", meterColumna: "Sisipkan kolom", quitarColumna: "Hapus kolom", pegar: "Tempel", cierto: "Benar", falso: "Salah", indeciso: "Belum pasti", sobran: "Sel terlalu banyak. Sisanya tidak ditampilkan.", pasos: "Langkah", inicio: "Kembali ke awal", anterior: "Langkah sebelumnya", reproducir: "Putar", siguiente: "Langkah berikutnya", grafica: "Grafik", sinPuntos: "Tidak ada titik untuk digambar.", enBlanco: "Lembar kosong",

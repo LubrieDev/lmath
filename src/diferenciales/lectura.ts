@@ -3,6 +3,7 @@ import { derivar } from "../expresiones/derivar";
 import { evaluar } from "../expresiones/evaluar";
 import { simplificarLeida } from "../expresiones/simplificar";
 import { alPlano, partir } from "../sucesiones/lectura";
+import { enComando, noTras } from "../algebra/patronAislado";
 
 /** `cual` es la función en un sistema, y el orden de derivación en una sola ecuación. */
 export interface Dato { readonly cual: number; readonly en: E; readonly vale: E; readonly x: number; readonly v: number }
@@ -47,10 +48,10 @@ function conComillas(s: string): { readonly s: string; readonly libre: string | 
   const r = alPlano(s).replace(/[′’]/g, "'").replace(/″/g, "''").replace(/\\prime/g, "'").replace(/\^\s*\{\s*('(?:\s*')*)\s*\}/g, (_, q: string) => q.replace(/\s/g, "")).replace(/\^\s*'/g, "'")
     .replace(/\\(?:mathrm|operatorname|text)\s*\{\s*d\s*\}/g, "d").replace(/\\(d?)dot\s*(?:\{\s*([a-zA-Z])\s*\}|([a-zA-Z]))/g, (_, d: string, a?: string, b?: string) => { con("t"); return `${a ?? b}${d ? "''" : "'"}`; })
     .replace(/\\[dt]?frac\s*\{\s*d\s*(?:\^\s*\{?\s*(\d)\s*\}?)?\s*([a-zA-Z])\s*\}\s*\{\s*d\s*([a-z])\s*(?:\^\s*\{?\s*(\d)\s*\}?)?\s*\}/g, (_, n: string | undefined, y: string, x: string) => { con(x); return `${y}${comillas(n)}`; })
-    .replace(/(?<![a-zA-Z\\])d\s*(?:\^\s*\{?\s*(\d)\s*\}?)?\s*([a-zA-Z])\s*\/\s*d\s*([a-z])(?![a-z])\s*(?:\^\s*\{?\s*(\d)\s*\}?)?/g, (_, n: string | undefined, y: string, x: string) => { con(x); return `${y}${comillas(n)}`; });
+    .replace(noTras(/[a-zA-Z\\]/, /d\s*(?:\^\s*\{?\s*(\d)\s*\}?)?\s*([a-zA-Z])\s*\/\s*d\s*([a-z])(?![a-z])\s*(?:\^\s*\{?\s*(\d)\s*\}?)?/g), (_, n: string | undefined, y: string, x: string) => { con(x); return `${y}${comillas(n)}`; });
   return { s: r, libre };
 }
-const DIFERENCIAL = /(?<!\\[a-zA-Z]*)d([a-z])(?![a-zA-Z])/g, PRIMAS = /(?<!\\[a-zA-Z]*)([a-zA-BF-Z])('+)/g;
+const DIFERENCIAL = noTras(enComando, /d([a-z])(?![a-zA-Z])/g), PRIMAS = noTras(enComando, /([a-zA-BF-Z])('+)/g);
 const DATO = /^\s*([a-zA-BF-Z])('*)\s*\(([^=]*)\)\s*=\s*([^=]+)$/, METODO = /^\s*\\?(euler|backward|heun|trapezoid|rk4)\b\s*:?\s*(.*)$/i;
 
 interface Renglon { readonly fila: number; readonly s: string; readonly original: string }
@@ -92,7 +93,7 @@ export function leerEdo(source: string, escrito = source): Edo {
   const altos = ecuaciones.flatMap((l) => [...l.s.matchAll(PRIMAS)].map((m) => m[2].length)), orden = Math.max(...altos);
   if (orden > 2 || (orden === 2 && funciones.length > 1)) fallar("orden", ecuaciones[0].original);
   const marca = (y: string, n: number): string => funciones.length > 1 ? `D_${funciones.indexOf(y) + 1}` : `D_${n}`;
-  const aplicada = new RegExp(`(?<!\\\\[a-zA-Z]*)([${funciones.join("")}])('*)\\s*\\(\\s*([a-z])\\s*\\)`, "g");
+  const aplicada = noTras(enComando, new RegExp(`([${funciones.join("")}])('*)\\s*\\(\\s*([a-z])\\s*\\)`, "g"));
   const lados = ecuaciones.map((l) => {
     let s = l.s.replace(aplicada, (todo, y: string, p: string, x: string) => { if (funciones.includes(x)) return todo; if (libre && libre !== x) return fallar("ilegible", l.original); libre = x; return y + p; });
     s = s.replace(PRIMAS, (_, y: string, p: string) => `(${marca(y, p.length)})`);

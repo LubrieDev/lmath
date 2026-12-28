@@ -16,6 +16,7 @@ import { integrarRacional, integrarHermiteTexto, leerEntradaSimbolica, aMathjs, 
 import { equivalenciaExactaPresentacion } from "../algebra/expr/equivalenciaExacta";
 import { integrarEstructural } from "./integracionEstructural";
 import { plazoSeguridad } from "../CAS/api";
+import { noTras } from "../algebra/patronAislado";
 
 // ─────────────────────────────────────────────
 // Integrar (antiderivada simbólica para el bloque _integral)
@@ -446,7 +447,7 @@ const cachePrimitivas = new Map<string, { texto: string; latexHermite?: string }
 /** Only exact strings leave the private cache, never a mutable symbolic AST. */
 export function primitivaHermiteLatexExacta(expr: string): string | null { return cachePrimitivas.get(expr)?.latexHermite ?? null; }
 /** mathjs escribe `10000001` como `1.0000001e+7`. */
-const CON_EXPONENTE = /(?<![\w.])(\d+)(?:\.(\d+))?e\+(\d+)/g;
+const CON_EXPONENTE = noTras(/[\w.]/, /(\d+)(?:\.(\d+))?e\+(\d+)/g);
 const enterosSinExponente = (escrito: string, entera: string, decimales = "", cifras: string): string =>
   Number(cifras) <= 15 && decimales.length <= Number(cifras) ? entera + decimales.padEnd(Number(cifras), "0") : escrito;
 

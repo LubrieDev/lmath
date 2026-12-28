@@ -84,7 +84,7 @@ export function despejarTriangulos(ds: readonly Declaracion[], lector: Lector): 
       if (suyos.length >= 3 || suyos.some((y) => y.clase === x.clase && y.k === i)) continue;
       if (x.clase === "angulo") { suyos.push({ ...x, k: i }); continue; }
       const v = k && lector.valorDe(x.texto);
-      if (v) suyos.push({ ...x, k: i, texto: texto(alReves ? entre(v, k!) : por(v, k!)) });
+      if (v) suyos.push({ ...x, k: i, texto: texto(alReves ? entre(v, k) : por(v, k)) });
     }
   }
   for (const [d, datos] of hallados) {

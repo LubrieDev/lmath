@@ -1061,6 +1061,14 @@ export const PT = (): Textos => ({
   novedades: {
     titulo: (version) => `Novidades do LMath ${version}`,
     bloques: { etiqueta: "Blocos novos", detalle: "Pressione um para ver um exemplo. Você pode alterá-lo aqui ou copiá-lo para a sua nota." },
+    arreglos: {
+      etiqueta: "Correções",
+      ios: "Corrigido um erro que podia impedir o LMath de carregar no iPhone e no iPad com iOS anterior ao 16.4.",
+      tamano: "O LMath ocupa menos espaço e já cabe no Obsidian Sync Standard.",
+      familias: "As equações com infinitas soluções mostram a família completa em vez de uma lista longa.",
+      calculadora: "A calculadora indica que k é um inteiro e separa melhor as respostas longas.",
+      terminos: "Melhorados termos matemáticos e palavras da interface em dez idiomas.",
+    },
     mejoras: "Também é novo",
     calculadora: "Uma calculadora flutuante. Abra-a com um comando e defina o seu atalho nas configurações do Obsidian.",
     herramientas: "Adicione integrais, transformações e outros blocos com botões, pela engrenagem.",
@@ -1071,6 +1079,7 @@ export const PT = (): Textos => ({
     licencia: "O LMath passa para a licença GPL-3.0. Os seus blocos continuam funcionando igual.",
     cerrar: "Entendi",
     ver: "Ver as novidades",
+    ajuste: { etiqueta: "Novidades", detalle: "O que mudou nas versões mais recentes do LMath." },
   },
   algoritmo: {
     hoja: "Folha de cálculo", barra: "Valor ou fórmula", opciones: "Opções de linhas e colunas", deshacer: "Desfazer", rellenar: "Preencher", meterFila: "Inserir linha", quitarFila: "Remover linha", meterColumna: "Inserir coluna", quitarColumna: "Remover coluna", pegar: "Colar", cierto: "Verdadeiro", falso: "Falso", indeciso: "Indeciso", sobran: "Há células demais. As restantes não são mostradas.", pasos: "Passos", inicio: "Voltar ao início", anterior: "Passo anterior", reproducir: "Reproduzir", siguiente: "Passo seguinte", grafica: "Gráfico", sinPuntos: "Não há pontos para desenhar.", enBlanco: "Folha em branco",

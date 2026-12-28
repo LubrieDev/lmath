@@ -540,7 +540,7 @@ export const IT = (): Textos => ({
     degeneradas: { punto: "Conica degenere: un solo punto", vacia: "Nessun punto reale soddisfa l'equazione", secantes: "Conica degenere: due rette incidenti", paralelas: "Conica degenere: due rette parallele", doble: "Conica degenere: una retta doppia" },
     elementos: { center: "Centro", vertices: "Vertici", foci: "Fuochi", axes: "Assi", directrix: "Direttrice", asymptotes: "Asintoti" },
     filas: { general: "Equazione generale", canonica: "Equazione canonica", giro: "Rotazione degli assi", centro: "Centro", radio: "Raggio", area: "Area", vertice: "Vertice", vertices: "Vertici", covertices: "Covertici", foco: "Fuoco", focos: "Fuochi", excentricidad: "Eccentricità", eje: "Asse", directriz: "Direttrice", directrices: "Direttrici", asintotas: "Asintoti", ladoRecto: "Lato retto" },
-    pasos: { cuadrados: "Completare i quadrati", giro: "Ruotare gli assi", focos: "Trovare i fuochi" },
+    pasos: { cuadrados: "Completare il quadrato", giro: "Ruotare gli assi", focos: "Trovare i fuochi" },
     desarrollo: "Passo dopo passo",
   },
   datos: {
@@ -974,8 +974,8 @@ export const IT = (): Textos => ({
     monotonias: { creciente: "crescente", decreciente: "decrescente", constante: "costante", no: "né crescente né decrescente" },
     desde: (n) => `da n = ${n}`,
     comprobada: "verificato sui primi termini",
-    inferior: "Limite inferiore",
-    superior: "Limite superiore",
+    inferior: "Minorante",
+    superior: "Maggiorante",
     sinCota: "nessuno",
     parcial: "Somma parziale",
     serie: "Serie",
@@ -1070,6 +1070,14 @@ export const IT = (): Textos => ({
   novedades: {
     titulo: (version) => `Novità di LMath ${version}`,
     bloques: { etiqueta: "Blocchi nuovi", detalle: "Premine uno per vedere un esempio. Puoi modificarlo qui o copiarlo nella tua nota." },
+    arreglos: {
+      etiqueta: "Correzioni",
+      ios: "Corretto un errore che poteva impedire a LMath di caricarsi su iPhone e iPad con iOS precedente alla 16.4.",
+      tamano: "LMath occupa meno spazio e ora rientra in Obsidian Sync Standard.",
+      familias: "Le equazioni con infinite soluzioni mostrano l'intera famiglia invece di un lungo elenco.",
+      calculadora: "La calcolatrice indica che k è un intero e separa meglio le risposte lunghe.",
+      terminos: "Migliorati termini matematici e parole dell'interfaccia in dieci lingue.",
+    },
     mejoras: "Altre novità",
     calculadora: "Una calcolatrice mobile. Aprila con un comando e assegnale una scorciatoia nelle impostazioni di Obsidian.",
     herramientas: "Aggiungi integrali, trasformazioni e altri blocchi con i pulsanti, dall'ingranaggio.",
@@ -1080,6 +1088,7 @@ export const IT = (): Textos => ({
     licencia: "LMath passa alla licenza GPL-3.0. I tuoi blocchi funzionano come prima.",
     cerrar: "Ho capito",
     ver: "Mostra le novità",
+    ajuste: { etiqueta: "Novità", detalle: "Che cosa è cambiato nelle ultime versioni di LMath." },
   },
   algoritmo: {
     hoja: "Foglio di calcolo", barra: "Valore o formula", opciones: "Opzioni di righe e colonne", deshacer: "Annulla", rellenar: "Riempi", meterFila: "Inserisci riga", quitarFila: "Elimina riga", meterColumna: "Inserisci colonna", quitarColumna: "Elimina colonna", pegar: "Incolla", cierto: "Vero", falso: "Falso", indeciso: "Indeciso", sobran: "Ci sono troppe celle. Le altre non vengono mostrate.", pasos: "Passi", inicio: "Torna all’inizio", anterior: "Passo precedente", reproducir: "Riproduci", siguiente: "Passo successivo", grafica: "Grafico", sinPuntos: "Non ci sono punti da disegnare.", enBlanco: "Foglio vuoto",

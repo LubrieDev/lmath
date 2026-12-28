@@ -14,6 +14,7 @@ import { despejeExplicito } from "../../solver/despejar";
 import { crearFuncionReal } from "../fields/funcionRealMathjs";
 import { insertarProductoImplicito } from "../parsing/productoImplicito";
 import { separarRestriccion } from "../parsing/restriccionDominio";
+import { noTras } from "../../algebra/patronAislado";
 
 /** Una ecuación `F = 0` partida en las curvas que la forman. */
 export interface PartesImplicita {
@@ -48,10 +49,10 @@ function raicesDe(p: Poli, i: 0 | 1): number[] {
 }
 
 /** Variables del plano que aparecen de verdad en una ecuación sin restricción. */
-export const variablesDe = (s: string): ("x" | "y")[] => (["x", "y"] as const).filter((v) => new RegExp(`(?<![a-zA-Z0-9_])${v}(?![a-zA-Z0-9_])`).test(insertarProductoImplicito(normalizarEntrada(s))));
+export const variablesDe = (s: string): ("x" | "y")[] => (["x", "y"] as const).filter((v) => noTras(/[a-zA-Z0-9_]/, new RegExp(`${v}(?![a-zA-Z0-9_])`)).test(insertarProductoImplicito(normalizarEntrada(s))));
 
 function valorUnico(pieza: string, variable: "x" | "y"): number | null {
-  const enY = variable === "y" ? pieza : insertarProductoImplicito(normalizarEntrada(pieza)).replace(/(?<![a-zA-Z0-9_])x(?![a-zA-Z0-9_])/g, "y");
+  const enY = variable === "y" ? pieza : insertarProductoImplicito(normalizarEntrada(pieza)).replace(noTras(/[a-zA-Z0-9_]/, /x(?![a-zA-Z0-9_])/g), "y");
   const f = despejeExplicito(enY);
   if (f === null || variablesDe(f).length > 0) return null;
   const v = crearFuncionReal(f).eval(0);

@@ -38,7 +38,7 @@ export function compilarConParserMathjs(texto: string, variables: readonly strin
       fraccionEscrita: !!fraccion, exponenteExacto: fraccion ? { n: BigInt(fraccion[0]), d: BigInt(fraccion[1]) } : undefined };
   }
   try {
-    const programa = bajar(parse(texto) as unknown as NodoCompatibilidad, 1);
+    const programa = bajar(parse(texto), 1);
     return programa ? compilarProgramaReal(programa, variables) : null;
   } catch { return null; }
 }

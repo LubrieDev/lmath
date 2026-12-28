@@ -73,13 +73,13 @@ export function despejar({ menor, mayor }: Hecho, v: string): { bajo?: Poli; alt
   return { bajo: negadoP(r), alto: r };
 }
 
-const lista = (cotas: readonly ReturnType<typeof despejar>[], lado: "bajo" | "alto"): Poli[] => cotas.flatMap((c) => c?.[lado] ? [c[lado]!] : []);
+const lista = (cotas: readonly ReturnType<typeof despejar>[], lado: "bajo" | "alto"): Poli[] => cotas.flatMap((c) => c?.[lado] ? [c[lado]] : []);
 const iguales = (a: Poli, b: Poli): boolean => simplificarP(restaP(a, b)).length === 0;
 /** La más exigente de varias cotas; solo se elige sin dudar entre constantes o entre iguales. */
 function exigente(cs: readonly Poli[], mayor: boolean): Poli | null {
   if (cs.length === 0) return null;
   const vs = cs.map(valorDe);
-  if (vs.every((v) => v !== null)) return cs[vs.indexOf((mayor ? Math.max : Math.min)(...vs as number[]))];
+  if (vs.every((v) => v !== null)) return cs[vs.indexOf((mayor ? Math.max : Math.min)(...vs))];
   return cs.every((c) => iguales(c, cs[0])) ? cs[0] : null;
 }
 
@@ -209,7 +209,7 @@ const pares = (bajos: readonly Poli[], altos: readonly Poli[]): (readonly [Poli,
 };
 /** ¿Son esas dos cotas las que aprietan en todo el tramo? Una que solo aprieta en una parte lo partiría. */
 const mandan = (bajo: Poli, alto: Poli, bajos: readonly Poli[], altos: readonly Poli[], v: string, t: Cotas): boolean => {
-  const [a, b] = [valorDe(t.bajo!)!, valorDe(t.alto!)!];
+  const [a, b] = [valorDe(t.bajo)!, valorDe(t.alto)!];
   return [0.01, 0.13, 0.37, 0.5, 0.68, 0.9, 0.99].every((k) => { const x = a + k * (b - a); return bajos.every((c) => enV(c, v, x) <= enV(bajo, v, x) + 1e-9) && altos.every((c) => enV(c, v, x) >= enV(alto, v, x) - 1e-9); });
 };
 
@@ -222,7 +222,7 @@ function enBandas(hechos: readonly Hecho[], [a, b]: readonly string[], alReves =
     const elegido = pares(bajos, altos).flatMap(([bajo, alto]) => { const t = tramoDe(fuera, [...resto, { menor: bajo, mayor: alto }]); return t && mandan(bajo, alto, bajos, altos, fuera, t) ? [{ bajo, alto, t }] : []; })[0];
     if (!elegido) continue;
     const { bajo, alto, t } = elegido;
-    return { variables: [fuera, dentro], tramos: [[t.bajo!, t.alto!], [bajo, alto]], cambio: [variable(a), variable(b)], jacobiano: enteroP(1), polar: false, aproximado: !!t.aproximado };
+    return { variables: [fuera, dentro], tramos: [[t.bajo, t.alto], [bajo, alto]], cambio: [variable(a), variable(b)], jacobiano: enteroP(1), polar: false, aproximado: !!t.aproximado };
   }
   return null;
 }
@@ -331,7 +331,7 @@ function enRodajas(hechos: readonly Hecho[]): Dominio | null {
     if (!t) continue;
     const r = variable("r"), cambio: Poli[] = [];
     [productoP(r, elevado(atomo("cos", variable("theta")))), productoP(r, elevado(atomo("sin", variable("theta")))), variable(v)].forEach((p, i) => { cambio[["x", "y", "z"].indexOf([...ejes, v][i])] = p; });
-    return aTexto({ sistema: "cilindricas", variables: [v, "theta", "r"], tramos: [[t.bajo!, t.alto!], [[], angulo(24)], [[], raizP(cuadrado)]], cambio, jacobiano: r, aproximado: !!t.aproximado });
+    return aTexto({ sistema: "cilindricas", variables: [v, "theta", "r"], tramos: [[t.bajo, t.alto], [[], angulo(24)], [[], raizP(cuadrado)]], cambio, jacobiano: r, aproximado: !!t.aproximado });
   }
   return null;
 }

@@ -32,6 +32,7 @@ import {
   racionalizarFracciones, formatearCanonico, profundidadFraccion, type Termino, type Factor,
   type Nodo, esSiempreNegativo,
 } from "../algebra/formato";
+import { noTras } from "../algebra/patronAislado";
 
 // Despeje de la variable y
 //
@@ -437,7 +438,7 @@ const PARES_Y: ReadonlyArray<readonly [number, number]> = [[0, 1], [3, 4], [-4, 
 /** ¿La expresión evaluó a algo utilizable? Un `Infinity`/`NaN` en el string delata que la
  *  sustitución cayó en un polo: ese par de y no sirve para medir la recta. */
 function expresionUtil(s: string): boolean {
-  return s !== "" && !/(?<![a-zA-Z0-9_])(Infinity|NaN)(?![a-zA-Z0-9_])/.test(s);
+  return s !== "" && !noTras(/[a-zA-Z0-9_]/, /(Infinity|NaN)(?![a-zA-Z0-9_])/).test(s);
 }
 
 /** Despeje de una ecuación AFÍN en y con coeficientes cualesquiera: `y = −B/A`. null si no es
@@ -1114,7 +1115,7 @@ function hallarDespejeExplicito(ecuacion: string): string | null {
   const m = r.ecuacion.match(/^y\s*=\s*([\s\S]+)$/);
   if (!m) return null;
   const rhs = m[1];
-  if (/(?<![a-zA-Z0-9_])(pm|mp|fam|famN)\s*\(/.test(rhs)) return null;   // multivaluada → no es y=f(x)
-  if (/(?<![a-zA-Z0-9_])y(?![a-zA-Z0-9_])/.test(rhs)) return null;        // y sin aislar del todo
+  if (noTras(/[a-zA-Z0-9_]/, /(pm|mp|fam|famN)\s*\(/).test(rhs)) return null;   // multivaluada → no es y=f(x)
+  if (noTras(/[a-zA-Z0-9_]/, /y(?![a-zA-Z0-9_])/).test(rhs)) return null;        // y sin aislar del todo
   return rhs;
 }

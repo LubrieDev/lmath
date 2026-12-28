@@ -1069,6 +1069,14 @@ export const EN = (): Textos => ({
   novedades: {
     titulo: (version) => `What's new in LMath ${version}`,
     bloques: { etiqueta: "New blocks", detalle: "Press one to see an example. You can change it here or copy it to your note." },
+    arreglos: {
+      etiqueta: "Fixes",
+      ios: "Fixed an error that could keep LMath from loading on iPhone and iPad with iOS before 16.4.",
+      tamano: "LMath is smaller and now fits in Obsidian Sync Standard.",
+      familias: "Equations with infinitely many solutions show the whole family instead of a long list.",
+      calculadora: "The calculator says that k is an integer and wraps long answers more clearly.",
+      terminos: "Improved mathematical terms and interface words in ten languages.",
+    },
     mejoras: "Also new",
     calculadora: "A floating calculator. Open it with a command and give it your own hotkey in Obsidian's settings.",
     herramientas: "Add integrals, transformations and other blocks with buttons, from the gear.",
@@ -1079,6 +1087,7 @@ export const EN = (): Textos => ({
     licencia: "LMath moves to the GPL-3.0 license. Your blocks keep working as before.",
     cerrar: "Got it",
     ver: "Show what's new",
+    ajuste: { etiqueta: "What’s new", detalle: "What has changed in the latest versions of LMath." },
   },
   algoritmo: {
     hoja: "Spreadsheet", barra: "Value or formula", opciones: "Row and column options", deshacer: "Undo", rellenar: "Fill down", meterFila: "Insert row", quitarFila: "Delete row", meterColumna: "Insert column", quitarColumna: "Delete column", pegar: "Paste", cierto: "True", falso: "False", indeciso: "Undecided", sobran: "There are too many cells. The rest are not shown.", pasos: "Steps", inicio: "Back to the start", anterior: "Previous step", reproducir: "Play", siguiente: "Next step", grafica: "Chart", sinPuntos: "There are no points to draw.", enBlanco: "Blank sheet",

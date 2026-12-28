@@ -139,16 +139,23 @@ test('las novedades salen una sola vez al actualizar, y nunca a quien estrena LM
   for (const [vistas, espera] of [['', true], ['2.1.0', true], ['1.9.9', true], [VERSION_NOVEDADES, false], ['99.0.0', false]]) assert.equal(hayNovedades(vistas), espera, vistas);
   const arrancar = async (disco) => {
     const plugin = await pluginCon(disco), abiertas = [];
-    plugin.abrirRecorrido = async (cual) => { abiertas.push(cual({ Bienvenida: 'guía', Novedades: 'novedades' })); };
+    plugin.abrirRecorrido = async (cual) => { abiertas.push(cual({ Bienvenida: 'guía', Novedades: 'novedades', Arreglos: 'arreglos' })); };
     if (!plugin.ajustes.bienvenidaVista) await plugin.abrirBienvenida();
     else if (hayNovedades(plugin.ajustes.novedadesVistas)) await plugin.abrirNovedades();
     return { abiertas, disco: plugin.guardado ?? disco };
   };
-  for (const [antes, espera] of [[null, ['guía']], [{ idioma: 'es' }, ['novedades']], [{ idioma: 'es', bienvenidaVista: true, novedadesVistas: '2.1.0' }, ['novedades']]]) {
+  for (const [antes, espera] of [[null, ['guía']], [{ idioma: 'es' }, ['novedades']], [{ idioma: 'es', bienvenidaVista: true, novedadesVistas: '2.1.0' }, ['novedades']], [{ idioma: 'es', bienvenidaVista: true, novedadesVistas: '3.0.0' }, ['arreglos']]]) {
     const primera = await arrancar(antes), segunda = await arrancar(primera.disco);
     assert.deepEqual(primera.abiertas, espera);
     assert.deepEqual(segunda.abiertas, []);
   }
+});
+
+test('los ajustes tienen un botón que vuelve a abrir la guía y otro las novedades', () => {
+  const llamadas = [], pulsar = (item) => item.render({ addButton(dar) { const b = { setButtonText: () => b, onClick: (f) => { f(); return b; } }; dar(b); } });
+  const tab = new PestanaAjustesLMath({}, { ajustes: { idioma: 'es' }, alCambiarAjustes: () => () => {}, abrirBienvenida: async (d) => { llamadas.push(['guía', d]); }, abrirNovedades: async (d) => { llamadas.push(['novedades', d]); } });
+  tab.getSettingDefinitions()[0].items.slice(1, 3).forEach(pulsar);
+  assert.deepEqual(llamadas, [['guía', true], ['novedades', true]]);
 });
 
 test('los ejemplos de la guía se escriben en su propio texto y no en una nota', async () => {

@@ -97,7 +97,10 @@ It is designed to keep mathematical exploration and mathematical writing in the 
 ## Cover
 
 <figure>
-	<img src="assets/images/cover.svg" width="100%" alt="Animation: the title LMath turns into a formula for y with cube roots and a plus-minus sign, and the formula becomes the heart-shaped curve it describes, on a Cartesian plane">
+	<picture>
+		<source media="(prefers-reduced-motion: reduce)" srcset="assets/images/cover-still.webp">
+		<img src="assets/images/cover.webp" width="100%" alt="Animation: the letters of the title LMath flicker from sans serif through monospace to serif; a polar formula is written, a rotating radius traces its three-petalled curve, and the curve and its formula turn into a heart and the formula that draws it">
+	</picture>
 	<figcaption><strong>Cover.</strong> The heart is the curve of the formula itself: the ± gives its upper and lower halves.</figcaption>
 </figure>
 
@@ -1500,7 +1503,7 @@ With a backslash, a function takes its argument in braces: `\sin{\pi x}`. Withou
 
 ## Settings
 
-The first time you install LMath, a short guide shows the basics with live examples: edit their code, move a slider, click the curve or drag a triangle, and nothing is written to your notes. You can skip it, and it appears only once. After an update with new features, a window with what is new appears once instead; the command **Show what's new** opens it again. To see it again, open **Settings → LMath → Getting started** or run it from the command palette.
+The first time you install LMath, a short guide shows the basics with live examples: edit their code, move a slider, click the curve or drag a triangle, and nothing is written to your notes. You can skip it, and it appears only once. After an update with new features, a window with what is new appears once instead. To see either one again, open **Settings → LMath** and use **Getting started** or **What’s new**, or run **Getting started** or **Show what's new** from the command palette.
 
 The plugin adds a settings tab (**Settings → LMath**). **Every setting here applies immediately**: the blocks already on screen rebuild themselves, which also returns their zoom, their view and the angle of a `_trig` to the starting point.
 

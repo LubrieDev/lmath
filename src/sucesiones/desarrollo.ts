@@ -29,7 +29,7 @@ function cocienteEntreN(s: Sucesion): string | null {
   if (!m || m.type !== "OperatorNode" || m.op !== "/") return null;
   const partes = m.args.map(formaDe), poli = partes.every((f): f is Forma => f !== null && f.length === 1 && igualesS(f[0].r, UNIDAD));
   if (!poli) return null;
-  const [p, q] = partes.map((f) => f![0].p), g = q.length - 1;
+  const [p, q] = partes.map((f) => f[0].p), g = q.length - 1;
   if (g < 1 || p.length - 1 > g || (p.length === 1 && q.slice(0, -1).every((c) => !c.length))) return null;
   const dividido = (c: readonly Surdo[]): string => {
     let t = "";
@@ -146,7 +146,7 @@ function deTermino({ de: s, n }: ConsultaTermino): Paso[] {
   if (s.origen === "explicita" && s.sustituido) return [{ tex: planteoLatex(s) }, { notas: [`n=${n - s.indice}`], tex: `${a}=${s.sustituido(n)}` }, final];
   if (formula && s.forma) {
     const p = progresion(s), k = n - s.desde, v = texDe(s.valor(s.desde));
-    if (p && k > 0) return [{ tex: `${enesimo(s)}=${formula}` }, { notas: [`n=${n}`], tex: p.tipo === "aritmetica" ? `${a}=${v}+${k}\\cdot ${dentro(sd(p.paso))}` : `${a}=${geometricaLatex(s.valor(s.desde).x!, p.paso, s.desde).replace(/n-\d+|(?<=\{)n(?=\})/g, String(k))}` }, final];
+    if (p && k > 0) return [{ tex: `${enesimo(s)}=${formula}` }, { notas: [`n=${n}`], tex: p.tipo === "aritmetica" ? `${a}=${v}+${k}\\cdot ${dentro(sd(p.paso))}` : `${a}=${geometricaLatex(s.valor(s.desde).x!, p.paso, s.desde).replace(/n-\d+|(\{)n(?=\})/g, (_, llave = "") => `${llave}${k}`)}` }, final];
     return [{ tex: `${enesimo(s)}=${formula}` }, final];
   }
   if (formula) return [{ tex: `${enesimo(s)}=${formula}` }, final];

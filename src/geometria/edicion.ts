@@ -2,6 +2,7 @@ import type { Centro, CirculoNotable, ClaseAngulo, Declaracion, LineaFigura, Pol
 import { leerLinea } from "./lectura";
 import { clasificarPoligono } from "./medidas";
 import { circuloPoligono, elegirFigura, paresParalelos, regularDe } from "./poligonos";
+import { noTras } from "../algebra/patronAislado";
 
 /** Lo que se añade o se quita de una figura con un toque. Los dos primeros llevan centro y círculo. */
 const DE_TRIANGULO = [
@@ -70,7 +71,7 @@ export function alternarNotable(source: string, cual: Notable, p: PoligonoFigura
   const libre = (letra: string): string => {
     for (let k = 0; ; k++) {
       const nombre = k ? `${letra}_${k}` : letra;
-      if (!new RegExp(`(?<![A-Za-z\\\\])${nombre}(?![_\\d])`).test(source.replace(/\\[a-zA-Z]+/g, "")) && !figuras.some((f) => f !== p.nombres && f.includes(nombre))) return nombre;
+      if (!noTras(/[A-Za-z\\]/, new RegExp(`${nombre}(?![_\\d])`)).test(source.replace(/\\[a-zA-Z]+/g, "")) && !figuras.some((f) => f !== p.nombres && f.includes(nombre))) return nombre;
     }
   };
   const nuevas = piezas.filter((x) => !ds.some((d) => esPieza(d, x, p, figuras))).map((x) => {

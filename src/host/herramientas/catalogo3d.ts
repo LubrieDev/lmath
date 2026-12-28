@@ -60,7 +60,7 @@ export const HERRAMIENTAS_3D: readonly Herramienta3D[] = [
     campos: [campo("tipo", "tipo", "explicita", textos({ explicita: "z = f", implicita: "F = 0", parametrica: "u, v", cilindricas: "r, θ, z", esfericas: "ρ, θ, φ" })), segun("f", "ecuacion", "explicita", SUPERFICIES)],
     lineas: (v) => [v.f] },
   { id: "cuadrica", grupo: "superficies", icono: "quadric",
-    campos: [campo("tipo", "tipo", "elipsoide", (Object.keys(CUADRICAS) as NombreCuadrica[]).map((c) => ({ valor: c, cuadrica: c }))), segun("f", "ecuacion", "elipsoide", CUADRICAS as Record<string, string>)],
+    campos: [campo("tipo", "tipo", "elipsoide", (Object.keys(CUADRICAS) as NombreCuadrica[]).map((c) => ({ valor: c, cuadrica: c }))), segun("f", "ecuacion", "elipsoide", CUADRICAS)],
     lineas: (v) => [v.f] },
   { id: "curvaEspacio", grupo: "superficies", icono: "space_curve", campos: [LINEA_CURVA, campo("a", "desde", "0"), campo("b", "hasta", "4\\pi")],
     lineas: (v) => [`${v.f} ${tramo("t", v)}`] },

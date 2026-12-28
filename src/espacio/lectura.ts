@@ -10,6 +10,7 @@ import {
 import { aCartesianas, formaCurvilinea, sistemaDe } from "./coordenadas";
 import { esCalculo, leerCalculo } from "./integrales";
 import { escribirOrden, leerOrden, NOMBRE_PUNTO, normalDe, planoPor, resolverOrden, SOLO_PUNTOS } from "./ordenes";
+import { noTras } from "../algebra/patronAislado";
 
 export { leerTerna };
 
@@ -210,7 +211,7 @@ export function reservados3D(source: string): ReadonlySet<string> {
     return lados.length === 2 ? { solo: normal(lados[0]), texto: normal(lados[1]) } : { solo: null, texto: normal(l) };
   });
   const usada = (v: string): boolean => {
-    const cita = new RegExp(`(?<![a-zA-Z])${v}(?![a-zA-Z0-9])`);
+    const cita = noTras(/[a-zA-Z]/, new RegExp(`${v}(?![a-zA-Z0-9])`));
     return lineas.some((l) => l.solo === v) && lineas.some((l) => l.solo === v ? false : cita.test(l.texto) || l.solo !== null && cita.test(l.solo));
   };
   return new Set([...RESERVADOS_3D, ...CURVILINEAS.filter((v) => !usada(v))]);

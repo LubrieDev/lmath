@@ -173,7 +173,7 @@ abstract class Recorrido extends Modal {
     this.cuerpo = this.contentEl.createDiv({ cls: "lmath-bienvenida-cuerpo", attr: { tabindex: "-1" } });
     this.pie = this.contentEl.createDiv({ cls: "lmath-bienvenida-pie" });
     this.avance = this.pie.createDiv({ cls: "lmath-bienvenida-avance", attr: { role: "group" } });
-    this.paginas.forEach((pagina, i) => {
+    if (this.paginas.length > 1) this.paginas.forEach((pagina, i) => {
       const punto = this.avance.createDiv({ cls: "lmath-bienvenida-punto" });
       ponerTooltip(punto, pagina.titulo());
       accionable(punto, () => { if (i !== this.paso) this.ir(i); });
@@ -213,7 +213,7 @@ abstract class Recorrido extends Modal {
     });
     this.botones.empty();
     if (this.paso > 0) boton(this.botones, T.atras, () => this.ir(this.paso - 1));
-    else boton(this.botones, T.saltar, () => this.close());
+    else if (total > 1) boton(this.botones, T.saltar, () => this.close());
     boton(this.botones, ultimo ? this.alTerminar() : T.siguiente, () => this.ir(this.paso + 1), true);
     // Obsidian enfoca el primer botón al abrir y su anillo parecería una elección ya hecha.
     this.modalEl.win.setTimeout(() => this.cuerpo.focus({ preventScroll: true }));
@@ -332,9 +332,10 @@ const NUEVOS: ReadonlySet<ModoBloque> = new Set(["algebra", "graph3d", "contour"
 
 /** Lo que trae la versión, para quien ya usaba LMath. */
 export class Novedades extends Recorrido {
-  protected readonly paginas = ((): PaginaRecorrido[] => {
+  protected readonly paginas: readonly PaginaRecorrido[] = ((): PaginaRecorrido[] => {
     const T = () => t().novedades;
     return [
+      this.deArreglos(),
       { titulo: () => T().bloques.etiqueta, pintar: () => this.bloques(T().bloques, EJEMPLOS.filter((e) => NUEVOS.has(e.bloque))) },
       { titulo: () => T().mejoras, pintar: () => this.mejoras() },
     ];
@@ -342,6 +343,17 @@ export class Novedades extends Recorrido {
 
   protected titulo(): string { return t().novedades.titulo(VERSION_NOVEDADES); }
   protected alTerminar(): string { return t().novedades.cerrar; }
+
+  protected deArreglos(): PaginaRecorrido {
+    return { titulo: () => t().novedades.arreglos.etiqueta, pintar: () => this.arreglos() };
+  }
+
+  private arreglos(): void {
+    const T = t().novedades.arreglos, texto = this.cuerpo.createDiv({ cls: "lmath-bienvenida-texto" });
+    this.encabezar(T.etiqueta, undefined, texto);
+    this.enumerar(texto, [["smartphone", T.ios], ["cloud_download", T.tamano], ["solve", T.familias], ["calculator", T.calculadora], ["globe", T.terminos]]);
+    this.mostrar(texto, { bloque: "algebra", codigo: "\\frac{\\sin{8x}}{e^{x}} = 0" });
+  }
 
   private mejoras(): void {
     const T = t().novedades, texto = this.cuerpo.createDiv({ cls: "lmath-bienvenida-texto" });
@@ -351,4 +363,9 @@ export class Novedades extends Recorrido {
     ]);
     this.mostrar(texto, PRUEBAS.curva.ejemplo);
   }
+}
+
+/** Solo los arreglos, para quien ya vio lo demás. */
+export class Arreglos extends Novedades {
+  protected readonly paginas = [this.deArreglos()];
 }

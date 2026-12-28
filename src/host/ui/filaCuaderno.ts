@@ -166,7 +166,7 @@ export function montarFila(padre: HTMLElement, o: OpcionesFila): void {
       void fila.win.navigator.clipboard.writeText(c.copia).then(() => new Notice(T.copiado));
     };
     const exportar = (): void => abrirExportador({
-      plugin, ruta: ctx.sourcePath, wrap: fila, canvas: fila.doc.createElement("canvas"), repintar: () => { /* no hay plano */ }, sinPlano: () => true,
+      plugin, ruta: ctx.sourcePath, wrap: fila, canvas: createEl("canvas"), repintar: () => { /* no hay plano */ }, sinPlano: () => true,
       reparto: { estrecho: false, abierto: false, panel: null, ladoChip: lado }, renglones: () => renglonesTarjeta(c, abierto === "pasos"),
     });
     if (c.pasos.length) mando("pasos", "steps", t().procedimiento.ver);

@@ -1,4 +1,5 @@
 import "./modules/transporte-sistemas.test";
+import "./modules/patron-aislado.test";
 import "./modules/cabecera-opciones.test";
 import "./modules/plazo-seguridad.test";
 import "./modules/simplify-acotado.test";

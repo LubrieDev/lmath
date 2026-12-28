@@ -17,6 +17,7 @@ import { type Igualdad, type Muestra, type PasoEcuacion, pasosEcuacion, sinDenom
 import { alAzar } from "./simplificar";
 import { esEntero } from "../math/racional";
 import { type Franja, type PorTramos, cortesDe, hayRoturas, porTramos } from "./tramos";
+import { noTras } from "../algebra/patronAislado";
 
 export interface Solucion {
   /** `null`: solo se conoce el valor aproximado `n`. */
@@ -88,6 +89,15 @@ function criticosDe(cs: readonly Condicion[], letra: string): { ns: readonly num
   });
   return { ns: ns.filter(Number.isFinite), seguro };
 }
+
+/** `e^x − e^{2x} ≠ 0` pasa a `x ≠ 0`: con números fallaría lejos del cero, donde todo se redondea a 0. */
+const porSusCeros = (cs: readonly Condicion[], letra: string): Condicion[] => cs.flatMap((c): Condicion[] => {
+  if (c.tipo !== "noNulo" || !contiene(c.e, letra)) return [c];
+  const r = ceros(c.e, letra);
+  if (!r.completo || r.todos || r.tramo || r.curvas.length) return [c];
+  const vs = r.ceros.flatMap((z) => (z.v && !z.periodo ? [z.v] : []));
+  return vs.length === r.ceros.length ? vs.map((v) => ({ tipo: "noNulo", e: menos(sim(letra), v) })) : [c];
+});
 
 /** Los tramos de enteros en los que `vale` no cambia: solo puede cambiar al lado de un crítico. */
 function tramosDe(criticos: readonly number[], vale: (j: number) => boolean): Tramo[] {
@@ -262,9 +272,10 @@ export function resolver(tex: string, { letra: pedida, restricciones = [], conPa
     if (ventana) notas.push("ventana"); else if (!completo) notas.push("puedeFaltar");
   }
   const criticos = todos.some((z) => z.periodo) && cs.some((c) => contiene(c.e, letra)) ? criticosDe(cs, letra) : null;
+  const claras = criticos ? porSusCeros(cs, letra) : cs, valeEnFamilia = (v: E | null, n: number): boolean => cumplen(claras, letra, v, n);
   const sols: Trozo[] = [], malas: Cero[] = [...r.falsos];
   for (const z of todos) {
-    if (z.periodo) { const { dentro, fuera, seguro } = recortar(z as Cero & { periodo: E }, vale, criticos, k); sols.push(...dentro); if (!seguro && !notas.includes("puedeFaltar")) notas.push("puedeFaltar"); if (fuera && !dentro.length) malas.push(z); }
+    if (z.periodo) { const { dentro, fuera, seguro } = recortar(z as Cero & { periodo: E }, valeEnFamilia, criticos, k); sols.push(...dentro); if (!seguro && !notas.includes("puedeFaltar")) notas.push("puedeFaltar"); if (fuera && !dentro.length) malas.push(z); }
     else if (vale(z.v, z.n)) sols.push({ z, condiciones: [], ks: [0] }); else malas.push(z);
   }
   sols.sort((p, q) => Number(Boolean(p.z.periodo)) - Number(Boolean(q.z.periodo)) || p.z.n - q.z.n);
@@ -302,7 +313,7 @@ function soloEnCero(F: E, letra: string): boolean | null {
   const ts = (F.t === "sum" ? F.xs : [F]).map((t) => (t.t === "prod" ? t.xs : [t])), con = ts.filter((xs) => xs.some((x) => contiene(x, letra))), sueltos = ts.filter((xs) => !con.includes(xs));
   const partes = con.map((xs) => ({ k: prod(...xs.filter((x) => !contiene(x, letra))), ondas: xs.filter((x) => contiene(x, letra)).map(senoDe) }));
   if (partes.some(({ k, ondas }) => letrasDe(k).length || ondas.includes(null))) return null;
-  const total = partes.reduce((n, { k }) => sum(n, evaluar(k) < 0 ? neg(k) : k), num(0) as E), fijo = sum(...sueltos.map((xs) => prod(...xs)));
+  const total = partes.reduce((n, { k }) => sum(n, evaluar(k) < 0 ? neg(k) : k), num(0)), fijo = sum(...sueltos.map((xs) => prod(...xs)));
   const sumaNula = !sueltos.length && partes.length > 1 && partes.every(({ ondas }) => ondas.length === 1) && con.every((xs) => nuncaNegativo(prod(...xs)));
   const falta = sueltos.length > 0 && !letrasDe(fijo).length ? signoDe(menos(total, evaluar(fijo) < 0 ? neg(fijo) : fijo)) : null;
   if (falta !== null && falta < 0) return false;
@@ -354,7 +365,7 @@ function deOndasIguales(base: Resuelta, F: E, cs: readonly Condicion[], k: strin
   if (p.k.t !== "num" && (letrasDe(p.k).length || letrasDe(q.k).length)) {
     const sin = p.k.t === "sim" ? p.k : q.k.t === "sim" ? q.k : null, razon = simple(div(q.k, p.k));
     if (!sin || !(esNum(razon, 1) || esNum(razon, -1))) return null;
-    const una = (o: Onda): E => ({ t: "fun", f: o.f, xs: [o.u] }) as E, suya = deOndasIguales(base, sum(una(p), prod(razon, una(q))), cs, k, propias);
+    const una = (o: Onda): E => ({ t: "fun", f: o.f, xs: [o.u] }), suya = deOndasIguales(base, sum(una(p), prod(razon, una(q))), cs, k, propias);
     if (!suya || suya.estado === "todas" || cs.some((c) => contiene(c.e, letra) || contiene(c.e, sin.s))) return suya?.estado === "todas" ? suya : null;
     return { ...suya, estado: "conjunto", conjuntos: [...suya.soluciones.filter(() => suya.estado === "soluciones").map((y): Conjunto => ({ tex: `${simboloLatex(letra)}=${y.tex}`, condiciones: y.condiciones })), ...suya.conjuntos, { tex: `${simboloLatex(letra)}\\in\\mathbb{R}`, condiciones: [`${latex(sin)}=0`] }] };
   }
@@ -370,7 +381,7 @@ function deOndasIguales(base: Resuelta, F: E, cs: readonly Condicion[], k: strin
   const todo = (condiciones: readonly string[]): Conjunto => donde.tramos ? { tex: `${x}\\in ${donde.tex.length ? conjuntoLatex(donde.tramos) : "\\mathbb{R}"}`, condiciones } : { tex: `${x}\\in\\mathbb{R}`, condiciones: [...condiciones, ...deX] };
   const positiva = (e: E): boolean => { const ls = letrasDe(e); return !(evaluar(e, Object.fromEntries(ls.map((l, i) => [l, i ? 0 : 1]))) < 0); };
   // Si `k` ya cuenta las vueltas del dominio, las de los ángulos llevan otra letra.
-  const giro = deX.some((t) => new RegExp(`(?<![a-zA-Z\\\\])${k}(?![a-zA-Z])`).test(t)) ? letraEntera([letra, k, ...letrasDe(F)]) : k;
+  const giro = deX.some((t) => noTras(/[a-zA-Z\\]/, new RegExp(`${k}(?![a-zA-Z])`)).test(t)) ? letraEntera([letra, k, ...letrasDe(F)]) : k;
   const enVueltas = (e: E): string => { const n = e.t === "prod" && e.xs[0].t === "num" ? e.xs[0] : null, b = n ? simple(div(e, n)) : e, vuelta = n ? simple(div(vueltaEntera, n)) : vueltaEntera; return `${latex(positiva(b) ? b : simple(neg(b)))}=${latex(prod(sim(giro), evaluar(vuelta) < 0 ? simple(neg(vuelta)) : vuelta))}`; };
   for (const e of tangente ? [menos(A, B)] : [menos(A, B), sum(A, B)]) {
     const uno = simple(e), pendiente = contiene(uno, letra) ? recta(uno, letra)?.a : uno, s = pendiente && !positiva(simple(pendiente)) ? simple(neg(uno)) : uno, r = contiene(s, letra) ? recta(s, letra) : null;
@@ -598,10 +609,10 @@ function cocienteCorto(arriba: E, abajo: E): E {
 function comoIntervalo(letra: string, condiciones: readonly string[]): Conjunto {
   const x = simboloLatex(letra), lados = condiciones.map((c) => { const [, signo, v] = (c.startsWith(`${x}\\`) && /^\\(ge|le|ne) (.+)$/.exec(c.slice(x.length))) || []; return signo ? { signo, v } : null; });
   const de = (signo: string): string[] => lados.filter((l) => l?.signo === signo).map((l) => l!.v), [abajo, ...otros] = de("ge"), [arriba, ...mas] = de("le"), fuera = de("ne");
-  if (lados.some((l, i) => !l && new RegExp(`(?<![a-zA-Z\\\\])${letra}(?![a-zA-Z])`).test(condiciones[i])) || otros.length || mas.length || (!abajo && !arriba)) return { tex: `${x}\\in\\mathbb{R}`, condiciones };
+  if (lados.some((l, i) => !l && noTras(/[a-zA-Z\\]/, new RegExp(`${letra}(?![a-zA-Z])`)).test(condiciones[i])) || otros.length || mas.length || (!abajo && !arriba)) return { tex: `${x}\\in\\mathbb{R}`, condiciones };
   const abierto = [abajo, arriba].some((v) => v && fuera.includes(v)), noVacio = abajo && arriba ? describir([{ tipo: abierto ? "positivo" : "noNegativo", e: menos(leer(arriba).e, leer(abajo).e) }]).tex : [];
   const desde = abajo ? `\\left${fuera.includes(abajo) ? "(" : "["}${abajo}` : "\\left(-\\infty", hasta = arriba ? `${arriba.startsWith("-") ? `{${arriba}}` : arriba}\\right${fuera.includes(arriba) ? ")" : "]"}` : "{+\\infty}\\right)";
-  return { tex: `${x}\\in ${desde},\\ ${hasta}`, condiciones: [...new Set([...condiciones.filter((_, i) => !lados[i] || (lados[i]!.signo === "ne" && lados[i]!.v !== abajo && lados[i]!.v !== arriba)), ...noVacio])] };
+  return { tex: `${x}\\in ${desde},\\ ${hasta}`, condiciones: [...new Set([...condiciones.filter((_, i) => !lados[i] || (lados[i].signo === "ne" && lados[i].v !== abajo && lados[i].v !== arriba)), ...noVacio])] };
 }
 
 const SIGNOS = 4;
@@ -688,7 +699,7 @@ function enEspeciales(base: Resuelta, F: E, propias: readonly Condicion[], puest
     if (puestas.some((c) => contiene(c.e, l))) continue;
     const r = intentar(() => resolver(`${latex(poner(a, l, v))}=${latex(poner(b, l, v))}`, { letra, restricciones, conPasos: false, especiales: false }));
     if (!r || (soloIntervalos && r.estado !== "todas" && !r.conjuntos.some((c) => /[[(]|\\mathbb\{R\}$/.test(c.tex)))) continue;
-    const si = `${simboloLatex(l)}=${latex(v)}`, d = describir([...propias, ...puestas].map((c) => ({ tipo: c.tipo, e: poner(c.e, l, v) }))), comun = r.estado === "todas" ? [] : r.condiciones.filter((t) => r.estado !== "conjunto" || !new RegExp(`(?<![a-zA-Z\\\\])${letra}(?![a-zA-Z])`).test(t)), suyos = d.vacia ? [] : r.estado === "todas" ? [d.tramos ? { tex: `${x}\\in ${conjuntoLatex(d.tramos)}`, condiciones: [] } : { tex: `${x}\\in\\mathbb{R}`, condiciones: d.tex }] : r.estado === "conjunto" ? r.conjuntos : r.estado === "soluciones" ? r.soluciones.map((s) => ({ tex: `${x}=${s.tex}`, condiciones: s.condiciones })) : [];
+    const si = `${simboloLatex(l)}=${latex(v)}`, d = describir([...propias, ...puestas].map((c) => ({ tipo: c.tipo, e: poner(c.e, l, v) }))), comun = r.estado === "todas" ? [] : r.condiciones.filter((t) => r.estado !== "conjunto" || !noTras(/[a-zA-Z\\]/, new RegExp(`${letra}(?![a-zA-Z])`)).test(t)), suyos = d.vacia ? [] : r.estado === "todas" ? [d.tramos ? { tex: `${x}\\in ${conjuntoLatex(d.tramos)}`, condiciones: [] } : { tex: `${x}\\in\\mathbb{R}`, condiciones: d.tex }] : r.estado === "conjunto" ? r.conjuntos : r.estado === "soluciones" ? r.soluciones.map((s) => ({ tex: `${x}=${s.tex}`, condiciones: s.condiciones })) : [];
     conjuntos.push(...suyos.map((c) => ({ tex: c.tex, condiciones: [si, ...new Set([...comun, ...c.condiciones].filter((t) => !comunes.has(t)))] })));
   }
   const propiasDe = base.soluciones.map((s) => ({ tex: s.tex, condiciones: [...base.condiciones, ...s.condiciones] }));
@@ -727,6 +738,6 @@ function conLetras({ propias, ...base }: Resuelta & { propias: number }, r: Retu
   const muestras = soluciones.flatMap((s) => alAzar(otras, new Set(), 40).map((en): Muestra => ({ ...en, [letra]: evaluar(s.v!, en) })).filter((en) => { const y = evaluar(a, en) - evaluar(b, en); return Math.abs(y) < 1e-8 * Math.max(1, Math.abs(evaluar(a, en))); }).slice(0, 4));
   // Las condiciones comunes se dicen una vez; las de cada solución, a su lado.
   const exponente = (e: E): boolean => (e.t === "pot" && e.b.t === "sim" && e.b.s === letra && e.e.t !== "num") || hijos(e).some(exponente);
-  const comunes = soluciones.length ? soluciones[0].condiciones.filter((c) => !new RegExp(`(?<![a-zA-Z\\\\])${k}(?![a-zA-Z])`).test(c) && soluciones.every((s) => s.condiciones.includes(c))) : libres;
+  const comunes = soluciones.length ? soluciones[0].condiciones.filter((c) => !noTras(/[a-zA-Z\\]/, new RegExp(`${k}(?![a-zA-Z])`)).test(c) && soluciones.every((s) => s.condiciones.includes(c))) : libres;
   return { ...base, condiciones: soluciones.length && exponente(menos(a, b)) ? [`${simboloLatex(letra)}> 0`, ...comunes] : comunes, estado: soluciones.length ? "soluciones" : r.completo ? "ninguna" : "noSe", soluciones: soluciones.map((s) => ({ ...s, condiciones: s.condiciones.filter((c) => !comunes.includes(c)) })), descartadas, notas: r.completo ? [] : ["puedeFaltar"], pasos: soluciones.length ? pasosEcuacion({ a, b }, letra, muestras) : [] };
 }

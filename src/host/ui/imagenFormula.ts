@@ -51,9 +51,8 @@ async function hojaDe(doc: Document, nodo: HTMLElement): Promise<string> {
     }
   }
   const reglas = await Promise.all(Array.from(hoja.cssRules).map(async (regla) => {
-    // 5 = CSSRule.FONT_FACE_RULE
-    if (regla.type !== 5) return regla.cssText;
-    const estilo = (regla as CSSFontFaceRule).style;
+    if (!(regla instanceof doc.defaultView!.CSSFontFaceRule)) return regla.cssText;
+    const estilo = regla.style;
     const familia = sinComillas(estilo.getPropertyValue("font-family"));
     const url = /url\(["']?([^"')]+)["']?\)/.exec(estilo.getPropertyValue("src"))?.[1];
     if (!url || !usadas.has(familia)) return "";

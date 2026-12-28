@@ -3,13 +3,12 @@ const { mkdir, writeFile } = require('node:fs/promises');
 const path = require('node:path');
 const { gzipSync } = require('node:zlib');
 const { createHash } = require('node:crypto');
-const { construirWorkerHost } = require('./workerHostCAS.cjs');
 const { construirWorker3D } = require('./worker3D.cjs');
 
 const raiz = path.resolve(__dirname, '..');
 // Una sola configuración: medir y publicar deben analizar exactamente el mismo bundle.
 const opciones = {
-  absWorkingDir: raiz, entryPoints: ['main.ts'], outfile: 'main.js',
+  absWorkingDir: raiz, entryPoints: ['tools/entrada.cjs'], outfile: 'main.js',
   bundle: true, external: ['obsidian'], format: 'cjs', platform: 'browser',
   target: 'es2020', loader: { '.woff2': 'dataurl' },
   // Sin keepNames: envolvía cada función y clase en __name(), un defineProperty por función al
@@ -17,10 +16,16 @@ const opciones = {
   // no lo necesita: typed-function nombra sus funciones con el nombre explícito de cada fábrica.
   // charset utf8: con el valor por defecto, cada carácter no ASCII de las traducciones ocupa 6 bytes.
   minify: true, charset: 'utf8', legalComments: 'eof',
+  banner: { js: '(function codigoLmath(rolLmath,module,exports,require){' },
+  footer: { js: '})("plugin",module,exports,require);' },
+};
+
+const conWorker3D = async () => {
+  const { outputFiles } = await construirWorker3D();
+  return { ...opciones, define: { __LMATH_WORKER_3D__: JSON.stringify(outputFiles[0].text) } };
 };
 
 function grupo(ruta) {
-  if (ruta === 'src/host/cas/codigoWorker.ts') return 'embedded CAS worker';
   if (ruta === 'src/host/espacio/codigoWorker.ts') return 'embedded 3D worker';
   if (ruta.startsWith('node_modules/mathjs/')) return 'mathjs';
   if (ruta.startsWith('node_modules/')) return 'other dependencies';
@@ -29,7 +34,7 @@ function grupo(ruta) {
   return 'entry and other files';
 }
 
-function resumir(metafile, contenido, entrada = 'main.ts') {
+function resumir(metafile, contenido, entrada = opciones.entryPoints[0]) {
   const salida = Object.values(metafile.outputs).find(o => o.entryPoint === entrada);
   if (!salida) throw new Error(`No se encontró el bundle de ${entrada}`);
   const archivos = Object.entries(salida.inputs).map(([ruta, v]) => ({
@@ -52,24 +57,19 @@ function resumir(metafile, contenido, entrada = 'main.ts') {
 async function ejecutar(args = process.argv.slice(2)) {
   if (args.some(a => a !== '--analyze') || args.length > 1) throw new Error('Uso: node tools/build.cjs [--analyze]');
   const analizar = args.includes('--analyze');
-  const [worker, worker3D] = await Promise.all([construirWorkerHost(), construirWorker3D()]);
-  const codigo = worker.outputFiles[0].text;
-  const resultado = await build({ ...opciones, define: { __LMATH_WORKER__: JSON.stringify(codigo), __LMATH_WORKER_3D__: JSON.stringify(worker3D.outputFiles[0].text) },
-    write: !analizar, metafile: analizar, logLevel: 'info' });
+  const resultado = await build({ ...await conWorker3D(), write: !analizar, metafile: analizar, logLevel: 'info' });
   if (!analizar) return;
   const contenido = resultado.outputFiles.find(f => path.basename(f.path) === 'main.js').contents;
   const resumen = resumir(resultado.metafile, contenido);
-  resumen.worker = resumir(worker.metafile, worker.outputFiles[0].contents, 'src/host/cas/worker.ts');
   const destino = path.join(raiz, 'tmp', 'bundle');
   await mkdir(destino, { recursive: true });
   await writeFile(path.join(destino, 'metafile.json'), JSON.stringify(resultado.metafile, null, 2));
   await writeFile(path.join(destino, 'summary.json'), JSON.stringify(resumen, null, 2));
-  await writeFile(path.join(destino, 'worker-metafile.json'), JSON.stringify(worker.metafile, null, 2));
   console.log(`main.js: ${resumen.bytes} bytes; gzip (nivel 9): ${resumen.gzipBytes} bytes`);
   console.table(resumen.groups.map(g => ({ group: g.name, bytes: g.bytes, percent: g.percent.toFixed(2) })));
   console.log('Informe: tmp/bundle/summary.json · Metafile: tmp/bundle/metafile.json');
   console.log('La medición no escribe main.js. Los bytes por módulo son sin comprimir.');
 }
 
-module.exports = { opciones, resumir, ejecutar };
+module.exports = { opciones, conWorker3D, resumir, ejecutar };
 if (require.main === module) ejecutar().catch(e => { console.error(e); process.exitCode = 1; });

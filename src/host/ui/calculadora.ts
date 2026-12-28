@@ -32,6 +32,12 @@ const DE_CALCULO: readonly (readonly Tecla[])[] = [
   [["⇆", ""], ["factor", "factor()", 1], ["expand", "expand()", 1]],
 ];
 const nexo = ({ tex, deduce }: Cuenta): string => deduce ? "\\;\\Rightarrow\\; " : tex.startsWith("\\approx") ? "" : "=";
+const equilibrado = (tex: string): boolean => (tex.match(/\\left(?![a-z])/g) ?? []).length === (tex.match(/\\right(?![a-z])/g) ?? []).length && (tex.match(/\{/g) ?? []).length === (tex.match(/\}/g) ?? []).length;
+/** Obsidian parte una fórmula larga por cualquier signo; entre llaves, cada solución baja de línea entera. */
+const cortadaEnComas = (tex: string): string => {
+  const partes = tex.split(/(,\\;|,\\quad |\\;(?=\\left\())/);
+  return partes.length < 2 || tex.includes("\\begin") || !partes.every(equilibrado) ? tex : partes.map((x, i) => (i % 2 ? x : `{${x}}`)).join("");
+};
 const enUnaLinea = (tex: string): string => tex.startsWith("\\begin{gathered}") ? tex.slice(16, -14).split("\\\\").join("\\;;\\quad ") : tex;
 const SIGUE_AL_ANTERIOR = /^[+*/^!%]/;
 
@@ -282,7 +288,7 @@ export class CalculadoraFlotante extends Component {
       const resultados = pie.createDiv({ cls: "lmath-calculadora-resultados" });
       const valor = (cls: string, tex: string, texto: string): void => {
         const v = resultados.createDiv({ cls });
-        this.formula(v, tex);
+        this.formula(v, cortadaEnComas(tex));
         accionable(v, () => this.copiar(texto));
         v.setAttr("aria-label", `${T.copiar} ${texto}`);
       };

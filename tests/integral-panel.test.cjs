@@ -63,13 +63,13 @@ test('integral: invalidar y recalcular no crea el aviso Calculando sobre la fór
  }finally{h.close();}
 });
 
-test('panel compartido: acepta la configuración anterior sin mostrar sus textos',async()=>{
+test('panel compartido: uno asíncrono se marca ocupado al invalidarlo, sin mostrar textos',async()=>{
  const h=setup(async()=>({estado:'precision',motivo:'fixture'}));
  try{
   const refresh=await h.api.montarPanelVistas(h.motor,new Element(),{},
    {register:f=>h.disposers.push(f)},{estrecho:false,ladoChip:22},{
     operador:'x',resultado:'x',glifoOperador:'x',tooltipOperador:'x',tooltipOpciones:'x',opciones:[],
-    estado:'No se alcanzó la precisión necesaria.',textoPendiente:'Calculando…',
+    asincrono:true,
     actualizar:()=>({operador:'x',resultado:'x'}),
    });
   noMessages(h);refresh.invalidar();noMessages(h);assert.equal(h.panel.attributes['aria-busy'],'true');

@@ -13,16 +13,13 @@ function marcarActivo(b: HTMLElement, activo: boolean): void {
 
 /** Botón de texto de la barra: activo = resaltado; inactivo = atenuado. */
 export function estiloBotonPanel(b: HTMLElement, activo: boolean): void {
-  b.style.cssText =
-    "pointer-events:auto; height:24px; padding:0 10px; white-space:nowrap;";
+  b.toggleClass("lmath-boton-texto", true);
   marcarActivo(b, activo);
 }
 
 /** Botón-icono de la barra (☰, mandos), con el mismo resaltado que los de texto. */
 export function estiloBotonOpciones(b: HTMLElement, activo: boolean): void {
-  b.style.cssText =
-    "pointer-events:auto; width:30px; height:24px; " +
-    "display:flex; align-items:center; justify-content:center;";
+  b.toggleClass("lmath-boton-opciones", true);
   marcarActivo(b, activo);
 }
 

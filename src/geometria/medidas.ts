@@ -85,8 +85,8 @@ export function coeficientesRecta(a: Punto, b: Punto): readonly [Valor, Valor, V
   const racionales = [p, q, r].map((v) => v.x && (v.x.length === 0 ? { n: 0n, d: 1n } : v.x.length === 1 && v.x[0].r === 1n ? v.x[0].c : null));
   if (racionales.every((c) => c !== null)) {
     const mcd = (a: bigint, b: bigint): bigint => { while (b) [a, b] = [b, a % b]; return a < 0n ? -a : a; };
-    const den = racionales.reduce((m, c) => m * c!.d / mcd(m, c!.d), 1n);
-    const ns = racionales.map((c) => c!.n * (den / c!.d)), g = ns.reduce(mcd, 0n);
+    const den = racionales.reduce((m, c) => m * c.d / mcd(m, c.d), 1n);
+    const ns = racionales.map((c) => c.n * (den / c.d)), g = ns.reduce(mcd, 0n);
     if (ns.every((n) => n / g < 1_000_000n && n / g > -1_000_000n)) return ns.map((n) => entero(Number(n / g))) as [Valor, Valor, Valor];
   }
   const k = [p, q, r].map((v) => entre(v, p.n !== 0 ? p : q));

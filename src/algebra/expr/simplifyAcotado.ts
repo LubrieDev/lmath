@@ -40,7 +40,7 @@ export interface MedidaSimplify { readonly operandos: number; readonly nodos: nu
 type NodoLibre = MathNode & { type: string; op?: string; args?: MathNode[]; content?: MathNode };
 
 const sinParentesis = (n: NodoLibre): NodoLibre =>
-  n.type === "ParenthesisNode" && n.content ? sinParentesis(n.content as NodoLibre) : n;
+  n.type === "ParenthesisNode" && n.content ? sinParentesis(n.content) : n;
 
 /** "+" para sumas y restas binarias, "*" para productos y cocientes; null en otro caso. */
 function grupo(n: NodoLibre): "+" | "*" | null {
@@ -60,20 +60,20 @@ export function medirSimplify(raiz: MathNode): MedidaSimplify {
     const g = grupo(m);
     let propios = 1;
     if (g !== null) {
-      propios = visitar(m.args![0] as NodoLibre, g) + visitar(m.args![1] as NodoLibre, g);
+      propios = visitar(m.args![0], g) + visitar(m.args![1], g);
       if (g !== grupoPadre) operandos = Math.max(operandos, propios);
     } else {
       for (const h of hijos(m)) visitar(h, null);
     }
     return g !== null && g === grupoPadre ? propios : 1;
   };
-  visitar(raiz as NodoLibre, null);
+  visitar(raiz, null);
   return { operandos, nodos };
 }
 
 function hijos(n: NodoLibre): NodoLibre[] {
   const r: NodoLibre[] = [];
-  (n as unknown as { forEach(f: (h: MathNode) => void): void }).forEach((h) => r.push(h as NodoLibre));
+  (n as { forEach(f: (h: MathNode) => void): void }).forEach((h) => r.push(h));
   return r;
 }
 

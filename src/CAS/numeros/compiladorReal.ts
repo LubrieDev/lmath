@@ -10,6 +10,7 @@ import { FUNCIONES_ESCALON_RAPIDAS, FUNCIONES_TRIG_GUARDADAS } from "../../algeb
 import { aNumero } from "../../math/racional";
 import { fichaDe } from "../registro/catalogo";
 import { resultadoNumerico, type CausaIncidenciaNumerica, type IncidenciaNumerica, type FuncionNumericaDiagnosticada } from "./resultadoNumerico";
+import { esLista } from "../esLista";
 
 export type FuncionNativa = (...valores: number[]) => number;
 /** Tracing retains IEEE infinities as signals. Finite evaluation rejects any
@@ -160,6 +161,7 @@ function compilarOperacion(n: ProgramaNumerico, variables: readonly string[], fi
           };
         }
       }
+      return null;
     }
     case "funcion": {
       const args = n.argumentos.map(x => compilarNodo(x, variables, finitos, observar, dominio));
@@ -243,7 +245,7 @@ function prepararPrograma(programa: ProgramaNumerico, variables: readonly string
       if (n.operador !== "+" && n.operador !== "-") return null;
       pila.push({ n: n.argumento, nivel: nivel + 1 });
     } else if (n.clase === "funcion") {
-      if (!Array.isArray(n.argumentos) || n.argumentos.length > 2048) return null;
+      if (!esLista(n.argumentos) || n.argumentos.length > 2048) return null;
       for (const h of n.argumentos) pila.push({ n: h, nivel: nivel + 1 });
     } else if (n.clase !== "numero" && n.clase !== "nombre") return null;
     if (observar && n.clase === "nombre" && !variables.includes(n.nombre) &&

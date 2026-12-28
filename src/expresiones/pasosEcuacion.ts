@@ -234,7 +234,7 @@ export function pasosEcuacion(de: Igualdad, x: string, muestras: readonly Muestr
     const avances = ramas.map((r) => avanza(r, x, k)), primero = avances.find((s) => s !== null);
     if (!primero) break;
     // Se adelantan juntas las ramas a las que toca lo mismo; las demás esperan a su renglón.
-    const ecs = ramas.flatMap((r, j) => (avances[j]?.regla === primero.regla ? avances[j]!.ecs : [r])).filter((r, j, rs) => rs.findIndex((y) => igualdadLatex(y) === igualdadLatex(r)) === j);
+    const ecs = ramas.flatMap((r, j) => (avances[j]?.regla === primero.regla ? avances[j].ecs : [r])).filter((r, j, rs) => rs.findIndex((y) => igualdadLatex(y) === igualdadLatex(r)) === j);
     const nuevo: PasoEcuacion = { regla: primero.regla, ecs }, escrito = pasoLatex(nuevo);
     if (vistos.has(escrito)) break;
     vistos.add(escrito);

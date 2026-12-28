@@ -4,6 +4,22 @@ import type { Hechos } from "./cuerpo";
 /** Lo que tiene que cumplirse para que una expresión exista, leído de cómo está escrita. */
 export interface Condicion { readonly tipo: "noNulo" | "noNegativo" | "positivo" | "entero"; readonly e: E }
 
+/** Mayor que cero en todos los puntos donde existe, se mire como se mire: `e^x`, `x² + 1`. */
+function siemprePositivo(e: E): boolean {
+  switch (e.t) {
+    case "num": return e.v.n > 0n;
+    case "sim": return e.s === "e" || e.s === "pi";
+    case "sum": return e.xs.some(siemprePositivo) && e.xs.every((x) => siemprePositivo(x) || esCuadrado(x));
+    case "prod": return e.xs.every(siemprePositivo);
+    case "pot": return siemprePositivo(e.b);
+    default: return e.f === "cosh";
+  }
+}
+const esCuadrado = (e: E): boolean => e.t === "pot" ? e.e.t === "num" && e.e.v.n > 0n && e.e.v.n % 2n === 0n : e.t === "fun" ? e.f === "abs" : e.t === "prod" && e.xs.every((x) => siemprePositivo(x) || esCuadrado(x));
+/** Comprobarla con números fallaría lejos del cero, donde `e^x` se redondea a 0. */
+const sobra = ({ tipo, e }: Condicion): boolean => tipo !== "entero" && letrasDe(e).length > 0 &&
+  (siemprePositivo(e) || (tipo === "noNulo" && e.t === "prod" && e.xs.every((x) => siemprePositivo(x) || (x.t === "num" && x.v.n !== 0n))));
+
 export function condicionesDe(e: E, noNegativos: readonly E[] = []): Condicion[] {
   const cs: Condicion[] = noNegativos.map((x) => ({ tipo: "noNegativo", e: x }));
   const pide = (tipo: Condicion["tipo"], x: E): void => { cs.push({ tipo, e: x }); };
@@ -30,7 +46,7 @@ export function condicionesDe(e: E, noNegativos: readonly E[] = []): Condicion[]
     }
   });
   const vistas = new Set<string>();
-  return cs.filter((c) => { const k = `${c.tipo} ${clave(c.e)}`; return !esNum(c.e, 1) && !vistas.has(k) && Boolean(vistas.add(k)); });
+  return cs.filter((c) => { const k = `${c.tipo} ${clave(c.e)}`; return !esNum(c.e, 1) && !sobra(c) && !vistas.has(k) && Boolean(vistas.add(k)); });
 }
 
 export function hechosDe(cs: readonly Condicion[]): Hechos {

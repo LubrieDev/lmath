@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { opciones, resumir } = require('../tools/build.cjs');
+const { opciones, conWorker3D, resumir } = require('../tools/build.cjs');
 const { normalizarMapas } = require('../tools/coverage.cjs');
 require('./cas-capabilities.test.cjs');
 require('./cas-execution.test.cjs');
@@ -16,7 +16,7 @@ require('./cas-bounded-numeric-reader.test.cjs');
 test('el informe del bundle atribuye bytes emitidos, conserva fachadas vacías y separa overhead', () => {
   const r = resumir({
     inputs: { 'src/CAS/api.ts': { bytes: 999 } },
-    outputs: { 'main.js': { entryPoint: 'main.ts', bytes: 100, inputs: {
+    outputs: { 'main.js': { entryPoint: opciones.entryPoints[0], bytes: 100, inputs: {
       'node_modules/mathjs/parse.js': { bytesInOutput: 40 },
       'assets/font.ttf': { bytesInOutput: 20 },
       'src/CAS/api.ts': { bytesInOutput: 0 },
@@ -27,7 +27,7 @@ test('el informe del bundle atribuye bytes emitidos, conserva fachadas vacías y
   assert.equal(r.groups.find(g => g.name === 'generated overhead').bytes, 10);
   assert.equal(r.files.find(f => f.path === 'src/CAS/api.ts').bytes, 0);
   assert.match(r.sha256, /^[a-f0-9]{64}$/);
-  assert.throws(() => resumir({ outputs: {} }, Buffer.alloc(0)), /main.ts/);
+  assert.throws(() => resumir({ outputs: {} }, Buffer.alloc(0)), /entrada\.cjs/);
 });
 
 test('normalizar source maps preserva contadores y offsets, admite espacios y es idempotente', () => {
@@ -62,18 +62,6 @@ test('normalizar source maps preserva contadores y offsets, admite espacios y es
   }
 });
 
-test('la atribución del worker embebido se separa del host sin duplicar los bytes del bundle', () => {
-  const r = resumir({ outputs: { 'main.js': { entryPoint: 'main.ts', bytes: 80, inputs: {
-    'src/host/cas/codigoWorker.ts': { bytesInOutput: 60 }, 'src/host/cas/instancia.ts': { bytesInOutput: 10 },
-  } } } }, Buffer.alloc(80));
-  assert.equal(r.groups.find(g => g.name === 'embedded CAS worker').bytes, 60);
-  assert.equal(r.groups.find(g => g.name === 'src/host').bytes, 10);
-  assert.equal(r.groups.reduce((n, g) => n + g.bytes, 0), 80);
-  const w = resumir({ outputs: { 'worker.js': { entryPoint: 'src/host/cas/worker.ts', bytes: 32, inputs: {} } } },
-    Buffer.alloc(32), 'src/host/cas/worker.ts');
-  assert.equal(w.bytes, 32); assert.equal(w.groups[0].name, 'generated overhead');
-});
-
 test('activar el plugin no evalúa el motor: solo se llega a él con import()', async () => {
   const { metafile } = await require('esbuild').build({ ...opciones, minify: false, write: false, metafile: true, logLevel: 'error' });
   const alArrancar = new Set(['main.ts']);
@@ -83,4 +71,28 @@ test('activar el plugin no evalúa el motor: solo se llega a él con import()', 
   const pesados = [...alArrancar].filter((f) => /^(node_modules|src\/(CAS|algebra|solver|math|expresiones|espacio))\//.test(f));
   assert.deepEqual(pesados, []);
   assert.ok(metafile.inputs['src/CAS/api.ts'], 'El motor debe seguir dentro del bundle');
+});
+
+const compilarPlugin = async () =>
+  (await require('esbuild').build({ ...await conWorker3D(), write: false, logLevel: 'error' })).outputFiles[0].text;
+
+test('main.js no lleva lookbehinds: iOS anterior a 16.4 no podría cargar el plugin', async () => {
+  assert.deepEqual((await compilarPlugin()).match(/.{0,40}\(\?<[=!].{0,40}/g), null);
+});
+
+test('main.js cabe en Obsidian Sync Standard, que no sincroniza archivos de más de 5 MB', async () => {
+  assert.ok(Buffer.byteLength(await compilarPlugin()) < 5_000_000);
+});
+
+test('el worker del CAS arranca desde el propio main.js, sin Obsidian ni DOM', async () => {
+  const { crearPuerto } = require('./referencia/worker-soporte.cjs');
+  const codigo = await compilarPlugin();
+  const w = crearPuerto(`${codigo.slice(0, codigo.lastIndexOf('("plugin"'))}("cas",{},{});`);
+  try {
+    const { resultado } = await new Promise((resolve, reject) => {
+      w.onerror = reject; w.onmessage = ({ data }) => resolve(data);
+      w.postMessage({ version: 1, id: 1, milisegundos: 20000, trabajo: { tipo: 'integral-panel', source: '\\int_0^1 x^2 dx' } });
+    });
+    assert.equal(resultado.estado, 'terminado', resultado.motivo);
+  } finally { w.terminate(); }
 });

@@ -8,7 +8,7 @@ export type ResultadoInterrumpidoWorker = Exclude<ResultadoTrabajo, { estado: "t
 interface Pendiente<R> {
   readonly id: number;
   readonly resolver: (r: R | ResultadoInterrumpidoWorker) => void;
-  readonly temporizador: ReturnType<typeof setTimeout>;
+  readonly temporizador: number;
 }
 
 /** Una instancia por consumidor. Última solicitud gana, incluso si llega tarde
@@ -26,7 +26,7 @@ export class ServicioSimbolicoWorker<S = TrabajoSimbolico, R = ResultadoTrabajo>
   }
   private terminar(r: R | ResultadoInterrumpidoWorker, destruir: boolean): void {
     const p = this.pendiente; this.pendiente = undefined;
-    if (p) clearTimeout(p.temporizador);
+    if (p) window.clearTimeout(p.temporizador);
     if (destruir && this.worker) {
       const w = this.worker; this.worker = undefined;
       w.onmessage = null; w.onerror = null; w.onmessageerror = null; w.terminate();
@@ -47,7 +47,7 @@ export class ServicioSimbolicoWorker<S = TrabajoSimbolico, R = ResultadoTrabajo>
     if (restante <= 0) return Promise.resolve({ estado: "presupuesto", motivo: "transporte de entrada" });
     const id = ++this.secuencia;
     return new Promise(resolver => {
-      const temporizador = setTimeout(() => this.terminar({ estado: "presupuesto", motivo: "plazo global worker" }, true), restante);
+      const temporizador = window.setTimeout(() => this.terminar({ estado: "presupuesto", motivo: "plazo global worker" }, true), restante);
       this.pendiente = { id, resolver, temporizador };
       try {
         const w = this.worker ?? (this.worker = this.crearWorker());

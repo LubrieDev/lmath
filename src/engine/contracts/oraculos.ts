@@ -25,7 +25,7 @@ export interface CampoEscalar {
 
 /** Función real y = f(x) para el caso explícito. */
 export interface FuncionReal {
-  eval(x: number): number;
+  readonly eval: (x: number) => number;
   /** Candidatos para el trazado, sin garantía de pertenecer al dominio.
    * El consumidor debe evaluar el oráculo y filtrar por vista/finitud. */
   readonly puntosDeInteres?: readonly number[];

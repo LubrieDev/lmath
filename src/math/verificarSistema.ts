@@ -41,7 +41,7 @@ export function prepararCondicionSistema(texto:string,opciones:OpcionesExactas={
   }
   if(a&&b&&s.exactoX&&s.exactoY){
    const x=s.exactoX,y=s.exactoY,expresion=resta(a,b);
-   const exacta=ejecutarConRecursos({...opciones,presupuesto},recursos=>{
+   const exacta=ejecutarConRecursos<ComprobacionSistema|null|undefined>({...opciones,presupuesto},recursos=>{
     // Small TOTAL polynomials only: the existing own extractor visits every
     // original operand and refuses holes/nonpositive variable powers. Evaluate
     // their sparse monomials with the existing quadratic-field operations,
@@ -60,7 +60,7 @@ export function prepararCondicionSistema(texto:string,opciones:OpcionesExactas={
       valor=valor&&termino&&sumaE(valor,termino);
       if(valor){recursos.entrada(valor.a);recursos.entrada(valor.b);}
      }else valor=null;
-     if(valor)return {estado:!valor.a.n&&!valor.b.n?"si":"no",exacta:true} as ComprobacionSistema;
+     if(valor)return {estado:!valor.a.n&&!valor.b.n?"si":"no",exacta:true};
     }
     recursos.paso(0); // An exhausted extraction cannot restart via another route.
     let cerrado;
@@ -75,8 +75,8 @@ export function prepararCondicionSistema(texto:string,opciones:OpcionesExactas={
         const v=encerrarExpresionReal({dominio:"real",expresion:red.valor.reducida,bitsAbsolutos:64},{recursos});
         recursos.paso(0);
         if(v.estado==="calculado"){
-          if(v.valor.inferior.n>0n||v.valor.superior.n<0n)return {estado:"no",exacta:true} as ComprobacionSistema;
-          if(!v.valor.inferior.n&&!v.valor.superior.n)return {estado:"si",exacta:true} as ComprobacionSistema;
+          if(v.valor.inferior.n>0n||v.valor.superior.n<0n)return {estado:"no",exacta:true};
+          if(!v.valor.inferior.n&&!v.valor.superior.n)return {estado:"si",exacta:true};
         }
       }
     }
@@ -85,8 +85,8 @@ export function prepararCondicionSistema(texto:string,opciones:OpcionesExactas={
      sustituciones:[{simbolo:"x",valor:expresionValor(x)},{simbolo:"y",valor:expresionValor(y)}]},{recursos});
     if(r.estado!=="calculado")return incierto;
     const {inferior,superior}=r.valor;
-    if(inferior.n>0n||superior.n<0n)return {estado:"no",exacta:true} as ComprobacionSistema;
-    if(inferior.n===0n&&superior.n===0n)return {estado:"si",exacta:true} as ComprobacionSistema;
+    if(inferior.n>0n||superior.n<0n)return {estado:"no",exacta:true};
+    if(inferior.n===0n&&superior.n===0n)return {estado:"si",exacta:true};
     return undefined;
    });
    if(exacta.estado!=="calculado")return {...incierto,motivo:exacta.estado};

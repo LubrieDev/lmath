@@ -49,8 +49,8 @@ The normalizer is used in test infrastructure for semantic comparisons.
 
 The native definite-integral panel now uses the plugin-owned
 [host worker](../../src/host/cas/worker.ts), including its algebra, Barrow/value
-presentation and area quadrature. The worker is embedded in `main.js` and
-instantiated lazily from a Blob; it requires no extra release file or remote
+presentation and area quadrature. The worker runs the code of `main.js` itself
+([codigoWorker.ts](../../src/host/codigoWorker.ts)), instantiated lazily from a Blob; it requires no extra release file or remote
 code. This matches [Obsidian's three-file plugin installation](https://docs.obsidian.md/Plugins/Releasing/Submit%20your%20plugin).
 The [scheduler](../../src/host/cas/planificador.ts) limits browser
 workers to two, with FIFO queuing. A note may hold any number of blocks: each one queues at most one

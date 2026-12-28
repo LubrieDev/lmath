@@ -1,7 +1,7 @@
 const { build } = require('esbuild');
 const path = require('node:path');
 
-// The exact browser bundle embedded in main.js; also used by real-thread tests.
+// The CAS worker on its own, for real-thread tests; main.js reuses its own code (src/host/codigoWorker.ts).
 function construirWorkerHost(opciones = {}) {
   return build({ absWorkingDir: path.resolve(__dirname, '..'),
     entryPoints: ['src/host/cas/worker.ts'], outfile: 'tmp/cas-worker/host.js',

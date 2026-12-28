@@ -401,7 +401,7 @@ export const TR = (): Textos => ({
       circunferenciaCentrada: "merkezi kutupta olan çember",
       circunferenciaPorPolo: "kutuptan geçen çember",
       rosa: (petalos) => `${petalos} yapraklı gül eğrisi`,
-      cardioide: "kardioid",
+      cardioide: "kardiyoit",
       limaconLazo: "iç ilmeği olan limason",
       limaconHoyuelo: "çökük limason",
       limaconConvexo: "dışbükey limason",
@@ -1069,6 +1069,14 @@ export const TR = (): Textos => ({
   novedades: {
     titulo: (version) => `LMath ${version} yenilikleri`,
     bloques: { etiqueta: "Yeni bloklar", detalle: "Örneğini görmek için birine basın. Burada değiştirebilir veya notunuza kopyalayabilirsiniz." },
+    arreglos: {
+      etiqueta: "Düzeltmeler",
+      ios: "LMath'in iOS 16.4 öncesi iPhone ve iPad'lerde yüklenmesini engelleyebilen bir hata düzeltildi.",
+      tamano: "LMath artık daha küçük ve Obsidian Sync Standard'a sığıyor.",
+      familias: "Sonsuz çözümü olan denklemler uzun bir liste yerine çözüm ailesinin tamamını gösterir.",
+      calculadora: "Hesap makinesi k'nin bir tam sayı olduğunu belirtir ve uzun yanıtları daha düzgün böler.",
+      terminos: "On dilde matematik terimleri ve arayüz sözcükleri iyileştirildi.",
+    },
     mejoras: "Diğer yenilikler",
     calculadora: "Yüzen bir hesap makinesi. Bir komutla açın ve Obsidian ayarlarından kısayol atayın.",
     herramientas: "Dişli simgesinden düğmelerle integral, dönüşüm ve başka bloklar ekleyin.",
@@ -1079,6 +1087,7 @@ export const TR = (): Textos => ({
     licencia: "LMath, GPL-3.0 lisansına geçiyor. Bloklarınız eskisi gibi çalışır.",
     cerrar: "Anladım",
     ver: "Yenilikleri göster",
+    ajuste: { etiqueta: "Yenilikler", detalle: "LMath’in son sürümlerinde neler değişti." },
   },
   algoritmo: {
     hoja: "Hesap tablosu", barra: "Değer veya formül", opciones: "Satır ve sütun seçenekleri", deshacer: "Geri al", rellenar: "Doldur", meterFila: "Satır ekle", quitarFila: "Satırı sil", meterColumna: "Sütun ekle", quitarColumna: "Sütunu sil", pegar: "Yapıştır", cierto: "Doğru", falso: "Yanlış", indeciso: "Belirsiz", sobran: "Çok fazla hücre var. Kalanlar gösterilmiyor.", pasos: "Adımlar", inicio: "Başa dön", anterior: "Önceki adım", reproducir: "Oynat", siguiente: "Sonraki adım", grafica: "Grafik", sinPuntos: "Çizilecek nokta yok.", enBlanco: "Boş tablo",

@@ -2,6 +2,7 @@ import { separarEstilosLinea } from "../engine/parsing/estiloLinea";
 import type {
   Centro, CirculoNotable, ClaseAngulo, ClaseArco, ClaseCuadrilatero, ClaseDatoRegular, Criterio, Dato, DatoCuadrilatero, DatoTransformacion, Declaracion, DerivadoAngulo, ErrorGeo, LineaFigura, RefCurva, RefRecta, Relacion, Trio, Vertices,
 } from "./contratos";
+import { noTras } from "../algebra/patronAislado";
 
 const PUNTO = "[A-Z](?:_\\{\\w+\\}|_\\w|\\d+)?'*";
 const NOMBRES = new RegExp(PUNTO, "g");
@@ -150,7 +151,7 @@ function leerNotable(orden: string, resto: string): SinComun<Declaracion> | null
     return { tipo: "centro", centro, nombre: nombre[0], opuesto: opuesto?.[0] ?? null, figura };
   }
   const suelta = palabra === "apothem" || palabra === "radius" || (palabra === "height" && (!antes || (partirPuntos(antes)?.length ?? 0) > 2));
-  if (clase === "exinscrito" || (!clase && !suelta && !/(?<!iu)s$/.test(palabra) && palabra !== "euler line" && palabra !== "perpendicular bisector")) {
+  if (clase === "exinscrito" || (!clase && !suelta && (!palabra.endsWith("s") || palabra.endsWith("ius")) && palabra !== "euler line" && palabra !== "perpendicular bisector")) {
     const puntos = partirPuntos(antes), figura = tras === null ? null : cual(tras);
     if (!puntos || (tras !== null && !figura)) return null;
     if (clase) return puntos.length === 1 ? { tipo: "circuloNotable", clase, opuesto: puntos[0], figura } : null;
@@ -239,7 +240,7 @@ function leerDatoTransformacion(orden: string, tras: string): DatoTransformacion
 
 /** `ABC, DEF` las compara, y con `: SAS` por ese criterio; `ABC to DEF` crea la segunda, con su razón o uno de sus lados si es semejante. */
 function leerComparacion(pide: Relacion, antes: string | null, tras: string): SinComun<Declaracion> | null {
-  const texto = (antes ?? tras).replace(/(?:\\triangle\s*|(?<![a-zA-Z\\])triangles?\s+)/g, ""), crea = /\s+to\s+/.test(texto);
+  const texto = (antes ?? tras).replace(noTras(/[a-zA-Z\\]/, /(?:\\triangle\s*|triangles?\s+)/g, "\\"), ""), crea = /\s+to\s+/.test(texto);
   const partes = texto.split(/\s+to\s+|\s+and\s+|,|~|≅|\\sim(?![a-zA-Z])|\\cong(?![a-zA-Z])/).map((s) => comoVertices(partirPuntos(s)));
   if (partes.length < 2 || (crea && partes.length > 2) || !partes.every((p): p is Vertices => p !== null && p.length === partes[0]?.length)) return null;
   const [a, b] = partes, criterio = antes === null ? null : CRITERIOS[tras.trim().toUpperCase()] ?? null;
@@ -384,7 +385,7 @@ export function leerLinea(linea: string, fila = 0): Declaracion | null {
   const notable = punto ? null : NOTABLE.exec(limpia), orden = punto || notable ? null : ORDEN.exec(limpia);
   const leida: SinComun<Declaracion> | null = punto ? par && { tipo: "punto", nombre: punto[1], coordenadas: par }
     : notable ? leerNotable(notable[1], notable[2]) : orden && leerOrden(orden[1], orden[2]);
-  return leida && { fila, escrita: limpia.trim(), estilo: estilos[0] ?? null, ...leida } as Declaracion;
+  return leida && { fila, escrita: limpia.trim(), estilo: estilos[0] ?? null, ...leida };
 }
 
 /** Los nombres que estrena una línea. El pie de una altura o una mediana puede estar ya declarado aparte. */

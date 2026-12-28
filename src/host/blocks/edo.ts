@@ -405,7 +405,7 @@ export async function procesarEdo(
     if (primera && sinTocar && !agarrado) encuadrar();
     programar();
   };
-  const huella = (): string => JSON.stringify(d?.f, (_, v) => typeof v === "bigint" ? String(v) : v);
+  const huella = (): string => JSON.stringify(d?.f, (_, v: unknown) => typeof v === "bigint" ? String(v) : v);
   let reposo = 0, cuadroCambio = 0, deVista = huella();
   alCambiar = () => {
     if (!cuadroCambio) cuadroCambio = ventana.requestAnimationFrame(() => {

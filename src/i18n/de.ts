@@ -114,7 +114,7 @@ export const DE = (): Textos => ({
     curvas: "Kurven",
     curva: (n: number) => `Kurve ${n}`,
     colorAuto: "Automatisch",
-    colores: ["Blau", "Orange", "Grün", "Lila", "Rot", "Cyan"],
+    colores: ["Blau", "Orange", "Grün", "Violett", "Rot", "Cyan"],
     trazos: { solid: "Durchgezogen", dashed: "Gestrichelt", dotted: "Gepunktet" },
     grosores: { thin: "Dünn", normal: "Normal", thick: "Dick" },
     curvaCompartida: "Teilt die Zeile mit einer anderen Gleichung: im Code bearbeiten.",
@@ -151,7 +151,7 @@ export const DE = (): Textos => ({
   exportar: {
     chip: "Bild exportieren",
     nombre: "Titel",
-    marcador: "Ohne Titel",
+    marcador: "Unbenannt",
     formula: "Formel einschließen",
     tema: "Farbschema",
     temas: { nota: "Wie die Notiz", claro: "Hell", oscuro: "Dunkel" },
@@ -1054,6 +1054,14 @@ export const DE = (): Textos => ({
   novedades: {
     titulo: (version) => `Neu in LMath ${version}`,
     bloques: { etiqueta: "Neue Blöcke", detalle: "Drücke auf einen, um ein Beispiel zu sehen. Du kannst es hier ändern oder in deine Notiz kopieren." },
+    arreglos: {
+      etiqueta: "Korrekturen",
+      ios: "Ein Fehler ist behoben, durch den LMath auf iPhone und iPad mit iOS vor 16.4 möglicherweise nicht geladen wurde.",
+      tamano: "LMath ist kleiner und passt jetzt in Obsidian Sync Standard.",
+      familias: "Gleichungen mit unendlich vielen Lösungen zeigen die ganze Lösungsschar statt einer langen Liste.",
+      calculadora: "Der Taschenrechner gibt an, dass k eine ganze Zahl ist, und bricht lange Ergebnisse übersichtlicher um.",
+      terminos: "Mathematische Begriffe und Wörter der Oberfläche in zehn Sprachen verbessert.",
+    },
     mejoras: "Ebenfalls neu",
     calculadora: "Ein schwebender Taschenrechner. Öffne ihn mit einem Befehl und gib ihm in den Obsidian-Einstellungen dein eigenes Tastenkürzel.",
     herramientas: "Füge Integrale, Transformationen und andere Blöcke per Knopf über das Zahnrad hinzu.",
@@ -1064,6 +1072,7 @@ export const DE = (): Textos => ({
     licencia: "LMath wechselt zur Lizenz GPL-3.0. Deine Blöcke funktionieren weiter wie bisher.",
     cerrar: "Verstanden",
     ver: "Neuerungen anzeigen",
+    ajuste: { etiqueta: "Neuerungen", detalle: "Was sich in den letzten Versionen von LMath geändert hat." },
   },
   algoritmo: {
     hoja: "Tabelle", barra: "Wert oder Formel", opciones: "Zeilen- und Spaltenoptionen", deshacer: "Rückgängig", rellenar: "Ausfüllen", meterFila: "Zeile einfügen", quitarFila: "Zeile löschen", meterColumna: "Spalte einfügen", quitarColumna: "Spalte löschen", pegar: "Einfügen", cierto: "Wahr", falso: "Falsch", indeciso: "Unentschieden", sobran: "Es sind zu viele Zellen. Der Rest wird nicht angezeigt.", pasos: "Schritte", inicio: "Zurück zum Anfang", anterior: "Vorheriger Schritt", reproducir: "Abspielen", siguiente: "Nächster Schritt", grafica: "Diagramm", sinPuntos: "Es gibt keine Punkte zum Zeichnen.", enBlanco: "Leere Tabelle",

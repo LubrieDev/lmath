@@ -37,6 +37,7 @@ import {
   agruparFuncionesDesnudasEnProducto, fusionarRadicalesEnProducto,
   sinParentesisDeMenosUnario, jerarquizarGrupos,
 } from "./latex/agrupaciones";
+import { noTras } from "./patronAislado";
 
 export { OPCIONES_TEX, limpiarTex, quitarLlavesExternas } from "./latex/nodoATex";
 
@@ -148,7 +149,7 @@ function condicionLatex(cond: Nodo): string {
  *  capas de rango restringido) se listan todas, cada una tras su `\quad`: son condiciones
  *  independientes y omitir cualquiera haría la fórmula más laxa que la curva. */
 export function coletillaDominio(rhs: string): string {
-  if (!/(?<![a-zA-Z0-9_])dom\s*\(/.test(rhs)) return "";
+  if (!noTras(/[a-zA-Z0-9_]/, /dom\s*\(/).test(rhs)) return "";
   let nodo: Nodo;
   try { nodo = parse(insertarProductoImplicito(normalizarEntrada(rhs.trim()))) as unknown as Nodo; }
   catch { return ""; }
@@ -251,7 +252,7 @@ export function bloqueALatex(ecuaciones: readonly string[], sistema = false): st
 function trozosALatex(ec: string, alineada: boolean): string {
   const { lado, filas } = filasEscritas(ec), { restriccion } = separarRestriccion(ec);
   const condicion = (c: string) => c.replace(/<=/g, "\\le ").replace(/>=/g, "\\ge ").replace(/!=/g, "\\ne ")
-    .replace(/(?<![\\a-zA-Z{])[a-zA-Z]{2,}(?: [a-zA-Z]{2,})*/g, (w) => w === "pi" ? "\\pi " : `\\text{${w} }`);
+    .replace(noTras(/[\\a-zA-Z{]/, /[a-zA-Z]{2,}(?: [a-zA-Z]{2,})*/g), (w) => w === "pi" ? "\\pi " : `\\text{${w} }`);
   const cuerpo = filas.map(([e, c]) => `\\displaystyle ${ladoALatex(e)}${c ? ` & ${condicion(c)}` : ""}`).join(" \\\\[1ex] ");
   const nombre = lado === null ? "f\\left(x\\right)" : ladoIzquierdoALatex(lado);
   return `${nombre}${alineada ? "&=" : "="}\\begin{cases}${cuerpo}\\end{cases}${restriccion ? coletillaRestriccion(restriccion) : ""}`;

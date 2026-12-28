@@ -1,6 +1,7 @@
 import { FUNCIONES_TRIG } from "./constantes";
 import { esNombreFuncion, partirEnAtomos } from "../engine/parsing/productoImplicito";
 import { CacheAcotada } from "./cacheAcotada";
+import { noTras } from "./patronAislado";
 
 // ─────────────────────────────────────────────
 // Utilidades de texto / parsing
@@ -46,7 +47,7 @@ function logConBaseExplicita(expr: string, nombre: string, base: string): string
   // nombre), pero NO los dígitos: un identificador no empieza por dígito, así que el `log` de
   // `2log(3)` es un producto implícito y sí hay que traducirlo.
   const encontrados: Array<{ ini: number; abre: number }> = [];
-  const re = new RegExp(`(?<![A-Za-z_])${nombre}\\s*\\(`, "g");
+  const re = noTras(/[A-Za-z_]/, new RegExp(`${nombre}\\s*\\(`, "g"));
   let m: RegExpExecArray | null;
   while ((m = re.exec(expr)) !== null)
     encontrados.push({ ini: m.index, abre: m.index + m[0].length - 1 });
@@ -168,7 +169,7 @@ const NUMERO_CERRADO = `(?:[+-]?\\s*${CIFRAS}|[+-]?\\s*\\(\\s*[+-]?\\s*${CIFRAS}
 const COCIENTE_CERRADO = `${NUMERO_CERRADO}(?:\\s*/\\s*${NUMERO_CERRADO})?`;
 const SOLO_NUMERO = `(?:${COCIENTE_CERRADO}|[+-]?\\s*\\(\\s*${COCIENTE_CERRADO}\\s*\\))`;
 const ARGUMENTO_EN_GRADOS = new RegExp(`^${SOLO_NUMERO}$`);
-const RADIANES_CALCULADOS = new RegExp(`(?<![a-zA-Z])(${FUNCIONES_TRIG.join("|")})\\((${SOLO_NUMERO})\\)`, "g");
+const RADIANES_CALCULADOS = noTras(/[a-zA-Z]/, new RegExp(`(${FUNCIONES_TRIG.join("|")})\\((${SOLO_NUMERO})\\)`, "g"));
 /** Para un texto ya calculado, que está en radianes y se volverá a leer: `sin(2)` pasaría a ser el seno de 2°. */
 export const conservarRadianes = (calculado: string): string => calculado.replace(RADIANES_CALCULADOS, "$1($2*1)");
 function argumentoTrigonometrico(arg: string): string {
@@ -177,7 +178,7 @@ function argumentoTrigonometrico(arg: string): string {
     : arg.trim();
 }
 
-const LLAMADA_SEPARADA = new RegExp(`(?<![a-zA-Z])(${FUNCIONES_TRIG.join("|")})\\s+\\(`, "g");
+const LLAMADA_SEPARADA = noTras(/[a-zA-Z]/, new RegExp(`(${FUNCIONES_TRIG.join("|")})\\s+\\(`, "g"));
 /** Reescribe los argumentos numéricos de funciones trigonométricas a radianes. */
 function normalizarTrigonometria(expr: string): string {
   let resultado = expr.replace(LLAMADA_SEPARADA, "$1(");
@@ -486,7 +487,7 @@ function normalizarFuncionesInversas(expr: string): string {
   expr = expr.replace(new RegExp(`(${t})\\s*⁻¹`, "g"), "a$1");
   // `-1` en cualquier grafía de exponente: `^{-1}`, `^-1`, `^(-1)` (esta última la produce
   // convertirSuperindices al pasar el `⁻¹` de `sin⁻¹` a ASCII antes de llegar aquí).
-  expr = expr.replace(new RegExp(`(?<![A-Za-z_])(${t})\\s*\\^(?:\\{\\s*-\\s*1\\s*\\}|\\(\\s*-\\s*1\\s*\\)|-1(?![\\d.]))`, "g"), "a$1 ");
+  expr = expr.replace(noTras(/[A-Za-z_]/, new RegExp(`(${t})\\s*\\^(?:\\{\\s*-\\s*1\\s*\\}|\\(\\s*-\\s*1\\s*\\)|-1(?![\\d.]))`, "g")), "a$1 ");
   expr = expr.replace(new RegExp(`\\barc(${t})\\b`, "g"), "a$1");
   // Argumento en llaves LaTeX: `\arctan{x}` ya quedó como `\atan{x}`; aquí su
   // `{…}` pasa a `(…)`. Las trig DIRECTAS tienen su propia regla más abajo, pero
@@ -876,7 +877,7 @@ function agruparArgumentoCompuesto(expr: string): string {
   return expr;
 }
 
-const LLAMADA_SUELTA = /(?:\\|(?<![A-Za-z\\]))((?:arc|a)?(?:sin|cos|tan|cot|sec|csc)h?|ln|log|exp)(?![A-Za-z0-9(])\s*(?:_\s*(?:\{[^{}]*\}|\d+|[A-Za-z]))?\s*(\^\s*(?:\{[^{}]*\}|[+-]?\d+(?:\.\d+)?|[A-Za-z]))?\s*(?=[-\dA-Za-zπθϑ\\])/g;
+const LLAMADA_SUELTA = noTras(/[A-Za-z\\]/, /\\?((?:arc|a)?(?:sin|cos|tan|cot|sec|csc)h?|ln|log|exp)(?![A-Za-z0-9(])\s*(?:_\s*(?:\{[^{}]*\}|\d+|[A-Za-z]))?\s*(\^\s*(?:\{[^{}]*\}|[+-]?\d+(?:\.\d+)?|[A-Za-z]))?\s*(?=[-\dA-Za-zπθϑ\\])/g, "\\");
 const GRIEGA_SUELTA = /^\s*(?:\\(?:theta|pi|tau|phi|alpha|beta|omega)(?![A-Za-z])|[πθϑ])/;
 const NOMBRE_FUNCION = /(?:a|arc)?(?:sin|cos|tan|cot|sec|csc)h?|ln|log|exp|sqrt|cbrt|abs|sign|floor|ceil|pi|theta|tau|phi|lor|land/;
 
@@ -952,12 +953,12 @@ const juntarGrupos = (tex: string): string => tex.replace(/(\\[A-Za-z]+) +(?=[{[
 
 function normalizarSinCache(raw: string): string {
   if (/\b0[xob][0-9a-f]+\b/i.test(raw)) return "NaN";
-  let expr = leerRadianes(juntarGrupos(raw.replace(/\s/g, " ")).replace(/(?<![\d.])(\d+)\.(?![\d.])/g, "$1"));
+  let expr = leerRadianes(juntarGrupos(raw.replace(/\s/g, " ")).replace(noTras(/[\d.]/, /(\d+)\.(?![\d.])/g), "$1"));
   // `arsinh` (ISO) y `arcsinh` son la misma función, que el motor llama `asinh`.
-  expr = expr.replace(/\\arc?((?:sin|cos|tan|cot|sec|csc)h)(?![a-zA-Z])/g, "\\operatorname{a$1}").replace(/(?<![a-zA-Z\\])arc?((?:sin|cos|tan|cot|sec|csc)h)(?![a-zA-Z])/g, "a$1");
+  expr = expr.replace(/\\arc?((?:sin|cos|tan|cot|sec|csc)h)(?![a-zA-Z])/g, "\\operatorname{a$1}").replace(noTras(/[a-zA-Z\\]/, /arc?((?:sin|cos|tan|cot|sec|csc)h)(?![a-zA-Z])/g), "a$1");
 
   // `x2^y` es `x·2^y`, aunque `x2` solo sea un símbolo: como nombre, `x2` no vale nada en ningún punto y el plano salía vacío.
-  expr = expr.replace(/(?<![A-Za-z0-9_\\])([xyt])(?=\d+\s*\^\s*\{?\s*[xyt])/g, "$1*");
+  expr = expr.replace(noTras(/[A-Za-z0-9_\\]/, /([xyt])(?=\d+\s*\^\s*\{?\s*[xyt])/g), "$1*");
   // `\cos2x` es `\cos 2x`, y `\sqrt12` es `\sqrt{1}2`: TeX toma una sola cifra. Sin esto quedaba un nombre, `cos2x`.
   expr = expr.replace(/\\sqrt(\d)/g, "\\sqrt{$1}").replace(/\\(?:arc)?(?:sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|coth|ln)(?=\d)/g, "$& ");
   expr = agruparArgumentoSuelto(agruparArgumentoCompuesto(expr));
@@ -992,7 +993,7 @@ function normalizarSinCache(raw: string): string {
   // `\infty` y los envoltorios se sustituyen por su contenido en estos dos pasos: pegados a una letra
   // se fundirían con ella (`x\infty` → `xInfinity`, `a\operatorname{sin}` → `asin`). Se separan antes;
   // el resto de comandos pegados lo resuelve la regla de más abajo, una vez quitados \left/\right.
-  expr = expr.replace(/(?<=[A-Za-z])\\(?=(?:infty|operatorname|mathrm|mathbf|mathit|mathsf|boldsymbol)(?![a-zA-Z]))/g, " \\");
+  expr = expr.replace(/([A-Za-z])\\(?=(?:infty|operatorname|mathrm|mathbf|mathit|mathsf|boldsymbol)(?![a-zA-Z]))/g, "$1 \\");
   for (const [re, a] of SIMBOLOS_DIRECTOS) expr = expr.replace(re, a);
   expr = quitarEnvoltoriosTipograficos(expr);
 
@@ -1016,7 +1017,7 @@ function normalizarSinCache(raw: string): string {
   // `x\ln(x)` dejaría un `xlogNat` que nada reconoce y `\pi\sin(x)` un `pisin(x)`. Tras una
   // cifra no hace falta (`2sin(x)` ya se lee como producto). Va después de resolver los
   // delimitadores: separar `x\left(t\right)` convertiría la componente `x(t)` en un producto.
-  expr = expr.replace(/(?<=[A-Za-z])\\(?=[a-zA-Z])/g, " \\");
+  expr = expr.replace(/([A-Za-z])\\(?=[a-zA-Z])/g, "$1 \\");
 
   // — Piso y techo: \lfloor…\rfloor → floor(…), \lceil…\rceil → ceil(…) —
   //   (tras quitar \left/\right; antes del barrido residual de comandos)
@@ -1275,5 +1276,5 @@ export function comandosNoSoportados(raw: string, contexto: "expresion" | "integ
  *  separadas por `*`, así que una `y` sin letras/dígitos pegados es la variable. Decide
  *  si una expresión suelta puede ser y=f(x) (no) o va como implícita expr=0 (sí). */
 export function contieneYLibre(exprNorm: string): boolean {
-  return /(?<![a-zA-Z0-9_])y(?![a-zA-Z0-9_])/.test(exprNorm);
+  return noTras(/[a-zA-Z0-9_]/, /y(?![a-zA-Z0-9_])/).test(exprNorm);
 }

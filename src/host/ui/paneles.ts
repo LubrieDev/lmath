@@ -64,11 +64,6 @@ export async function montarPanelVistas(
     readonly tooltipOpciones: string;
     readonly mandos?: MandosParametros;
     readonly actualizar?: () => FormulasPanel | Promise<FormulasPanel>;
-    /** @deprecated Accepted for caller compatibility; never rendered. */
-    readonly estado?: string;
-    /** @deprecated Only its presence as a nonempty value selects async busy
-     * handling for older callers. The text is never rendered. */
-    readonly textoPendiente?: string;
     readonly asincrono?: boolean;
     readonly invalidar?: () => void;
     readonly opciones: ReadonlyArray<{
@@ -84,7 +79,7 @@ export async function montarPanelVistas(
     typeof f === "string" ? [f] : f;
   let operador = enLista(config.operador);
   let resultado = enLista(config.resultado);
-  const asincrono = config.asincrono ?? !!config.textoPendiente;
+  const asincrono = config.asincrono ?? false;
   let version = 0, cerrado = false, enMandos = false;
   limpieza.register(() => { cerrado = true; version++; });
   // El panel solo contiene matemática: los estados del worker son resultados estructurados y los

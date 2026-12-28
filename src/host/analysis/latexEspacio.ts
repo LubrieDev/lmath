@@ -5,6 +5,7 @@ import type { NombreSolido } from "../../espacio/contratos";
 import { leerTerna } from "../../espacio/lectura";
 import { leerOrden, type Orden, type OrdenLeida } from "../../espacio/ordenes";
 import { t } from "../../i18n";
+import { noTras } from "../../algebra/patronAislado";
 
 const FLECHA = /\\(?:to|rightarrow)(?![a-zA-Z])|->|→/;
 const NOMBRE = /^\s*(\\vec\s*\{?\s*\w+\s*\}?|[a-zA-Z])\s*$/;
@@ -15,7 +16,7 @@ const GRIEGAS: Readonly<Record<string, string>> = { "θ": "\\theta ", "ρ": "\\r
 
 /** El CAS ordena las sumas por las potencias de `x`; con más variables ese orden no dice nada y se deja el escrito. */
 function expresionLatex(expr: string): string {
-  const letras = new Set(expr.match(/(?<![a-zA-Z\\])[xyzr](?![a-zA-Z])/g) ?? []), sumandos: string[] = [""];
+  const letras = new Set(expr.match(noTras(/[a-zA-Z\\]/, /[xyzr](?![a-zA-Z])/g)) ?? []), sumandos: string[] = [""];
   if (letras.size < 2) return exprALatex(expr);
   let hondura = 0;
   for (const c of expr) {
@@ -72,11 +73,11 @@ function calculoLatex(expr: string, condiciones: readonly string[]): string | nu
   const [, orden, texto] = CALCULO.exec(expr) ?? [];
   if (!orden) return null;
   if (orden === "integral") {
-    const triple = condiciones.some((c) => /(?<![a-zA-Z\\])z(?![a-zA-Z])|\\rho|\\phi/.test(c)), f = expresionLatex(texto), suma = /[+-]/.test(f.replace(/\{[^{}]*\}|\([^()]*\)/g, ""));
+    const triple = condiciones.some((c) => /\\rho|\\phi/.test(c) || noTras(/[a-zA-Z\\]/, /z(?![a-zA-Z])/).test(c)), f = expresionLatex(texto), suma = /[+-]/.test(f.replace(/\{[^{}]*\}|\([^()]*\)/g, ""));
     return `${triple ? "\\iiint_{E}" : "\\iint_{D}"} ${f.trim() === "1" ? "" : suma ? `\\left(${f}\\right)` : f}\\,d${triple ? "V" : "A"}`;
   }
   if (orden === "revolve") {
-    const [funciones, eje] = texto.split(":"), libre = /(?<![a-zA-Z\\])y(?![a-zA-Z])/.test(funciones.replace(FUNCION_ESCRITA, "")) ? "x" : "y";
+    const [funciones, eje] = texto.split(":"), libre = noTras(/[a-zA-Z\\]/, /y(?![a-zA-Z])/).test(funciones.replace(FUNCION_ESCRITA, "")) ? "x" : "y";
     return `${partirComas(funciones).map((f) => FUNCION_ESCRITA.test(f) ? cadenaDeIguales(f) : `${libre}=${expresionLatex(f)}`).join(",\\;")},\\quad \\text{${t().espacio.nombres.eje}:}\\ ${eje ? cadenaDeIguales(eje) : libre === "y" ? "x" : "y"}`;
   }
   if (orden === "gradient") {
@@ -107,10 +108,10 @@ function cuerpoLatex(expr: string): string {
   });
   if (lados.length > 1) return lados.join("=");
   if (leerTerna(expr) || combinacionLatex(expr) || FLECHA.test(expr)) return lados[0];
-  return /(?<![a-zA-Z\\])z(?![a-zA-Z])/.test(expr) ? `${lados[0]}=0` : `z=${lados[0]}`;
+  return noTras(/[a-zA-Z\\]/, /z(?![a-zA-Z])/).test(expr) ? `${lados[0]}=0` : `z=${lados[0]}`;
 }
 
-const esCampo = (expr: string): boolean => { const letras = expr.match(/(?<![a-zA-Z\\])[a-z](?![a-zA-Z])/g) ?? []; return letras.length > 0 && letras.every((l) => "xyz".includes(l)); };
+const esCampo = (expr: string): boolean => { const letras = expr.match(noTras(/[a-zA-Z\\]/, /[a-z](?![a-zA-Z])/g)) ?? []; return letras.length > 0 && letras.every((l) => "xyz".includes(l)); };
 /** Lo que cabe en el botón que elige la fórmula: su nombre, su figura o su lado izquierdo. */
 export function glifoEspacio(linea: string): string {
   let expr = linea.trim().replace(/[θρφϕ]/g, (c) => GRIEGAS[c]);

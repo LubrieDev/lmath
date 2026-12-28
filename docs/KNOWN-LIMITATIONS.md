@@ -2,7 +2,7 @@
 
 [Documentation index](README.md) · [Testing](development/testing.md)
 
-This page describes capability boundaries in LMath 3.0.0. User-facing notation
+This page describes capability boundaries in LMath 3.0.1. User-facing notation
 limitations and supported input examples are listed in the
 [project README](../README.md#known-limitations).
 

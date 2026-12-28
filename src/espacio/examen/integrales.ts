@@ -138,7 +138,7 @@ interface Calculada { readonly exacta: Poli | null; readonly valor: number | nul
 
 function regionLatex({ variables, tramos }: Dominio, letra: string): string | null {
   const t = tramos.map((r) => r.map((s) => leerP(s)));
-  return t.every((r) => r.every((p) => p !== null)) ? `${letra}:\\;${variables.map((v, i) => `${poliLatex(t[i][0]!)}\\leq ${letraDe(v)}\\leq ${poliLatex(t[i][1]!)}`).join(",\\;")}` : null;
+  return t.every((r) => r.every((p) => p !== null)) ? `${letra}:\\;${variables.map((v, i) => `${poliLatex(t[i][0])}\\leq ${letraDe(v)}\\leq ${poliLatex(t[i][1])}`).join(",\\;")}` : null;
 }
 
 /**
@@ -153,7 +153,7 @@ function calcular(caminos: readonly Montaje[], nombre: string): Calculada {
   if (!infinita) for (const camino of caminos) { numerico = cubatura(...entero(camino)); if (numerico !== null) break; }
   const montar = ({ dominio, integrando }: Montaje): { f: Poli; j: Poli; tramos: (readonly [Poli, Poli])[] } | null => {
     const f = leerP(integrando), j = leerP(dominio.jacobiano), tramos = dominio.tramos.map((t) => t.map((s) => leerP(s)));
-    return f && j && tramos.every((t) => t.every((p) => p !== null)) ? { f: simplificarP(f), j, tramos: tramos.map(([a, b]) => [a!, b!] as const) } : null;
+    return f && j && tramos.every((t) => t.every((p) => p !== null)) ? { f: simplificarP(f), j, tramos: tramos.map(([a, b]) => [a, b] as const) } : null;
   };
   const plantear = ({ dominio }: Montaje, m: ReturnType<typeof montar>, invertido: boolean): Paso[] => {
     const pasos: Paso[] = [], region = regionLatex(dominio, letra), vs = [...dominio.variables].reverse();

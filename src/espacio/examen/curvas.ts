@@ -23,7 +23,7 @@ const LARGO_GENERAL = 60;
 const cruzP = (a: TernaP, b: TernaP): TernaP => [0, 1, 2].map((i) => { const j = (i + 1) % 3, k = (i + 2) % 3; return simplificarP(restaP(productoP(a[j], b[k]), productoP(a[k], b[j]))); }) as unknown as TernaP;
 const escalarPor = (a: TernaP, b: TernaP): Poli => simplificarP(a.map((v, i) => productoP(v, b[i])).reduce(sumaP));
 const ternaP = (a: TernaP): string => `\\left(${a.map(poliLatex).join(",\\;")}\\right)`;
-const derivada = (a: TernaP, v: string): TernaP | null => { const d = a.map((c) => derivarP(c, v)); return d.every((c) => c !== null) ? d.map((c) => simplificarP(c!)) as unknown as TernaP : null; };
+const derivada = (a: TernaP, v: string): TernaP | null => { const d = a.map((c) => derivarP(c, v)); return d.every((c) => c !== null) ? d.map((c) => simplificarP(c)) as unknown as TernaP : null; };
 
 /** Los extremos del parámetro tal como se escribieron; la vuelta entera si no se dicen. */
 function extremos(o: Curva): readonly [Poli, Poli] | null {

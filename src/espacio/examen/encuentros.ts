@@ -23,6 +23,7 @@ import { casosLatex, combinaciones, ecuacionLatex, igualTerna, muestrasDeRecta, 
 import type { Superficie } from "./tangente";
 import { escalarV, rectaLatex, restaV, terna, type Terna } from "./vector";
 import { estudiarCoordenadas } from "./coordenadas";
+import { noTras } from "../../algebra/patronAislado";
 
 export interface Hallazgo { readonly entre: readonly number[]; readonly datos: readonly Dato[]; readonly pasos: readonly Paso[] }
 
@@ -135,7 +136,7 @@ function cortarCurva(c: Extract<Ficha, { clase: "curva" }>, l: Lamina, s: Superf
   if (!G) return null;
   const letra = letraDe(c.parametro), enX = c.componentes.map((texto) => { const p = leerPrograma(texto); return p && evaluable(escribir(transformar(p, (q) => q.clase === "nombre" && q.nombre === c.parametro ? { clase: "nombre", nombre: "x" } : null))); });
   const ts = cerosDeCurva((t) => r(t), c.o.rango, o, lado).filter((t) => estaEn(o, r(t)) && enLoDibujado(c.o, r(t)));
-  const escritas = c.componentes.map((texto, i) => { const f = leerExpresion(texto.replace(new RegExp(`(?<![A-Za-z\\\\])${c.parametro}(?![A-Za-z])`, "g"), "x")); return f?.tex ? `${NOMBRES_EJE[i]}=${f.tex.replace(/(?<![A-Za-z\\])x(?![A-Za-z])/g, letra.trim())}` : ""; });
+  const escritas = c.componentes.map((texto, i) => { const f = leerExpresion(texto.replace(noTras(/[A-Za-z\\]/, new RegExp(`${c.parametro}(?![A-Za-z])`, "g")), "x")); return f?.tex ? `${NOMBRES_EJE[i]}=${f.tex.replace(noTras(/[A-Za-z\\]/, /x(?![A-Za-z])/g), letra.trim())}` : ""; });
   const apertura: Paso = { apartado: "interseccion", tex: [...(escritas.every(Boolean) ? [escritas.join(",\\;")] : []), ...(l.tex ? [l.tex] : [])].join("\\\\[4pt] ") };
   if (ts.length === 0) return nada("noSeCortan", [apertura]);
   const exacto = (t: number): { t: Numero; en: Terna } => {
@@ -198,7 +199,7 @@ function cortarDespejadas(a: Superficie, b: Superficie): Encuentro | null {
   const pasos: Paso[] = [{ apartado: "interseccion", tex: casosLatex([`${letra}=${a.f.tex}`, `${letra}=${b.f.tex}`]) }, { reglas: ["igualar"], tex: ecuacionLatex(resta) }, ...R.pasos];
   if (R.raices.length === 0) return nada("noSeCortan", pasos);
   const rectas = R.raices.map((k): RectaN => {
-    const x = deValor(k.valor, k.exacto), altura = (w: Numero): Numero => valorP(f, new Map([[v[0], x], [NOMBRES_EJE[otro] as string, w]])), z = altura(CERO);
+    const x = deValor(k.valor, k.exacto), altura = (w: Numero): Numero => valorP(f, new Map([[v[0], x], [NOMBRES_EJE[otro], w]])), z = altura(CERO);
     return { en: terna((i) => i === e ? x : i === a.eje ? z : CERO), dir: terna((i) => i === otro ? entero(1) : i === a.eje ? menos(altura(entero(1)), z) : CERO) };
   });
   const derivada = derivarP(resta, v[0]), dobles = R.raices.map((k) => derivada && seAnula(valorP(derivada, new Map([[v[0], deValor(k.valor, k.exacto)]]))));
@@ -215,7 +216,7 @@ function buscarEnCaja(escena: Escena3D, a: Ficha, b: Ficha, caja: Caja, la: Lami
   const pasos: Paso[] = la.tex && lb.tex ? [{ apartado: "interseccion", tex: casosLatex([la.tex, lb.tex]) }] : [];
   if (curvas === 0 && puntos.length === 0) return nivelDeObjeto(a.o) || nivelDeObjeto(b.o) ? { datos: [{ rotulo: "corte", aviso: "noSeCortan" }, { rotulo: "corte", aviso: "enLaCaja" }], pasos: pasos.map((p) => ({ ...p, aviso: "enLaCaja" })), muestras: [] } : null;
   const sa = o(a), sb = o(b), exactos = puntos.map((p): Terna => {
-    const Fs = [la.F, lb.F], en = (l: number, q: Terna): Numero => Fs[l] ? valorP(Fs[l]!, new Map(NOMBRES_EJE.map((k, i) => [k as string, q[i]]))) : (l ? sb : sa)?.F.en(q) ?? numero(NaN);
+    const Fs = [la.F, lb.F], en = (l: number, q: Terna): Numero => Fs[l] ? valorP(Fs[l], new Map(NOMBRES_EJE.map((k, i) => [k, q[i]]))) : (l ? sb : sa)?.F.en(q) ?? numero(NaN);
     const [xs, ys, zs] = p.map((v) => { const r = Math.round(v * 1e6) / 1e6; return propuestas(Math.abs(r - v) < 1e-5 && Math.abs(r * 60 - Math.round(r * 60)) < 1e-3 ? Math.round(r * 60) / 60 : v).map((x) => numero(v, x)); });
     for (const x of xs) for (const y of ys) for (const z of zs) if ([0, 1].every((l) => en(l, [x, y, z]).x?.length === 0)) return [x, y, z];
     return p.map((v) => numero(v)) as unknown as Terna;

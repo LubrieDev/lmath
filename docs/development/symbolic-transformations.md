@@ -730,7 +730,7 @@ check deterministic work budgets independently of machine speed.
 ## Native integral worker adoption (M1)
 
 The definite-integral panel uses an additional host presentation worker, built
-from [worker.ts](../../src/host/cas/worker.ts) and embedded in `main.js`.
+from [worker.ts](../../src/host/cas/worker.ts) and bundled in `main.js`.
 It consumes the public CAS facades; the mathematical kernel acquires no host
 dependency. [The scheduler](../../src/host/cas/planificador.ts) reuses the generic
 `ServicioSimbolicoWorker` transport, with two execution slots and a FIFO

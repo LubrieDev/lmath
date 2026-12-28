@@ -106,7 +106,7 @@ export function simplificarExpr(exprNorm: string): Nodo | null {
     const r = contieneFracciones ? null : rationalizeSeguro(protegida);
     if (r) return r;
     try {
-      return simplifyAcotado(protegida as unknown as MathNode, REGLAS_SIMPLIFY as never,
+      return simplifyAcotado(protegida as unknown as MathNode, REGLAS_SIMPLIFY,
         {}, contieneFracciones ? { fractionsLimit: 1000000000 } : OPCIONES_SIMPLIFY) as unknown as Nodo;
     } catch { return protegida; }
   });

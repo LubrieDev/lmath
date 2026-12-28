@@ -1,7 +1,7 @@
 import { MotorTrabajosSimbolicos, type PeticionWorker, type RespuestaWorker } from "./trabajos";
 
 /** Entrada exclusiva del bundle worker; no importarla desde la fachada. */
-const puerto = globalThis as unknown as {
+const puerto = self as unknown as {
   onmessage: (evento: MessageEvent<PeticionWorker>) => void;
   postMessage: (respuesta: RespuestaWorker) => void;
 };

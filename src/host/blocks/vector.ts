@@ -52,6 +52,7 @@ import type { NombreIcono } from "../ui/iconos";
 import { aCadenaRGBA } from "../ui/paletaCSS";
 import { colorCurva } from "../../engine/rendering/paleta";
 import { type Hoja, montarPizarra, renglonesHoja } from "../ui/pizarra";
+import { noTras } from "../../algebra/patronAislado";
 
 const SEMI_Y_CAMPO = 2.6;
 const LETRAS_PUNTO = "PQRSTABCDEGHJKLMN";
@@ -195,7 +196,7 @@ export async function procesarVector(
   const anadirPunto = (x: number, y: number) => {
     if (campos.length === 0 || enPizarra()) return;
     const vp = vpActual(), px = (vp.domX[1] - vp.domX[0]) / vp.anchoPx, py = (vp.domY[1] - vp.domY[0]) / vp.altoPx;
-    const letra = [...LETRAS_PUNTO].find((l) => !new RegExp(`(?<![a-zA-Z])${l}(?![a-zA-Z])`).test(texto));
+    const letra = [...LETRAS_PUNTO].find((l) => !noTras(/[a-zA-Z]/, new RegExp(`${l}(?![a-zA-Z])`)).test(texto));
     if (!letra) return;
     texto = `${texto.trimEnd()}\n${letra} = (${redondeado(vp.domX[0] + x * px, px)}, ${redondeado(vp.domY[1] - y * py, py)})`;
     alCambiar();

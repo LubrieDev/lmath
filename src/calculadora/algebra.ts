@@ -3,6 +3,7 @@ import { expresionExactaLatex, expresionExactaTexto, expresionesPuntoAlgebraico 
 import { porDespejar } from "../cuaderno/tarjeta";
 import { normalizar } from "../engine/parsing/operadorCalculo";
 import { type E, NoLegible, contiene, esNum, leer, leerNormalizada, letrasDe, menos, num, poner, porIncognita, prod, recorrer, sim, sum } from "../expresiones/arbol";
+import { letraEntera } from "../expresiones/condiciones";
 import { condicionesDe } from "../expresiones/condicionesEscritas";
 import { derivar } from "../expresiones/derivar";
 import { resolver } from "../expresiones/ecuacion";
@@ -252,9 +253,13 @@ function ecuacion(a: E, b: E, pedida: string | null, otras: readonly Relacion[])
   const letra = pedida ?? porDespejar(a, b)[0], l = nombreTex(letra), c = sinSubindices(a, b, ...otras.flatMap((x) => [x.a, x.b])), r = resolver(`${latex(c.es[0])}=${latex(c.es[1])}`, { letra: c.de(letra), restricciones: otras.map((x, i) => escrita({ ...x, a: c.es[2 + 2 * i], b: c.es[3 + 2 * i] })), conPasos: false, especiales: false });
   if (r.estado === "vacia") return VACIO;
   if (r.estado === "noSe") throw new Falla("sinDecidir");
+  const conSi = (cs: readonly string[]): string => (cs.length ? `\\;\\left(${junta(cs.map(c.tex), ",\\ ")}\\right)` : "");
+  const vueltas = letraEntera([...letrasDe(c.es[0]), ...letrasDe(c.es[1])]);
+  /** Dice qué es `k` si aparece en la respuesta. */
+  const conVueltas = (tex: string): string => new RegExp(`(^|[^a-zA-Z])${vueltas}(?![a-zA-Z])`).test(tex.replace(/\\[a-zA-Z]+/g, " ")) ? `${tex},\\quad ${vueltas}\\in\\mathbb{Z}` : tex;
   if (r.estado === "todas" || r.conjuntos.length) {
-    const tex = r.conjuntos.length ? junta(r.conjuntos.map((x) => c.tex(x.tex)), ",\\;") : r.condiciones.length ? junta(r.condiciones.map(c.tex), ",\\;") : `${l}\\in \\mathbb{R}`;
-    return { tex, texto: tex, valor: SIN_VALOR, deduce: true };
+    const tex = r.conjuntos.length ? junta(r.conjuntos.map((x) => c.tex(x.tex) + conSi(x.condiciones)), ",\\;") : r.condiciones.length ? junta(r.condiciones.map(c.tex), ",\\;") : `${l}\\in \\mathbb{R}`;
+    return { tex: conVueltas(tex), texto: tex, valor: SIN_VALOR, deduce: true };
   }
   if (!r.soluciones.length) {
     if (!r.complejas.length || otras.length) return VACIO;
@@ -263,13 +268,13 @@ function ecuacion(a: E, b: E, pedida: string | null, otras: readonly Relacion[])
   }
   const faltan = r.notas.includes("puedeFaltar") || r.notas.includes("ventana");
   const valores = r.soluciones.map((s) => s.v && !conLetras(s.v) && !s.periodo ? numero(c.e(s.v)) : s.v ? null : redondo(s.n, CIFRAS_NUMERICAS));
-  const uno = (s: typeof r.soluciones[number]): string => (!s.v && !s.periodo ? `${l}\\approx ${cifras(s.n).tex}` : s.tex.startsWith("{\\approx}") ? `${l}\\approx ${s.tex.slice("{\\approx}".length)}` : `${l}=${c.tex(s.tex)}`) + (s.condiciones.length ? `\\;\\left(${junta(s.condiciones.map(c.tex), ",\\ ")}\\right)` : "");
+  const uno = (s: typeof r.soluciones[number]): string => (!s.v && !s.periodo ? `${l}\\approx ${cifras(s.n).tex}` : s.tex.startsWith("{\\approx}") ? `${l}\\approx ${s.tex.slice("{\\approx}".length)}` : `${l}=${c.tex(s.tex)}`) + conSi(s.condiciones);
   const plano = (s: typeof r.soluciones[number]): string => `${letra} = ${s.v ? aTextoPlano(c.e(s.v)) : cifras(s.n).texto}${s.periodo ? ` + k*(${aTextoPlano(s.periodo)})` : ""}`;
   const listos = valores.filter((x): x is Numero => x !== null), decimales = listos.length === valores.length ? listos.map((x) => decimal(enDecimal(x.re))) : [];
   const interesa = r.soluciones.some((s, i) => s.v && decimales[i] && !/^-?\d+$/.test(s.tex));
   const simbolicas = r.soluciones.length === 1 && r.soluciones[0].v && !r.soluciones[0].periodo ? numero(c.e(r.soluciones[0].v)) : null;
   return {
-    tex: junta(r.soluciones.map(uno), ",\\;") + (faltan ? ",\\;\\ldots" : ""), texto: junta(r.soluciones.map(plano), ", ") + (faltan ? ", …" : ""), deduce: true,
+    tex: conVueltas(junta(r.soluciones.map(uno), ",\\;") + (faltan ? ",\\;\\ldots" : "")), texto: junta(r.soluciones.map(plano), ", ") + (faltan ? ", …" : ""), deduce: true,
     ...(interesa ? { aprox: { tex: junta(decimales.map((d) => `${l}${d.exacto ? "=" : "\\approx "}${d.tex}`), ",\\;"), texto: junta(decimales.map((d) => `${letra} = ${d.texto}`), ", ") } } : {}),
     valor: simbolicas ?? (listos.length === valores.length ? (listos.length === 1 ? listos[0] : { t: "lista", xs: listos }) : SIN_VALOR),
   };

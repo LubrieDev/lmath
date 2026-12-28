@@ -2,6 +2,7 @@ import { parse, type ConstantNode, type FunctionNode, type MathNode, type Operat
 import { normalizarEntrada, sinUnidadAngular } from "../algebra/parser";
 import { insertarProductoImplicito } from "../engine/parsing/productoImplicito";
 import { type Racional, CERO, UNO, aNumero, cociente, desdeDecimal, esCero, esEntero, negado, potencia, producto, rac, suma } from "../math/racional";
+import { noTras } from "../algebra/patronAislado";
 
 /** Sin resta ni división: son sumar el opuesto y elevar a −1. El orden es el que se escribió. */
 export type E =
@@ -102,7 +103,7 @@ const FUNCIONES: Readonly<Record<string, string>> = {
 /** Hay algún número donde no existe. */
 const puedeFaltar = (e: E): boolean => (e.t === "fun" && e.f !== "sin" && e.f !== "cos" && e.f !== "abs") || (e.t === "pot" && !(e.e.t === "num" && esEntero(e.e.v) && e.e.v.n > 0n)) || hijos(e).some(puedeFaltar);
 /** mathjs guarda los números como `double`: los de más cifras viajan con nombre, que el usuario no puede escribir. */
-const CIFRAS_SEGURAS = 15, LITERAL = /(?<![\w.])(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/g, LARGO = /^largo_(\d+)$/;
+const CIFRAS_SEGURAS = 15, LITERAL = noTras(/[\w.]/, /(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/g), LARGO = /^largo_(\d+)$/;
 function apartarLargos(expr: string, largos: Racional[]): string {
   return expr.replace(LITERAL, (m) => {
     const v = m.replace(/[eE].*$|\D/g, "").length > CIFRAS_SEGURAS ? desdeDecimal(m) : null;
@@ -154,7 +155,7 @@ function convertir(n: MathNode, noNegativos: E[], largos: readonly Racional[]): 
       if (nombre === "ln") return fun("ln", a);
       if (nombre === "log10") return fun("log", a, num(10));
       if (nombre === "log") return !b || (b.t === "sim" && b.s === "e") ? fun("ln", a) : fun("log", a, b);
-      if (nombre === "nthRoot" && (!b || (b.t === "num" && esEntero(b.v) && b.v.n > 1n))) return pot(a, num(rac(1n, b ? (b as E & { t: "num" }).v.n : 2n)));
+      if (nombre === "nthRoot" && (!b || (b.t === "num" && esEntero(b.v) && b.v.n > 1n))) return pot(a, num(rac(1n, b ? b.v.n : 2n)));
       if (nombre === "factorial") return fun("fact", a);
       if ((nombre === "max" || nombre === "min") && xs.length)
         return xs.reduce((p, q) => prod(num(rac(1n, 2n)), sum(p, q, nombre === "max" ? fun("abs", menos(p, q)) : neg(fun("abs", menos(p, q))))));

@@ -26,6 +26,7 @@ import { estudiarCuerpo } from "./solidos";
 import { gradoP, polinomioDe } from "./algebra";
 import { leerPrograma } from "../programa";
 import { condicionesDe, cumple } from "../recorte";
+import { noTras } from "../../algebra/patronAislado";
 
 const MAX_PAREJAS = 6;
 
@@ -80,7 +81,7 @@ function examinarSuperficie(o: ConNivel, s: Superficie, caja: Caja): Parcial {
 
 /** La superficie, primero en cartesianas y después como cualquier otra. */
 function examinarCurvilinea(o: Objeto3D, s: Superficie | null, caja: Caja): Parcial {
-  const c = estudiarCoordenadas(o.coordenadas!), previa = conNivel(o) && s && o.tipo === "superficie" && /(?<![a-z])[xyzr](?![a-z])/.test(o.linea) ? examinarSuperficie(o, s, caja) : NADA;
+  const c = estudiarCoordenadas(o.coordenadas!), previa = conNivel(o) && s && o.tipo === "superficie" && noTras(/[a-z]/, /[xyzr](?![a-z])/).test(o.linea) ? examinarSuperficie(o, s, caja) : NADA;
   if (!c) return previa.datos.length || o.tipo !== "parametrica" ? previa : { ...previa, datos: rangosDe(o) };
   const q = previa.datos.some((d) => d.rotulo === "tipo") ? null : estudiarCuadrica(c.poli), condicion = c.condicion ? `,\\quad ${c.condicion}` : "";
   return {

@@ -15,6 +15,7 @@ import { deValor, propuestas } from "./reconocer";
 import {
   cifra, deFraccion, entero, igualA, mas, menos, numero, por, seAnula, signoIgual, ternaLatex, type Numero,
 } from "./numero";
+import { noTras } from "../../algebra/patronAislado";
 
 export const CLASES_CRITICO = ["minimo", "maximo", "silla", "noDecide", "sinDerivada"] as const;
 export type ClaseCritico = typeof CLASES_CRITICO[number];
@@ -44,7 +45,7 @@ function enXY(p: Poli, [a, b]: readonly [string, string]): Polinomio2 | null {
 }
 const texto = (p: Polinomio2): string => p.flatMap((c, j) => c.flatMap((k, i) => k.n === 0n ? [] : [`(${k.n}/${k.d})*x^${i}*y^${j}`])).join("+").replace(/\*[xy]\^0/g, "").replace(/\^1(?!\d)/g, "") || "0";
 const girarNombres = (s: string, a: string, b: string): string => a === "x" && b === "y" ? s
-  : s.replace(/(?<![a-zA-Z\\])[xy](?![a-zA-Z])/g, (v) => v === "x" ? a : b);
+  : s.replace(noTras(/[a-zA-Z\\]/, /[xy](?![a-zA-Z])/g), (v) => v === "x" ? a : b);
 
 const valor2 = (p: Polinomio2, x: Numero, y: Numero): Numero =>
   p.reduceRight((s, c) => mas(por(s, y), c.reduceRight((t, k) => mas(por(t, x), numero(aNumero(k), deFraccion(k))), entero(0))), entero(0));

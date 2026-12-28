@@ -1,5 +1,7 @@
 // Análisis numérico de f(x) — helpers
 
+import { noTras } from "../algebra/patronAislado";
+
 // pasos: resolución del muestreo, fina para no perder raíces juntas en funciones
 // oscilantes (p.ej. tan, sin de alta frecuencia).
 export const RANGO_X = { min: -10, max: 10, pasos: 1000 };
@@ -318,14 +320,14 @@ export function raicesALatex(
  * ¿La expresión contiene una función trigonométrica (sin, cos, tan, sec, csc,
  * cot) como LLAMADA? Estas funciones son periódicas: si su curva toca el eje X
  * lo hace infinitas veces, y si oscila tiene infinitos extremos. Es una prueba
- * léxica sobre la expresión ya normalizada (no álgebra simbólica). El lookbehind
- * `(?<![a-zA-Z])` exige que NO haya una letra justo antes, lo que evita falsos
+ * léxica sobre la expresión ya normalizada (no álgebra simbólica). La guarda
+ * `noTras(/[a-zA-Z]/, …)` exige que NO haya una letra justo antes, lo que evita falsos
  * positivos con inversas/hiperbólicas (asin, sinh…), que NO son periódicas, pero
  * SÍ admite un dígito u operador delante (multiplicación implícita: `0.9tan(x)`,
  * `2sin(x)`) —donde `\b` fallaba porque `9t` no es un borde de palabra—. El
  * `\s*\(` exige que sea una llamada, no un identificador.
  */
-const TRIG_LLAMADA = /(?<![a-zA-Z])(sin|cos|tan|sec|csc|cot)\s*\(/;
+const TRIG_LLAMADA = noTras(/[a-zA-Z]/, /(sin|cos|tan|sec|csc|cot)\s*\(/);
 export function tieneTrigonometria(expr: string): boolean {
   return TRIG_LLAMADA.test(expr);
 }

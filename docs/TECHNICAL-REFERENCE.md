@@ -1,6 +1,6 @@
 # LMath — Internal Technical Reference
 
-**Technical guide for version 3.0.0.**
+**Technical guide for version 3.0.1.**
 
 This document describes the source tree **as it stands at one version**, and it is expected to
 go out of date: the plugin keeps growing, and a reference that claimed to be permanent would
@@ -3056,8 +3056,11 @@ mathjs' `typed-function` names its functions from each factory's explicit name, 
 minified identifiers do not change them.
 `charset: 'utf8'` writes non-ASCII characters as they are instead of `\uXXXX` escapes, and
 `legalComments: 'eof'` moves license comments from bundled dependencies to the end of
-`main.js` rather than dropping them. The embedded CAS worker (`tools/workerHostCAS.cjs`) is
-built with the same options. `npm run typecheck` runs TypeScript separately, and
+`main.js` rather than dropping them. The whole file is wrapped in one function, `codigoLmath`, whose first
+argument selects what `tools/entrada.cjs` loads: the plugin, or the CAS worker. The worker is started
+from the text of that same function, so the CAS is not shipped twice. The small 3D worker
+(`tools/worker3D.cjs`) is embedded as a string: reading all of `main.js` delayed the first 3D drawing by
+about 400 ms. `npm run typecheck` runs TypeScript separately, and
 `npm run check` chains documentation/metadata, types, the i18n/main/zoom/UI/tooling/worker
 suites and the production build. `npm run medir:evaluacion` executes the deterministic
 preparation/evaluation/tracing benchmark described in [performance](development/performance.md).

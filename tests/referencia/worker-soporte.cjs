@@ -1,3 +1,5 @@
+// El servicio usa los temporizadores de `window`, que Node no tiene.
+globalThis.window ??= globalThis;
 const { build } = require('esbuild');
 const { Worker } = require('node:worker_threads');
 const { mkdir, writeFile } = require('node:fs/promises');
@@ -33,6 +35,7 @@ function preparar() {
 function crearPuerto(codigo) {
   const puente = `
     const { parentPort } = require('node:worker_threads');
+    globalThis.self = globalThis;
     globalThis.postMessage = data => {
       ${conCobertura ? "require('node:v8').takeCoverage();" : ''}
       parentPort.postMessage(data);

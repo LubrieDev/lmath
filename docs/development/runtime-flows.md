@@ -2,7 +2,7 @@
 
 [Documentation index](../README.md) · [Source map](../SOURCE-MAP.md) · [Glossary](../GLOSSARY.md)
 
-This guide follows the active 3.0.0 code. Use it to choose a breakpoint or decide
+This guide follows the active 3.0.1 code. Use it to choose a breakpoint or decide
 which layer owns a change. The [technical reference](../TECHNICAL-REFERENCE.md)
 describes the algorithms and their budgets.
 

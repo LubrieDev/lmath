@@ -23,7 +23,7 @@ export interface Primitiva { readonly F: Nodo; readonly vueltas: readonly Vuelta
 const MAX_VUELTAS = 14, MAX_TERMINOS = 14, MEDIO = rac(1n, 2n), DOS = enteroR(2), MENOS = negado(UNO);
 const hecho = (p: Producto, coef = UNIDAD): Termino => ({ coef, hecho: p });
 const pendiente = (p: Producto, coef = UNIDAD): Termino => ({ coef, pendiente: p });
-const tex = (n: Nodo | Producto): string => nodoLatex("fs" in n ? nodoDe(n as Producto) : n as Nodo);
+const tex = (n: Nodo | Producto): string => nodoLatex("fs" in n ? nodoDe(n) : n);
 const agrupada = (s: string): string => /^[a-z]$/.test(s) ? s : `\\left(${s}\\right)`;
 const uno = (p: Producto): readonly [Nodo, Racional] | null => { if (p.fs.size !== 1) return null; const [f] = p.fs.values(); return [f.base, f.exp]; };
 const sinUno = (p: Producto, clave: string): Producto => ({ k: p.k, fs: new Map([...p.fs].filter(([c]) => c !== clave)) });
@@ -294,7 +294,7 @@ function ciclica(h: Producto): Avance | null {
   const s = t.base.fn.name === "sin", n = suma(producto(a, a), producto(b, b));
   const dentro = s ? [veces(escritaU("sin", w), a), veces(escritaU("cos", w), negado(b))] : [veces(escritaU("cos", w), a), veces(escritaU("sin", w), b)];
   return {
-    terminos: [hecho(veces(por(factor(eElevado(e!.e)), factor(sumaDe(dentro))), cociente(UNO, n)))], reglas: ["porPartes"],
+    terminos: [hecho(veces(por(factor(eElevado(e.e)), factor(sumaDe(dentro))), cociente(UNO, n)))], reglas: ["porPartes"],
     formulas: [s ? "\\int e^{ax}\\sin bx\\,dx=\\frac{e^{ax}\\left(a\\sin bx-b\\cos bx\\right)}{a^{2}+b^{2}}" : "\\int e^{ax}\\cos bx\\,dx=\\frac{e^{ax}\\left(a\\cos bx+b\\sin bx\\right)}{a^{2}+b^{2}}"],
   };
 }

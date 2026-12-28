@@ -213,10 +213,10 @@ export function calcularCaja(escena: Escena3D, limites: readonly (Rango | null)[
     if (alta) for (const g of escena.ligaduras.map(({ expr }) => funcionDe(expr))) contorno((x, y) => g(x, y, 0), [...cerca, [0, 1]], 48).forEach(([[x, y]]) => ext.punto([x, y, alta(x, y)]));
   }
   puntosDeCorte(escena).forEach((p) => ext.punto(p));
-  const largos = ext.ejes.map((r, e) => fijos[e] ? fijos[e]![1] - fijos[e]![0] : r ? r[1] - r[0] : 0);
+  const largos = ext.ejes.map((r, e) => fijos[e] ? fijos[e][1] - fijos[e][0] : r ? r[1] - r[0] : 0);
   const mayor = Math.max(...largos) || 2, conCuerpo = !limites && (acotadas.ejes.every(Boolean) || escena.objetos.some((o) => o.tipo === "cuerpo"));
   return ext.ejes.map((visto, e): Rango => {
-    if (fijos[e]) return fijos[e]!;
+    if (fijos[e]) return fijos[e];
     let [a, b] = visto ?? [-mayor / 2, mayor / 2];
     // Un eje sin apenas recorrido (un plano, un punto) recibe volumen; si no, no habría caja.
     if (b - a < 1e-6 * mayor) { a -= 0.2 * mayor; b += 0.2 * mayor; }

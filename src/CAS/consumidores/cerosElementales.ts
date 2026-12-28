@@ -7,6 +7,7 @@ import {type OpcionesExactas,FalloProveedor} from "../transformar/exactos/recurs
 import {extraerPolinomiosMultivariantes} from "../algebra/multivariante";
 import {PolinomiosExactos} from "../transformar/exactos/polinomios";
 import {resolverRelacionRacional,verificarRelacionRacional,type ConjuntoRacionalReal} from "../algebra/desigualdadRacional";
+import { esLista } from "../esLista";
 export interface PasoCerosElementales {
   readonly origen:Expresion;readonly reducida:Expresion;
   readonly regla:"log"|"sqrt"|"cbrt"|"abs"|"exp"|"tan"|"cot"|"sec"|"csc"|"polinomio-en-atomo"|"tangente-exponencial";
@@ -142,7 +143,7 @@ export function reducirCerosElementales(expresion:Expresion,opciones:OpcionesExa
  * root search, interval subdivision, sampling or auxiliary-set generation. */
 export function verificarCerosElementales(expresion:Expresion,v:ReduccionCerosElementales,opciones:OpcionesExactas={}):boolean {
   const r=conRecursos(opciones,p=>{
-    if(!v||!v.reducida||!Array.isArray(v.pasos)||v.pasos.length>8)return false;let e=expresion;
+    if(!v||!v.reducida||!esLista(v.pasos)||v.pasos.length>8)return false;let e=expresion;
     for(const s of v.pasos){p.r.paso();if(!s||!s.origen||!s.reducida||!s.atomo||!iguales(s.origen,e))return false;
       let esperado:PasoCerosElementales;
       try{esperado=s.regla==="polinomio-en-atomo"?polinomico(e,p,s):s.regla==="tangente-exponencial"?tangenteExponencial(e,p):simple(e,p);}catch(e){if(!(e instanceof FalloProveedor)||e.estado!=="no-soportado")throw e;p.r.paso(0);return false;}

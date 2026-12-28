@@ -778,7 +778,7 @@ function leerProgramaConRecursos(texto: string, recursos: RecursosExactos): Prog
   if (texto.length > 4096) recursos.limite("caracteres");
   // This admission gate does not interpret expressions. Only explicit scalar
   // tokens/calls enter the normalized profile; general MathJS syntax falls back.
-  const re = /\s+|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[A-Za-z][A-Za-z0-9]*|[()+*/^,\-]/gy;
+  const re = /\s+|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[A-Za-z][A-Za-z0-9]*|[()+*/^,-]/gy;
   const piezas: string[] = []; let posicion = 0;
   while (posicion < texto.length) {
     recursos.paso();

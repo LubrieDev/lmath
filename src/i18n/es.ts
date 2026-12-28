@@ -873,6 +873,14 @@ export const ES = (): Textos => ({
   novedades: {
     titulo: (version) => `Novedades de LMath ${version}`,
     bloques: { etiqueta: "Bloques nuevos", detalle: "Pulsa uno para ver un ejemplo. Puedes cambiarlo aquí o copiarlo a tu nota." },
+    arreglos: {
+      etiqueta: "Correcciones",
+      ios: "Corregido un error que podía impedir que LMath cargara en iPhone y iPad con iOS anterior a 16.4.",
+      tamano: "LMath ocupa menos y ya cabe en Obsidian Sync Standard.",
+      familias: "Las ecuaciones con infinitas soluciones muestran la familia completa en lugar de una lista larga.",
+      calculadora: "La calculadora indica que k es un entero y separa mejor las respuestas largas.",
+      terminos: "Mejorados términos matemáticos y palabras de la interfaz en diez idiomas.",
+    },
     mejoras: "También es nuevo",
     calculadora: "Una calculadora flotante. Ábrela con un comando y asígnale tu atajo en los ajustes de Obsidian.",
     herramientas: "Añade integrales, transformaciones y otros bloques con botones, desde el engranaje.",
@@ -882,6 +890,7 @@ export const ES = (): Textos => ({
     tipografia: "LMath ahora usa una tipografía propia.",
     licencia: "LMath pasa a la licencia GPL-3.0. Tus bloques siguen funcionando igual.",
     cerrar: "Entendido", ver: "Ver las novedades",
+    ajuste: { etiqueta: "Novedades", detalle: "Lo que ha cambiado en las últimas versiones de LMath." },
   },
   procedimiento: {
     ver: "Ver el procedimiento", nombre: "Procedimiento", sinPasos: "No hay un procedimiento que mostrar para lo que está escrito.", heron: "Fórmula de Herón", baseAltura: "Base por altura",

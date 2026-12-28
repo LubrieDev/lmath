@@ -170,7 +170,7 @@ function leerPaleta(el: HTMLElement, oscuro: boolean): PaletaPlano {
 /** ¿El lienzo acepta `11px <familia>`? Si no, el genérico: un `ctx.font` inválido se ignora. */
 function fuenteValida(el: HTMLElement, familias: string, generico: string): string {
   if (familias === generico) return generico;
-  const ctx = el.doc.createElement("canvas").getContext("2d");
+  const ctx = createEl("canvas").getContext("2d");
   if (!ctx) return generico;
   ctx.font = "11px __lmath_centinela__";
   const antes = ctx.font;

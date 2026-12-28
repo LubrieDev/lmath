@@ -132,7 +132,7 @@ export const ZH_CN = (): Textos => ({
   exportar: {
     chip: "导出图片",
     nombre: "标题",
-    marcador: "无标题",
+    marcador: "未命名",
     formula: "包含公式",
     tema: "主题",
     temas: { nota: "跟随笔记", claro: "浅色", oscuro: "深色" },
@@ -901,7 +901,7 @@ export const ZH_CN = (): Textos => ({
     corta: "解在此范围内不再存在或趋于无穷",
     faltaCondicion: "写出初始条件后才能使用数值方法",
     sinHallar: "未找到公式；曲线为数值解",
-    tipos: { directa: "直接积分", separable: "可分离变量", lineal: "一阶线性", bernoulli: "伯努利", homogenea: "齐次", exacta: "全微分", factor: "含积分因子的全微分", riccati: "里卡蒂", sustitucion: "可化为可分离变量", constantes: "常系数线性", euler: "柯西–欧拉", segundo: "二阶", sistemaLineal: "线性方程组", sistema: "非线性方程组", desconocida: "一阶" },
+    tipos: { directa: "直接积分", separable: "可分离变量", lineal: "一阶线性", bernoulli: "伯努利", homogenea: "齐次", exacta: "全微分", factor: "含积分因子的全微分", riccati: "黎卡提", sustitucion: "可化为可分离变量", constantes: "常系数线性", euler: "柯西–欧拉", segundo: "二阶", sistemaLineal: "线性方程组", sistema: "非线性方程组", desconocida: "一阶" },
     reglas: { despejar: "解出导数", separar: "分离变量", integrar: "积分", despejarY: "解出函数", factorIntegrante: "积分因子", multiplicar: "乘以积分因子", cambio: "变量代换", queda: "方程变为", deshacer: "代回原变量", comprobarExacta: "这是全微分方程", potencial: "势函数", derivarPotencial: "求导并比较", particularConocida: "一个特解", caracteristica: "特征方程", homogenea: "齐次方程的解", particular: "非齐次方程的特解", variacion: "常数变易法", general: "通解", condiciones: "代入条件", solucion: "解", matriz: "矩阵形式", valoresPropios: "特征值", equilibrio: "平衡点" },
     clases: { estable: "渐近稳定", inestable: "不稳定", semiestable: "半稳定", nodoEstable: "稳定结点", nodoInestable: "不稳定结点", silla: "鞍点", focoEstable: "稳定焦点", focoInestable: "不稳定焦点", centro: "中心", degenerado: "非孤立", sinDecidir: "线性化无法判定" },
     notas: { sinPrimitiva: "未找到初等原函数", implicita: "解保留为隐式形式", sinMetodo: "未找到精确解", equilibriosParciales: "可能还有其他平衡点", rectaEquilibrios: "存在一条由平衡点构成的直线", sinUnicidad: "经过此点的解可能不止一个", fueraDominio: "方程在该点无定义", sinSolucion: "没有满足这些条件的解", infinitas: "有无穷多个解满足这些条件", soloNumerica: "仅知道数值解" },
@@ -924,6 +924,14 @@ export const ZH_CN = (): Textos => ({
   novedades: {
     titulo: (version) => `LMath ${version} 新功能`,
     bloques: { etiqueta: "新块", detalle: "按一下即可查看示例。可以在这里修改，或复制到你的笔记。" },
+    arreglos: {
+      etiqueta: "修复",
+      ios: "修复了 LMath 在 iOS 16.4 之前的 iPhone 和 iPad 上可能无法加载的问题。",
+      tamano: "LMath 体积更小，现在可以用 Obsidian Sync Standard 同步。",
+      familias: "有无穷多解的方程会显示通解，而不是一长串列表。",
+      calculadora: "计算器会注明 k 是整数，长答案的换行也更清晰。",
+      terminos: "改进了十种语言中的数学术语和界面用词。",
+    },
     mejoras: "其他新功能",
     calculadora: "悬浮计算器。用命令打开，并在 Obsidian 设置中指定快捷键。",
     herramientas: "通过齿轮用按钮添加积分、变换和其他块。",
@@ -934,6 +942,7 @@ export const ZH_CN = (): Textos => ({
     licencia: "LMath 改用 GPL-3.0 许可证。你的块照常可用。",
     cerrar: "知道了",
     ver: "查看新功能",
+    ajuste: { etiqueta: "新变化", detalle: "LMath 最近版本中的变化。" },
   },
   algoritmo: {
     hoja: "电子表格", barra: "数值或公式", opciones: "行列选项", deshacer: "撤销", rellenar: "填充", meterFila: "插入行", quitarFila: "删除行", meterColumna: "插入列", quitarColumna: "删除列", pegar: "粘贴", cierto: "真", falso: "假", indeciso: "无法判定", sobran: "单元格过多，其余未显示。", pasos: "步骤", inicio: "回到开头", anterior: "上一步", reproducir: "播放", siguiente: "下一步", grafica: "图表", sinPuntos: "没有可绘制的点。", enBlanco: "空白表格",

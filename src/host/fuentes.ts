@@ -21,7 +21,7 @@ export function retirarFuentesFluvent(doc: Document): void {
  *  una cuando un texto la pide; si falla, la interfaz cae al resto de la pila CSS. */
 export function registrarFuentesFluvent(doc: Document): void {
   retirarFuentesFluvent(doc);
-  const Cara = (doc.defaultView as (Window & typeof globalThis) | null)?.FontFace ?? FontFace;
+  const Cara = doc.defaultView?.FontFace ?? FontFace;
   for (const [familia, uri] of FAMILIAS) doc.fonts.add(new Cara(familia, `url("${uri}")`, { weight: "400 700" }));
 }
 

@@ -85,7 +85,7 @@ class Exportador extends Modal {
       accionable(m, () => { if (f !== this.o.fondo) this.elegir({ fondo: f }); });
     }
     segmentado(seccion(controles, T.proporcion), PROPORCIONES.map((v) => ({ valor: v, texto: v === "auto" ? T.auto : v })), o.proporcion, (proporcion) => this.elegir({ proporcion }));
-    segmentado(seccion(controles, T.tamano), ESCALAS.map((v) => ({ valor: v as number, texto: `${v}×` })), o.escala, (escala) => this.elegir({ escala }));
+    segmentado(seccion(controles, T.tamano), ESCALAS.map((v) => ({ valor: v, texto: `${v}×` })), o.escala, (escala) => this.elegir({ escala }));
     if (foco >= 0) enfocables()[foco]?.focus({ preventScroll: true });
   }
 

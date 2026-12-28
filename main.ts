@@ -17,7 +17,7 @@ import {
   type AjustesTransformaciones,
   type PluginConAjustes,
 } from "./src/host/ajustes";
-import { VERSION_NOVEDADES, hayNovedades } from "./src/host/novedades";
+import { VERSION_NOVEDADES, hayNovedades, soloArreglos } from "./src/host/novedades";
 import { renombrarPlegados } from "./src/host/plegados";
 import { nombresDe } from "./src/host/nombresBloque";
 import type { ModoBloque } from "./src/host/contexto";
@@ -193,12 +193,15 @@ export default class LMathPlugin extends Plugin implements PluginConAjustes {
   }
 
   /** Se apunta antes de abrirla: cerrar Obsidian con la ventana delante no la trae otra vez. */
-  private async abrirNovedades(): Promise<void> {
+  async abrirNovedades(desdeAjustes = false): Promise<void> {
+    if (this.descargado) return;
+    if (desdeAjustes) await this.salirDeAjustes();
+    const arreglos = soloArreglos(this.ajustes.novedadesVistas);
     if (hayNovedades(this.ajustes.novedadesVistas)) {
       this.ajustes.novedadesVistas = VERSION_NOVEDADES;
       await this.guardarAjustes();
     }
-    await this.abrirRecorrido(({ Novedades }) => Novedades);
+    await this.abrirRecorrido(({ Novedades, Arreglos }) => (arreglos ? Arreglos : Novedades));
   }
 
   private async abrirRecorrido(cual: (m: typeof import("./src/host/ui/bienvenida")) => typeof import("./src/host/ui/bienvenida").Bienvenida | typeof import("./src/host/ui/bienvenida").Novedades): Promise<void> {

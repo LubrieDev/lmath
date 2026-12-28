@@ -29,6 +29,8 @@
 // sobre paréntesis balanceados (no por AST) porque la ecuación aún no es un AST: puede ser una
 // tupla paramétrica `(t, ±t)` o llevar un `=`.
 
+import { noTras } from "../../algebra/patronAislado";
+
 /** Ejes de signo INDEPENDIENTES: para cada uno, sus centinelas y el signo que toman en la
  *  rama `+` del eje. El orden es el de asignación (`ramaDoble` reparte de izquierda a derecha). */
 const EJES: ReadonlyArray<ReadonlyArray<readonly [string, 1 | -1]>> = [
@@ -47,12 +49,12 @@ function ejePresente(exprNorm: string, eje: number): boolean {
 /** Regex del centinela `nombre` como llamada: frontera de identificador a la izquierda y `(`
  *  a la derecha, de modo que `pm(` y `pm2(` NUNCA se confunden entre sí. */
 function marcaDe(nombre: string): RegExp {
-  return new RegExp(`(?<![a-zA-Z0-9_])${nombre}\\s*\\(`);
+  return noTras(/[a-zA-Z0-9_]/, new RegExp(`${nombre}\\s*\\(`));
 }
 
 /** ¿La expresión (ya normalizada) contiene algún doble signo, de cualquier eje? */
 export function tieneDobleSigno(exprNorm: string): boolean {
-  return /(?<![a-zA-Z0-9_])(pm|mp)2?\s*\(/.test(exprNorm);
+  return noTras(/[a-zA-Z0-9_]/, /(pm|mp)2?\s*\(/).test(exprNorm);
 }
 
 /**

@@ -1,8 +1,9 @@
 import { leerIndices, leerTendencia } from "../engine/parsing/operadorCalculo";
 import { Falla } from "../lenguaje/fallas";
+import { noTras } from "../algebra/patronAislado";
 
 const OPERADOR = /\\(int|lim|sum|prod)(?![a-zA-Z])/g;
-const DERIVADA = /\\[dt]?frac\s*\{\s*d\s*(?:\^\s*\{?\s*(\d+)\s*\}?)?\s*\}\s*\{\s*d\s*(\\?[a-zA-Z]+)\s*(?:\^\s*\{?\s*\d+\s*\}?)?\s*\}|(?<![\w\\])d\s*\/\s*d(\\[a-zA-Z]+|[a-zA-Z])(?![a-zA-Z])/;
+const DERIVADA = noTras(/[\w\\]/, /\\[dt]?frac\s*\{\s*d\s*(?:\^\s*\{?\s*(\d+)\s*\}?)?\s*\}\s*\{\s*d\s*(\\?[a-zA-Z]+)\s*(?:\^\s*\{?\s*\d+\s*\}?)?\s*\}|d\s*\/\s*d(\\[a-zA-Z]+|[a-zA-Z])(?![a-zA-Z])/, "\\");
 const DIFERENCIAL = /^d\s*(\\[a-zA-Z]+|[a-zA-Z])(?![a-zA-Z])/;
 
 /** Dónde acaba lo que empieza en `i`: al cerrarse el grupo que lo contiene, o donde diga `corta`. */
@@ -41,11 +42,11 @@ function operador(s: string, desde: number, nombre: string, fin: number): string
 /** Los operadores del cálculo, escritos en LaTeX o con sus símbolos, como llamadas: `\int_0^1 x\,dx` es `int((x);x;(0);(1))`. */
 export function traducirOperadores(entrada: string): string {
   let s = entrada.replace(/∫/g, "\\int ").replace(/∑/g, "\\sum ").replace(/∏/g, "\\prod ").replace(/\\infty(?![a-zA-Z])|∞/g, " inf ").replace(/\\[,;:! ]/g, " ").replace(/\\(?:mathrm|operatorname|text)\s*\{\s*d\s*\}/g, "d")
-    .replace(/((?:^|[^\w\\])lim\s*\([^]*?[;,]\s*-?[\w.\/]+)\s*\^?\s*([+-])\s*\)/g, '$1;"$2")');
+    .replace(/((?:^|[^\w\\])lim\s*\([^]*?[;,]\s*-?[\w./]+)\s*\^?\s*([+-])\s*\)/g, '$1;"$2")');
   // De derecha a izquierda, los de dentro ya están escritos cuando toca el de fuera.
   for (let m = [...s.matchAll(OPERADOR)].pop(); m; m = [...s.matchAll(OPERADOR)].pop()) s = operador(s, m.index, m[1], m.index + m[0].length);
   for (let m = DERIVADA.exec(s); m; m = DERIVADA.exec(s)) {
-    const i = saltaEspacios(s, m.index + m[0].length), j = finDe(s, i, (k) => k > i && "+-−".includes(s[k]) && !/[\^*\/(]\s*$/.test(s.slice(i, k)));
+    const i = saltaEspacios(s, m.index + m[0].length), j = finDe(s, i, (k) => k > i && "+-−".includes(s[k]) && !/[\^*/(]\s*$/.test(s.slice(i, k)));
     s = `${s.slice(0, m.index)}diff(${lleno(s.slice(i, j))};${m[2] ?? m[3]}${m[1] ? `;${m[1]}` : ""})${s.slice(j)}`;
   }
   return s;

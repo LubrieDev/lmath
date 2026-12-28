@@ -1,7 +1,7 @@
 {
   "id": "lmath",
   "name": "LMath",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "minAppVersion": "1.13.0",
   "description": "Graph functions in 2D and 3D, systems, derivatives, integrals, limits and series in interactive blocks, explore the unit circle, and typeset vector notation.",
   "author": "Lenin",

@@ -4,6 +4,7 @@ import {polinomioComoExpresion} from "../algebra/operacionesExpresion";
 import {racional} from "../nucleo/expresion";
 import {comparar} from "../../math/racional";
 import { fichaDe } from "../registro/catalogo";
+import { esLista } from "../esLista";
 
 /** Texto escalar exacto con agrupación explícita. No aproxima números algebraicos,
  * ni añade convenciones a ramas o ligaduras que el formato no puede representar. */
@@ -20,7 +21,7 @@ export function expresionExactaTexto(e: Expresion, opciones: { readonly notacion
     switch (e.clase) {
       case "literal": {
         if(e.numero.clase==="algebraico"){
-          const a=e.numero.valor;if(!Array.isArray(a.polinomio)||a.polinomio.length<2||a.polinomio.length>128)throw new ErrorPresentacion("entrada-invalida");
+          const a=e.numero.valor;if(!esLista(a.polinomio)||a.polinomio.length<2||a.polinomio.length>128)throw new ErrorPresentacion("entrada-invalida");
           h(racional(a.a));h(racional(a.b));for(const q of a.polinomio)h(racional(q));if(comparar(a.a,a.b)>=0)throw new ErrorPresentacion("entrada-invalida");
           s=`Root(${h(polinomioComoExpresion(a.polinomio,"t"))};(${h(racional(a.a))},${h(racional(a.b))}])`;break;
         }

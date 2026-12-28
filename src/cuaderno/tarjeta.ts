@@ -11,6 +11,7 @@ import {
 } from "../expresiones/transformar";
 import type { Calculada, Dibujo, NotaTarjeta, PasoTarjeta, SolucionTarjeta, Tarjeta } from "./contratos";
 import { ACCIONES, type Accion, type Linea, esFalla, leerLinea, nombreLetra } from "./lineas";
+import { noTras } from "../algebra/patronAislado";
 
 type Cambio = Simplificada & { readonly notas?: readonly Nota[] };
 const CAMBIOS: Readonly<Record<Exclude<Accion, "resolver" | "demostrar">, (tex: string, letra?: string) => Cambio>> = {
@@ -40,7 +41,7 @@ const VACIA = { resultado: null, soluciones: [], descartadas: [], complejas: [],
 const numerosDe = (tex: string): string => (tex.replace(/\\left|\\right/g, "").replace(/_(?:\{[^}]*\}|\w)/g, "").match(/\d+(?:\.\d+)?/g) ?? []).sort().join();
 /** Al leer ya se hacen las cuentas entre números: `2 + 3` llega como 5. Si es así, lo que el usuario escribió, siempre que KaTeX lo entienda tal cual. */
 const conSusCuentas = (tex: string, leida: string): string | null =>
-  numerosDe(tex) === numerosDe(leida) || /,|(?<![\\a-zA-Z])[a-zA-Z]{3,}|\^\s*\(|\/\s*\(/.test(tex) ? null : tex.replace(/\s*\*\s*/g, "\\cdot ");
+  numerosDe(tex) === numerosDe(leida) || /,|\^\s*\(|\/\s*\(/.test(tex) || noTras(/[\\a-zA-Z]/, /[a-zA-Z]{3,}/).test(tex) ? null : tex.replace(/\s*\*\s*/g, "\\cdot ");
 
 function deExpresion(linea: Linea, accion: DeExpresion): Tarjeta {
   const letra = linea.letra === null ? undefined : nombreLetra(linea.letra)!;
@@ -131,7 +132,7 @@ export function calcularLinea(texto: string): Calculada {
   if (linea.restricciones.length && (!ecuacion || accion === "demostrar")) return { falla: { tipo: "restriccion", palabra: linea.restricciones[0] } };
   try {
     if (accion === "demostrar") return { tarjeta: deIdentidad(linea.tex) };
-    return { tarjeta: ecuacion ? deEcuacion(linea, iguales ? linea.tex : `${linea.tex}=0`) : deExpresion(linea, (accion ?? "simplificar") as DeExpresion) };
+    return { tarjeta: ecuacion ? deEcuacion(linea, iguales ? linea.tex : `${linea.tex}=0`) : deExpresion(linea, (accion ?? "simplificar")) };
   } catch (e) {
     if (e instanceof SinLetra) return { falla: { tipo: "letra", palabra: e.message } };
     if (e instanceof MalaRestriccion) return { falla: { tipo: "restriccion", palabra: e.message } };

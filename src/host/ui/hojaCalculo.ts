@@ -75,7 +75,7 @@ export function montarHoja(padre: HTMLElement, limpieza: MarkdownRenderChild, o:
         const falla = "falla" in v.r;
         celda.toggleClass("lmath-hoja-falla", falla);
         celda.toggleClass("lmath-hoja-texto", !falla && (v.r as { tipo: string }).tipo === "texto");
-        if (falla) celda.setAttr("aria-label", textoFallaDe(v.r as Extract<Resultado, { falla: unknown }>));
+        if (falla) celda.setAttr("aria-label", textoFallaDe(v.r));
       }
     }
     marcar();

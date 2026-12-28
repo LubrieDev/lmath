@@ -11,6 +11,7 @@ import {
   agrupar, cifra, entero, entre, funcionX, igualA, negadoX, numero, PI, productoX, deFraccion, seAnula, seEscribe, signoIgual, sumaX, UNIDAD, type Numero,
 } from "./numero";
 import { modulo, type Terna } from "./vector";
+import { noTras } from "../../algebra/patronAislado";
 
 const [X, Y, Z, R, RHO] = ["x", "y", "z", "r", "rho"].map(variable);
 const TODAS = ["x", "y", "z", "r", "rho", "theta", POLAR];
@@ -85,7 +86,7 @@ function repartir(p: Poli, dentro: (t: Termino) => boolean): string {
   return `${poliLatex(escalarP(izq, vuelta))}=${der.length ? poliLatex(escalarP(der, vuelta)) : "0"}`;
 }
 const esLetra = (p: Poli, v: string): boolean => p.length === 1 && p[0].m.length === 1 && p[0].m[0].a.clave === v && p[0].m[0].k === 1 && numero(0, p[0].c).n === 1;
-const escribirAngulos = (s: string): string => s.replace(/(?<![a-zA-Z\\])(theta|polar|rho)(?![a-zA-Z])/g, (_, v: string) => v === POLAR ? "\\phi " : `\\${v} `)
+const escribirAngulos = (s: string): string => s.replace(noTras(/[a-zA-Z\\]/, /(theta|polar|rho)(?![a-zA-Z])/g), (_, v: string) => v === POLAR ? "\\phi " : `\\${v} `)
   .replace(/\\left\((\\(?:theta|phi) )\\right\)/g, "$1").replace(/ +(?=[\^=}]|$)/g, "");
 /** `p ≥ 0`, sin factores que solo cambian el sentido. */
 function positivo(p: Poli): string {

@@ -16,6 +16,7 @@ import { type Numero, type Valor, deRacional, enDecimal, entero, exigeEntero, ex
 import { desdeDecimal, desdeNumero, rac } from "../math/racional";
 import type { CeldaVista, Paso, Renglon, Resultado, VistaAlgoritmo } from "./contratos";
 import { COLUMNAS_MAXIMAS, CELDAS_MAXIMAS, type CeldaEscrita, FILAS_MAXIMAS, type Sentencia, leerDocumento, mapaDeCeldas } from "./documento";
+import { noTras } from "../algebra/patronAislado";
 
 /** Contados, no cronometrados: el mismo algoritmo llega siempre al mismo sitio. */
 const NODOS_MAXIMOS = 1_500_000, SENTENCIAS_MAXIMAS = 50_000, PASOS_GUARDADOS = 1500, LLAMADAS_MAXIMAS = 150, SOLUCIONES_MAXIMAS = 50;
@@ -34,7 +35,7 @@ const mostrado = (v: Valor): Resultado => {
   try { const e = escribirValor(v); return e.tex.length > 20000 || e.texto.length > 20000 ? { falla: "limite", dato: "" } : { tipo: v.t, ...e }; } catch (x) { return deFalla(x); }
 };
 /** `A[i]` es la celda de la columna A y la fila `i`; las funciones de Excel van en mayúsculas. */
-const preparado = (expr: string): string => expr.replace(/"[^"]*"|(?<![A-Za-z0-9_$\\])([A-Z]{1,2})\s*\[|(?<![A-Za-z0-9_$\\])([A-Z][A-Z0-9]+)(?=\s*\()/g, (s, columna?: string, funcion?: string) => {
+const preparado = (expr: string): string => expr.replace(noTras(/[A-Za-z0-9_$\\]/, /"[^"]*"|([A-Z]{1,2})\s*\[|([A-Z][A-Z0-9]+)(?=\s*\()/g, "\""), (s, columna?: string, funcion?: string) => {
   if (columna) return `cell("${columna}",`;
   const f = funcion && (DE_EXCEL[funcion] ?? funcion.toLowerCase());
   return f && (f === "if" || f === "power" || FUNCIONES.has(f) || PROPIAS.has(f)) ? f : s;

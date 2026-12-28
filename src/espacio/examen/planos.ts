@@ -7,6 +7,7 @@ import {
 } from "./numero";
 import { casosLatex, igualTerna, muestrasDeRecta, simplificarPunto, sumaV, vecDe, type RectaN } from "./secciones";
 import { determinanteLatex, direccionSimple, escalarDesarrollado, escalarV, esNuloV, modulo, productoCruz, productoEscalar, rectaLatex, restaV, terna, type Terna } from "./vector";
+import { noTras } from "../../algebra/patronAislado";
 
 /** Lo que tienen en común dos o más objetos; `muestras` va vacío si nada depende de los recortes. */
 export interface Encuentro { readonly datos: readonly Dato[]; readonly pasos: readonly Paso[]; readonly muestras: readonly Vec3[]; readonly recta?: RectaN; readonly punto?: Terna }
@@ -128,7 +129,7 @@ export function cortarRectaPlano(r: RectaT, plano: Plano): Encuentro {
 }
 
 export function cortarRectas(a: RectaT, b: RectaT): Encuentro {
-  const inicio: Paso[] = [{ apartado: "interseccion", tex: `${a.tex}\\\\[4pt] ${b.tex.replace(/(?<![a-z\\])t(?![a-z])/g, "s")}` }], w = restaV(b.en, a.en), c = productoCruz(a.dir, b.dir);
+  const inicio: Paso[] = [{ apartado: "interseccion", tex: `${a.tex}\\\\[4pt] ${b.tex.replace(noTras(/[a-z\\]/, /t(?![a-z])/g), "s")}` }], w = restaV(b.en, a.en), c = productoCruz(a.dir, b.dir);
   const directores: Paso = { reglas: ["vectorDirector"], tex: `\\vec{d}_{1}${igualTerna(a.dir)},\\quad \\vec{d}_{2}${igualTerna(b.dir)}` }, une = `\\overrightarrow{P_{1}P_{2}}`, unen: Paso = { reglas: ["vectorEntre"], tex: `${une}${igualTerna(w)}` };
   if (esNuloV(c)) {
     const wd = productoCruz(w, a.dir), d = entre(modulo(wd), modulo(a.dir));

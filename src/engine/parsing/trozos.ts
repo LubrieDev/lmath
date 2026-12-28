@@ -11,6 +11,7 @@ import { normalizarEntrada } from "../../algebra/parser";
 import { compilarFuncion, evaluarConstante } from "../../algebra/evaluador";
 import { insertarProductoImplicito } from "./productoImplicito";
 import { separarRestriccion } from "./restriccionDominio";
+import { noTras } from "../../algebra/patronAislado";
 
 export interface TramoX {
   readonly min: number;
@@ -111,7 +112,7 @@ const palabra = (s: string): string => {
   return w === "" || SI.has(w) ? " " : RESTO.has(w) ? " ⊤ " : O.has(w) ? " ∨ " : Y.has(w) ? " ∧ " : s.replace(/\$/g, " ");
 };
 
-const EN_LINEA = new RegExp(`(?<![\\p{L}\\\\])(${[...RESTO, ...SI, "or", "and", "ou", "oder"].sort((a, b) => b.length - a.length).join("|")})(?!\\p{L})`, "giu");
+const EN_LINEA = noTras(/[\p{L}\\]/iu, new RegExp(`(${[...RESTO, ...SI, "or", "and", "ou", "oder"].sort((a, b) => b.length - a.length).join("|")})(?!\\p{L})`, "giu"));
 
 function preparar(condicion: string): string {
   let s = condicion;

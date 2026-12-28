@@ -541,7 +541,7 @@ export const FR = (): Textos => ({
     degeneradas: { punto: "Conique dégénérée : un seul point", vacia: "Aucun point réel ne vérifie l'équation", secantes: "Conique dégénérée : deux droites sécantes", paralelas: "Conique dégénérée : deux droites parallèles", doble: "Conique dégénérée : une droite double" },
     elementos: { center: "Centre", vertices: "Sommets", foci: "Foyers", axes: "Axes", directrix: "Directrice", asymptotes: "Asymptotes" },
     filas: { general: "Équation générale", canonica: "Équation réduite", giro: "Rotation des axes", centro: "Centre", radio: "Rayon", area: "Aire", vertice: "Sommet", vertices: "Sommets", covertices: "Sommets secondaires", foco: "Foyer", focos: "Foyers", excentricidad: "Excentricité", eje: "Axe", directriz: "Directrice", directrices: "Directrices", asintotas: "Asymptotes", ladoRecto: "Corde focale" },
-    pasos: { cuadrados: "Compléter les carrés", giro: "Tourner les axes", focos: "Trouver les foyers" },
+    pasos: { cuadrados: "Compléter le carré", giro: "Tourner les axes", focos: "Trouver les foyers" },
     desarrollo: "Étape par étape",
   },
   datos: {
@@ -1072,6 +1072,14 @@ export const FR = (): Textos => ({
   novedades: {
     titulo: (version) => `Nouveautés de LMath ${version}`,
     bloques: { etiqueta: "Nouveaux blocs", detalle: "Appuyez sur un bloc pour voir un exemple. Vous pouvez le modifier ici ou le copier dans votre note." },
+    arreglos: {
+      etiqueta: "Corrections",
+      ios: "Correction d'une erreur qui pouvait empêcher LMath de se charger sur iPhone et iPad avec une version d'iOS antérieure à 16.4.",
+      tamano: "LMath est plus léger et tient désormais dans Obsidian Sync Standard.",
+      familias: "Les équations ayant une infinité de solutions affichent la famille complète au lieu d'une longue liste.",
+      calculadora: "La calculatrice précise que k est un entier et présente mieux les réponses longues.",
+      terminos: "Termes mathématiques et mots de l'interface améliorés dans dix langues.",
+    },
     mejoras: "Également nouveau",
     calculadora: "Une calculatrice flottante. Ouvrez-la avec une commande et attribuez-lui un raccourci dans les réglages d'Obsidian.",
     herramientas: "Ajoutez des intégrales, des transformations et d'autres blocs avec des boutons, depuis l'engrenage.",
@@ -1082,6 +1090,7 @@ export const FR = (): Textos => ({
     licencia: "LMath passe à la licence GPL-3.0. Vos blocs fonctionnent comme avant.",
     cerrar: "Compris",
     ver: "Voir les nouveautés",
+    ajuste: { etiqueta: "Nouveautés", detalle: "Ce qui a changé dans les dernières versions de LMath." },
   },
   algoritmo: {
     hoja: "Feuille de calcul", barra: "Valeur ou formule", opciones: "Options des lignes et colonnes", deshacer: "Annuler", rellenar: "Remplir", meterFila: "Insérer une ligne", quitarFila: "Supprimer la ligne", meterColumna: "Insérer une colonne", quitarColumna: "Supprimer la colonne", pegar: "Coller", cierto: "Vrai", falso: "Faux", indeciso: "Indécidé", sobran: "Il y a trop de cellules. Les autres ne sont pas affichées.", pasos: "Étapes", inicio: "Revenir au début", anterior: "Étape précédente", reproducir: "Lire", siguiente: "Étape suivante", grafica: "Graphique", sinPuntos: "Il n’y a aucun point à tracer.", enBlanco: "Feuille vierge",

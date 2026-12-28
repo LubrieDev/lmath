@@ -38,6 +38,7 @@ import {
 } from "../algebra/formato";
 import { desParen } from "../algebra/expr/nodo";
 import { mayorCuadrado, mcdEnteros } from "./despeje/aritmetica";
+import { noTras } from "../algebra/patronAislado";
 
 const contieneY = (n: Nodo): boolean => contieneVariable(n, "y");
 
@@ -102,7 +103,7 @@ const PARAMETROS_FAMILIA = ["k", "m", "n"] as const;
 /** Nombres de parámetro ya usados por algún `fam`/`famN` de la expresión. */
 function parametrosUsados(expr: string): Set<string> {
   const usados = new Set<string>();
-  for (const m of expr.matchAll(/(?<![a-zA-Z0-9_])famN?\s*\(\s*([a-zA-Z][a-zA-Z0-9_]*)/g))
+  for (const m of expr.matchAll(noTras(/[a-zA-Z0-9_]/, /famN?\s*\(\s*([a-zA-Z][a-zA-Z0-9_]*)/g)))
     usados.add(m[1]);
   return usados;
 }
@@ -121,7 +122,7 @@ export function familiaPeriodica(periodo: string, contexto: string, natural = fa
  *  hay que declarar los DOS enteros (`k∈ℤ, m∈ℤ`) o la fórmula se lee como si fueran el mismo. */
 export function parametrosDeFamilia(expr: string): Array<{ nombre: string; natural: boolean }> {
   const out: Array<{ nombre: string; natural: boolean }> = [];
-  for (const m of expr.matchAll(/(?<![a-zA-Z0-9_])(famN?)\s*\(\s*([a-zA-Z][a-zA-Z0-9_]*)/g)) {
+  for (const m of expr.matchAll(noTras(/[a-zA-Z0-9_]/, /(famN?)\s*\(\s*([a-zA-Z][a-zA-Z0-9_]*)/g))) {
     if (out.some((p) => p.nombre === m[2])) continue;
     out.push({ nombre: m[2], natural: m[1] === "famN" });
   }
@@ -132,14 +133,14 @@ export function parametrosDeFamilia(expr: string): Array<{ nombre: string; natur
  *  frontera que `tieneDobleSigno` (dobleSigno.ts) para no confundir un identificador
  *  que termine en "fam". */
 export function tieneFamilia(expr: string): boolean {
-  return /(?<![a-zA-Z0-9_])fam\s*\(/.test(expr);
+  return noTras(/[a-zA-Z0-9_]/, /fam\s*\(/).test(expr);
 }
 
 /** ¿El string contiene el centinela de familia NATURAL `famN(…)` (k∈ℕ)? Hermano de
  *  `tieneFamilia`: `famN(` NO casa el patrón `fam\(` de aquélla (tras `fam` va una `N`, no
  *  `(`), así que las dos coletillas —ℕ y ℤ— nunca se pisan. */
 export function tieneFamiliaN(expr: string): boolean {
-  return /(?<![a-zA-Z0-9_])famN\s*\(/.test(expr);
+  return noTras(/[a-zA-Z0-9_]/, /famN\s*\(/).test(expr);
 }
 
 // ── Clasificación de un despeje por sus centinelas ───────────────────────────
@@ -157,7 +158,7 @@ export type FormaDespeje = "unica" | "ramas-finitas" | "familia-periodica";
 /** Forma de la solución que representa un despeje (string mathjs de solver/despejar.ts). */
 export function clasificarDespeje(ecuacion: string): FormaDespeje {
   if (tieneFamilia(ecuacion) || tieneFamiliaN(ecuacion)) return "familia-periodica";
-  if (/(?<![a-zA-Z0-9_])(pm|mp)\s*\(/.test(ecuacion)) return "ramas-finitas";
+  if (noTras(/[a-zA-Z0-9_]/, /(pm|mp)\s*\(/).test(ecuacion)) return "ramas-finitas";
   return "unica";
 }
 

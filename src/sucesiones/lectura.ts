@@ -7,6 +7,7 @@ import { cocienteS, productoS, raizS, sumaS, valor, type Surdo, type Valor } fro
 import { deEntero, desplazado, enteroDe, exacto, NADA, nombreDe, numeroS, pelar, potenciaS, racionalDe, restaS, simbolosDe, sustituir, UNIDAD } from "./exacto";
 import { constante, evaluarF, evaluarNum, formaDe, geometrica, polinomica, resolverLineal, type Forma } from "./forma";
 import { hallarRegla, type Hallada } from "./hallar";
+import { noTras } from "../algebra/patronAislado";
 
 export type Origen = "explicita" | "recurrente" | "lista" | "aritmetica" | "geometrica";
 /** Un primer término escrito con un número suelto: su punto se puede arrastrar. */
@@ -59,9 +60,9 @@ export const MAX_PIEZAS = 16;
 /** Una recurrencia no se calcula más allá de aquí. */
 export const INDICE_MAXIMO = 20_000;
 const SUBINDICES: Readonly<Record<string, string>> = { "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9", "₊": "+", "₋": "-", "ₙ": "n", "∞": "\\infty" };
-const REF = /(?<![a-zA-Z\\])([a-zA-Z])\s*_\s*(?:\{([^{}]*)\}|(\d+)|([a-zA-Z])(?![a-zA-Z])|(\\infty))/g;
+const REF = noTras(/[a-zA-Z\\]/, /([a-zA-Z])\s*_\s*(?:\{([^{}]*)\}|(\d+)|([a-zA-Z])(?![a-zA-Z])|(\\infty))/g);
 /** `\cos a_n`: sin llaves, el argumento de la función se quedaría en la letra. */
-const ARGUMENTO_SUELTO = new RegExp(`(\\\\(?:sqrt|ln|log|exp|(?:arc)?(?:sin|cos|tan)h?|sec|csc|cot)(?:\\^(?:\\d|\\{[^{}]*\\}))?)\\s*(${REF.source})`, "g");
+const ARGUMENTO_SUELTO = new RegExp(`(\\\\(?:sqrt|ln|log|exp|(?:arc)?(?:sin|cos|tan)h?|sec|csc|cot)(?:\\^(?:\\d|\\{[^{}]*\\})|(?=\\s)))\\s*(${REF.source})`, "g");
 const AUSENTES = ["\\xi", "\\zeta", "\\eta", "\\kappa", "\\chi", "\\psi"];
 
 export const alPlano = (s: string): string => s.replace(/[₀-₉₊₋ₙ]+/g, (m) => `_{${[...m].map((c) => SUBINDICES[c]).join("")}}`)
@@ -248,7 +249,7 @@ export function leerSucesiones(source: string, parametros: readonly Parametro[] 
   }
 
   function deLista(c: Extract<Crudo, { t: "lista" }>, fila: number): Sucesion {
-    const desde = c.desde ?? 1, dados = c.v.map((v) => v.x), exactos = dados.every((x) => x !== null) ? dados as Surdo[] : [];
+    const desde = c.desde ?? 1, dados = c.v.map((v) => v.x), exactos = dados.every((x) => x !== null) ? dados : [];
     const hallada = exactos.length ? hallarRegla(exactos, desde) : null, b: Base = { fila, nombre: c.nombre!, origen: "lista", desde, tex: "", indice: 0 };
     if (hallada) return deFormula(b, hallada.expr ? parse(hallada.expr) : null, hallada.forma, { hallada, dados: exactos });
     return { clase: "sucesion", ...vacia, ...b, hasta: desde + c.v.length - 1, dados: exactos, numero: (n) => c.v[n - desde]?.n ?? NaN, valor: (n) => c.v[n - desde] ?? valor(NaN) };
@@ -348,7 +349,7 @@ export function leerSucesiones(source: string, parametros: readonly Parametro[] 
     };
     const vars = Array.from({ length: atras }, (_, i) => propias.find((r) => k - r.k === i + 1)?.simbolo ?? `ausente${i}`);
     const lineal = sueltas.length === 0 ? linealDe(enlazado, vars) : null, xs = iniciales.map((i) => i.v.x);
-    const forma = lineal && xs.every((x) => x !== null) ? resolverLineal(lineal.coef, lineal.q, xs as Surdo[], primero) : null;
+    const forma = lineal && xs.every((x) => x !== null) ? resolverLineal(lineal.coef, lineal.q, xs, primero) : null;
     const solo = atras === 1 && sueltas.length === 0 && !simbolosDe(enlazado).has("n") ? propias[0].simbolo : null;
     const producto = !forma && atras === 1 && xs[0] ? factorialDe(enlazado, propias[0].simbolo, xs[0], primero) : null;
     return salida = {

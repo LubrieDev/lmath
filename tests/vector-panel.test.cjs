@@ -19,7 +19,7 @@ class Element {
  setAttribute(k,v){this.attributes[k]=v;}
  setAttr(k,v){this.attributes[k]=v;}
  setCssStyles(s){Object.assign(this.style,s);}
- toggleClass(){}
+ toggleClass(c,si){this.clases??=new Set();if(si)this.clases.add(c);else this.clases.delete(c);}
  setCssProps(p){Object.assign(this.style,p);}
  empty(){this.children=[];}
  replaceChildren(...nodes){this.children=nodes;}
@@ -127,7 +127,7 @@ test('vector: listas largas siguen accesibles en el menú sin añadir tarjetas',
  await h.mount(Array.from({length:24},(_,i)=>`v${i}=(${i},1)`).join('\n'));
  assert.equal(h.items().length,23);assert.equal(h.cards().length,1);
  await h.click(h.items().at(-1));assert.deepEqual(h.cards(),[unbox(h.original.at(-1))]);
- assert.equal(h.menu().children[0].style.overflowY,'auto');assert.equal(h.reparto.alto,h.api.ALTO_PANEL);
+ assert.ok(h.menu().clases.has('lmath-menu-largo'));assert.equal(h.reparto.alto,h.api.ALTO_PANEL);
 }));
 
 test('vector: coordenadas relativas usan el selector existente sin añadir flechas ni altura',withHarness(async h=>{

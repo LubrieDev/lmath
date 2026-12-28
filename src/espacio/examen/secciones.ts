@@ -98,7 +98,8 @@ export function seccionPlana(F: Poli, q: Cuadrica, textos: readonly string[], pl
   const rectas = (corte: NombreCorte, lista: readonly RectaN[], tangente = false): Seccion =>
     cerrar(corte, lista.map(({ en: p, dir }): Dato => ({ rotulo: "parametricas", valor: rectaLatex(p, dir) })), lista.flatMap(muestrasDeRecta), lista.map(({ en: p, dir }) => rectaLatex(p, dir)).join("\\\\[4pt] "), [], tangente);
 
-  if (seAnula(A) && seAnula(B)) return rectas("recta", [enRecta(en(...(seAnula(D) ? [CERO, entre(opuesto(G), E)] : [entre(opuesto(G), D), CERO]) as [Numero, Numero]), sumaV(escalarV(u, E), escalarV(v, opuesto(D))))]);
+  const enLaRecta = (): Terna => seAnula(D) ? en(CERO, entre(opuesto(G), E)) : en(entre(opuesto(G), D), CERO);
+  if (seAnula(A) && seAnula(B)) return rectas("recta", [enRecta(enLaRecta(), sumaV(escalarV(u, E), escalarV(v, opuesto(D))))]);
   if (seAnula(A) || seAnula(B)) {
     // `K a² + L a + M b + G = 0`, con `b` la que no va al cuadrado.
     const [K, L, M, a, b, la, lb] = seAnula(B) ? [A, D, E, u, v, "s", "t"] as const : [B, E, D, v, u, "t", "s"] as const;

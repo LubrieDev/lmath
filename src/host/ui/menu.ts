@@ -12,25 +12,15 @@ export function crearMenuDesplegable(panelLatex: HTMLElement): {
   caja: HTMLElement;
   itemEstilo: (el: HTMLElement, habilitado: boolean) => void;
 } {
-  const franja = panelLatex.createDiv();
-  franja.style.cssText =
-    "position:absolute; top:8px; left:0; right:0; z-index:6; display:flex; " +
-    "justify-content:center; pointer-events:none;";
+  const franja = panelLatex.createDiv({ cls: "lmath-barra-franja" });
 
   const barra = franja.createDiv({ cls: "lmath-barra-pista" });
 
-  const menu = panelLatex.createDiv();
-  menu.style.cssText =
-    "position:absolute; top:44px; left:0; right:0; z-index:7; display:none; " +
-    "flex-direction:column; align-items:center; pointer-events:none;";
-  const caja = menu.createDiv();
-  caja.style.cssText =
-    "pointer-events:auto;";
-  caja.toggleClass("lmath-menu", true);
+  const menu = panelLatex.createDiv({ cls: "lmath-menu-ancla" });
+  const caja = menu.createDiv({ cls: "lmath-menu" });
 
   // Una opción deshabilitada (no produciría cambio) se oscurece y no recibe clics.
   const itemEstilo = (el: HTMLElement, habilitado: boolean) => {
-    el.style.cssText = habilitado ? "pointer-events:auto;" : "pointer-events:none;";
     el.toggleClass("lmath-menu-item", true);
     el.toggleClass("lmath-deshabilitado", !habilitado);
   };

@@ -146,7 +146,7 @@ interface Programa { readonly p: WebGLProgram; readonly u: (n: string) => WebGLU
 export interface RecursoGL { readonly vao: WebGLVertexArrayObject; readonly n: number; readonly borrar: () => void }
 
 function compilar(gl: WebGL2RenderingContext, vertice: string, fragmento: string): Programa {
-  const p = gl.createProgram()!;
+  const p = gl.createProgram();
   for (const [tipo, fuente] of [[gl.VERTEX_SHADER, vertice], [gl.FRAGMENT_SHADER, fragmento]] as const) {
     const s = gl.createShader(tipo)!;
     gl.shaderSource(s, fuente); gl.compileShader(s);
@@ -217,7 +217,7 @@ export class LienzoGL {
   static obtener(): LienzoGL | null {
     if (LienzoGL.compartido && !LienzoGL.compartido.gl.isContextLost()) return LienzoGL.compartido;
     LienzoGL.compartido = null;
-    const canvas = document.createElement("canvas");
+    const canvas = createEl("canvas");
     const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true });
     if (!gl) return null;
     try { return LienzoGL.compartido = new LienzoGL(canvas, gl); } catch (e) { console.error("LMath 3D", e); return null; }
@@ -228,12 +228,12 @@ export class LienzoGL {
   }
 
   private recurso(n: number, montar: (buffers: WebGLBuffer[]) => void): RecursoGL {
-    const gl = this.gl, vao = gl.createVertexArray()!, buffers: WebGLBuffer[] = [];
+    const gl = this.gl, vao = gl.createVertexArray(), buffers: WebGLBuffer[] = [];
     gl.bindVertexArray(vao); montar(buffers); gl.bindVertexArray(null);
     return { vao, n, borrar: () => { gl.deleteVertexArray(vao); buffers.forEach((b) => gl.deleteBuffer(b)); } };
   }
   private cargar(buffers: WebGLBuffer[], destino: number, datos: Float32Array | Uint32Array): void {
-    const b = this.gl.createBuffer()!;
+    const b = this.gl.createBuffer();
     buffers.push(b); this.gl.bindBuffer(destino, b); this.gl.bufferData(destino, datos, this.gl.STATIC_DRAW);
   }
   subirMalla(m: Malla): RecursoGL {
@@ -259,9 +259,9 @@ export class LienzoGL {
 
   /** La escena vista desde arriba, desenfocada: la sombra que deja en el suelo de la caja. */
   subirSombra(mallas: readonly MallaGL[], c: Pick<CuadroGL, "escala" | "centro" | "mitad">): SombraGL {
-    const { gl } = this, marcos = [gl.createFramebuffer()!, gl.createFramebuffer()!];
+    const { gl } = this, marcos = [gl.createFramebuffer(), gl.createFramebuffer()];
     const texturas = marcos.map((marco) => {
-      const t = gl.createTexture()!;
+      const t = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, LADO_SOMBRA, LADO_SOMBRA, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
@@ -334,7 +334,7 @@ export class LienzoGL {
     if (this.capas && this.capas.ancho >= ancho && this.capas.alto >= alto) return this.capas.lista;
     this.soltarCapas();
     const { gl } = this, textura = (interno: number, formato: number, tipo: number): WebGLTexture => {
-      const t = gl.createTexture()!;
+      const t = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texImage2D(gl.TEXTURE_2D, 0, interno, ancho, alto, 0, formato, tipo, null);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST],
@@ -342,7 +342,7 @@ export class LienzoGL {
       return t;
     };
     const lista = Array.from({ length: CAPAS }, (): Capa => {
-      const marco = gl.createFramebuffer()!, color = textura(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
+      const marco = gl.createFramebuffer(), color = textura(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
       const hondo = textura(gl.DEPTH_COMPONENT32F, gl.DEPTH_COMPONENT, gl.FLOAT);
       gl.bindFramebuffer(gl.FRAMEBUFFER, marco);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, color, 0);

@@ -41,7 +41,7 @@ function ejemploDe(a: E, b: E, enteras: ReadonlySet<string>): Ejemplo | null {
   if (!letras.length) return da([]);
   for (let k = 0; k < valores.length ** Math.min(2, letras.length); k++) {
     const vs = letras.map((_, i) => valores[(i === 0 ? k : Math.floor(k / valores.length) + k + i) % valores.length]);
-    if (letras.some((l, i) => enteras.has(l) && !(vs[i].t === "num" && (vs[i] as E & { t: "num" }).v.d === 1n))) continue;
+    if (letras.some((l, i) => enteras.has(l) && !(vs[i].t === "num" && vs[i].v.d === 1n))) continue;
     const r = da(vs);
     if (r) return r;
   }

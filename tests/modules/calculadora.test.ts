@@ -76,6 +76,16 @@ describe("Calculadora", () => {
     igual(cuenta("x^2+1=0").tex, "x=\\pm i"); igual(cuenta("0<x<3").tex, "x\\in \\left(0,\\ 3\\right)"); igual(cuenta("x^2=4").deduce, true); igual(cuenta("2+2").deduce, undefined);
     igual(de("sin(x)=1/2", "deg"), "x = 30 + k*(360), x = 150 + k*(360)");
   });
+  test("una familia de soluciones dice que k es un entero", () => {
+    const enGrados = (entrada: string): string => (calcularEntrada({ entrada, unidad: "deg", nombres: [] }) as Cuenta).tex;
+    igual(enGrados("\\frac{\\sin{8x}}{e^{x}}=0"), "x=\\frac{45k}{2},\\quad k\\in\\mathbb{Z}");
+    igual(cuenta("\\frac{\\sin{8x}}{e^{x}}=0").tex, "x=\\frac{k\\pi}{8},\\quad k\\in\\mathbb{Z}");
+    igual(enGrados("\\frac{\\cos{x}-1}{e^x}=0"), "x=360k,\\quad k\\in\\mathbb{Z}"); igual(enGrados("\\frac{\\sin(2x)}{2^x}=0"), "x=90k,\\quad k\\in\\mathbb{Z}");
+    igual(cuenta("\\frac{\\sin x}{e^x-e^{2x}}=0").tex, "x=k\\pi\\;\\left(k\\ne 0\\right),\\quad k\\in\\mathbb{Z}");
+    igual(cuenta("\\frac{\\sin(kx)}{e^x}=0").tex, "x=\\frac{m\\pi}{k},\\quad m\\in\\mathbb{Z}");
+    igual(cuenta("\\cos(e^x)=0").tex, "x=\\ln\\left(k\\pi+\\frac{\\pi}{2}\\right)\\;\\left(k\\ge 0\\right),\\quad k\\in\\mathbb{Z}");
+    igual(cuenta("x^2=4").tex, "x=-2,\\;x=2");
+  });
   test("derivadas, integrales, límites y sumas", () => {
     tabla([
       ["diff(x^3)", "3*x^2"], ["diff(x^4;x;2)", "12*x^2"], ["d/dx x^2 + 1", "2*x+1"], ["\\frac{d^2}{dx^2} x^4", "12*x^2"], ["int(x^2)", "x^3/3"], ["int(x^2;0;1)", "1/3"], ["int(a*x^2;x;0;1)", "a/3"], ["\\int_{0}^{1} x^2\\,dx+1", "4/3"], ["int(e^(-x^2))", "!formaExacta"],

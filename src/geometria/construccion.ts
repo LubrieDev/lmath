@@ -92,7 +92,10 @@ export function construir(escritas: readonly Declaracion[], lector: Lector, line
   const libres = LETRAS.filter((l) => !usadas.has(l));
   const letras = new Map<Declaracion, string>();
   let k = 0;
-  for (const d of declaraciones) if (d.tipo === "angulo") letras.set(d, d.nombre ?? libres[k] ?? `\\alpha_{${k - libres.length + 1}}`), k += d.nombre ? 0 : 1;
+  for (const d of declaraciones) if (d.tipo === "angulo") {
+    letras.set(d, d.nombre ?? libres[k] ?? `\\alpha_{${k - libres.length + 1}}`);
+    if (!d.nombre) k++;
+  }
 
   const nombreCentro = (clase: CirculoNotable, opuesto: string | null, figura: Vertices): string | null => {
     const propio = ({ circunscrito: "circuncentro", inscrito: "incentro", exinscrito: "exincentro", nuevePuntos: null } as const)[clase];
@@ -521,7 +524,7 @@ export function construir(escritas: readonly Declaracion[], lector: Lector, line
           if (!datos.every((x): x is typeof x & { v: Valor } => x.v !== null)) return fallar({ tipo: "ilegible", linea: escrita });
           const r = resolverCuadrilatero(d.clase, datos);
           if (!r.ok) return fallar({ tipo: "poligono", motivo: r.motivo, detalle: r.detalle, clase: d.clase });
-          const v = correr(d as ConVertices, r.vertices);
+          const v = correr(d, r.vertices);
           if (!v) return false;
           d.vertices.forEach((nombre, k) => puntos.set(nombre, { nombre, en: v[k], dado: true, movible: movible(d) }));
           poligonos.push({ nombres: d.vertices, vertices: v, estilo, dado: r.dado, fila: d.fila });

@@ -151,7 +151,7 @@ export function resolverOperacionesVectoriales(definiciones: readonly Definicion
           r.paso(0);
         }
         const proyectable=typeof valor==="number"&&Number.isFinite(valor)&&!(valor===0&&(!q||q.n!==0n));
-        textos.push(texto);exprs.push(expr);qs.push(q);valores.push(proyectable?valor!:null);
+        textos.push(texto);exprs.push(expr);qs.push(q);valores.push(proyectable?valor:null);
       }
       const propias=[exprs[0],exprs[1]] as const;
       return{componentes:propias,par:{x:textos[0],y:textos[1],componentesPropias:propias,

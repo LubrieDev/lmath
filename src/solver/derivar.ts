@@ -70,13 +70,13 @@ function formatearDiferencial(texto: string, original: boolean): { texto: string
   const n = conConstantesExactas(parse(norm) as unknown as Nodo, protegido => {
     // Domain preservation is handled by the exact consumer. These proposals
     // may cancel factors; only independent exact checking permits publication.
-    const simplificada = simplifyAcotado(protegido as unknown as MathNode, REGLAS_DERIVADA as never) as unknown as Nodo;
+    const simplificada = simplifyAcotado(protegido as unknown as MathNode, REGLAS_DERIVADA) as unknown as Nodo;
     const candidatas = [simplificada];
     try { candidatas.push(combinarFracciones(simplificada)); } catch { /* optional proposal */ }
     const ts = terminosAditivos(protegido);
     if (ts.length > 1) {
       const planos = ts.map(t => {
-        const s = simplifyAcotado(t.nodo as unknown as MathNode, REGLAS_DERIVADA as never) as unknown as Nodo;
+        const s = simplifyAcotado(t.nodo as unknown as MathNode, REGLAS_DERIVADA) as unknown as Nodo;
         let plana = s; try { plana = combinarFracciones(s); } catch { /* optional proposal */ }
         const p = extraerSigno(plana); return { signo: t.signo * p.signo, mag: p.mag };
       }).sort((a, b) => b.signo - a.signo);
@@ -266,7 +266,7 @@ function derivadaDistribuida(norm: string): Nodo | null {
     let termino: Nodo = di;
     for (let j = 0; j < fs.length; j++) if (j !== i)
       termino = opNodo("*", "multiply", [termino, fs[j]]);
-    try { termino = combinarFracciones(simplifyAcotado(termino as unknown as MathNode, REGLAS_DERIVADA as never) as unknown as Nodo); }
+    try { termino = combinarFracciones(simplifyAcotado(termino as unknown as MathNode, REGLAS_DERIVADA) as unknown as Nodo); }
     catch { /* término crudo: sigue siendo correcto, solo menos pulido */ }
     for (const t of terminosAditivos(termino)) {
       const { signo, mag } = extraerSigno(t.nodo);
@@ -299,7 +299,7 @@ function simplificarDerivada(cruda: Nodo, norm: string): Nodo {
   const ref = cruda.toString();
   const candidatas: Nodo[] = [];
   try {
-    const conRaices = simplifyAcotado(cruda as unknown as MathNode, REGLAS_DERIVADA as never) as unknown as Nodo;
+    const conRaices = simplifyAcotado(cruda as unknown as MathNode, REGLAS_DERIVADA) as unknown as Nodo;
     try { candidatas.push(combinarFracciones(conRaices)); } catch { /* estructura no soportada */ }
     candidatas.push(conRaices);
   } catch { /* sin candidatas: se queda la cruda */ }
